@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Course category placeholder illustration</title>
+  <desc id="desc">Neutral editorial blocks marked as placeholder category imagery.</desc>
+  <rect width="1200" height="800" fill="#ded5ca"/>
+  <rect x="70" y="70" width="1060" height="660" rx="34" fill="#f4efe8"/>
+  <g transform="translate(135 150)">
+    <rect width="285" height="214" rx="22" fill="#b8574d"/>
+    <rect x="320" width="285" height="214" rx="22" fill="#283f39"/>
+    <rect x="640" width="285" height="214" rx="22" fill="#c9a56f"/>
+    <rect y="250" width="285" height="214" rx="22" fill="#856c5b"/>
+    <rect x="320" y="250" width="285" height="214" rx="22" fill="#d9c7ad"/>
+    <rect x="640" y="250" width="285" height="214" rx="22" fill="#713d38"/>
+    <g fill="none" stroke="#fff" stroke-width="8" opacity=".72">
+      <circle cx="142" cy="107" r="57"/>
+      <path d="M401 58h122v98H401zM685 145c61-96 133-96 194 0"/>
+      <path d="M70 357h142M141 286v142"/>
+      <circle cx="462" cy="357" r="58"/>
+      <path d="M697 309h171v96H697z"/>
+    </g>
+  </g>
+  <g fill="#211e1b" font-family="Arial, 'Microsoft YaHei', sans-serif" text-anchor="middle">
+    <text x="600" y="55" font-size="18" font-weight="700" letter-spacing="5">CATEGORY PLACEHOLDER</text>
+    <text x="600" y="770" font-size="20">示例类别图片 · Coming Soon</text>
+  </g>
+</svg>

@@ -1,0 +1,47 @@
+---
+import { site } from '../config/site';
+
+interface Props {
+  courseCode?: string;
+  titleEn?: string;
+  titleZh?: string;
+  floating?: boolean;
+}
+
+const { courseCode, titleEn, titleZh, floating = false } = Astro.props;
+const hasNumber = site.whatsappNumber.trim().length > 0;
+const message = courseCode && titleEn && titleZh
+  ? `Hi, I would like to enquire about ${titleEn} (${courseCode}).\n您好，我想咨询${titleZh}。`
+  : `${site.defaultEnquiryMessage.en}\n${site.defaultEnquiryMessage.zh}`;
+const href = hasNumber
+  ? `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`
+  : undefined;
+---
+
+{hasNumber ? (
+  <a
+    class:list={['whatsapp-button', floating && 'whatsapp-button--floating']}
+    href={href}
+    target="_blank"
+    rel="noreferrer"
+  >
+    <span class="whatsapp-button__icon" aria-hidden="true">↗</span>
+    <span>
+      <strong>Enquire About Dates & Availability</strong>
+      <small>咨询日期与名额</small>
+    </span>
+  </a>
+) : (
+  <span
+    class:list={['whatsapp-button', 'whatsapp-button--disabled', floating && 'whatsapp-button--floating']}
+    role="link"
+    aria-disabled="true"
+    title="Prototype only — WhatsApp number has not been supplied"
+  >
+    <span class="whatsapp-button__icon" aria-hidden="true">↗</span>
+    <span>
+      <strong>Enquire About Dates & Availability</strong>
+      <small>咨询日期与名额 · 原型按钮</small>
+    </span>
+  </span>
+)}

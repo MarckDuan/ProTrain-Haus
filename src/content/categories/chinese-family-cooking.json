@@ -1,0 +1,12 @@
+{
+  "slug": "chinese-family-cooking",
+  "titleEn": "Chinese Family Cooking",
+  "titleZh": "家庭中餐",
+  "summaryEn": "A practical learning path for everyday family meals, core Chinese techniques and regional favourites.",
+  "summaryZh": "从家庭日常料理到中餐核心技法与地域经典菜，建立实用而清晰的学习路径。",
+  "image": "/images/placeholders/breakfast-hero.svg",
+  "imageAltEn": "Placeholder illustration for Chinese family cooking",
+  "imageAltZh": "家庭中餐占位示例插图",
+  "supportsCustomTraining": true,
+  "order": 1
+}

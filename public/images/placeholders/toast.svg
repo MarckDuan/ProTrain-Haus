@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" role="img" aria-labelledby="title desc">
+  <title id="title">Cheese toast placeholder illustration</title>
+  <desc id="desc">Illustrated toast on a plate, explicitly marked as a placeholder.</desc>
+  <rect width="1000" height="720" fill="#d7b777"/>
+  <circle cx="510" cy="355" r="270" fill="#f7f0df"/>
+  <circle cx="510" cy="355" r="226" fill="#eee0c6"/>
+  <g transform="rotate(-7 510 350)">
+    <path d="M310 235c0-69 52-112 200-112s200 43 200 112v270c0 47-38 85-85 85H395c-47 0-85-38-85-85z" fill="#bb6d37"/>
+    <path d="M343 244c0-53 42-86 167-86s167 33 167 86v225c0 37-30 67-67 67H410c-37 0-67-30-67-67z" fill="#eab964"/>
+    <path d="M418 315h190l-32 97-65-39-63 37z" fill="#f3dc65"/>
+  </g>
+  <g fill="#211e1b" font-family="Arial, 'Microsoft YaHei', sans-serif" text-anchor="middle">
+    <text x="500" y="655" font-size="34" font-weight="800">PLACEHOLDER · 示例图片</text>
+  </g>
+</svg>

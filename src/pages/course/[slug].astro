@@ -1,0 +1,119 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import CourseGallery from '../../components/CourseGallery.astro';
+import NextSession from '../../components/NextSession.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+interface Props {
+  course: CollectionEntry<'courses'>;
+  category: CollectionEntry<'categories'> | undefined;
+}
+
+export async function getStaticPaths() {
+  const courses = await getCollection('courses');
+  const categories = await getCollection('categories');
+
+  return courses
+    .filter((course) => course.data.published)
+    .map((course) => ({
+      params: { slug: course.id },
+      props: {
+        course,
+        category: categories.find((category) => category.data.slug === course.data.category),
+      },
+    }));
+}
+
+const { course, category } = Astro.props;
+const content = course.data;
+---
+
+<BaseLayout
+  title={`${content.titleEn} | ProTrain Haus Visual Prototype`}
+  description={content.summaryEn}
+>
+  <nav class="breadcrumbs page-shell" aria-label="Breadcrumb">
+    <a href="/">Course Directory <small>课程目录</small></a>
+    <span aria-hidden="true">/</span>
+    {category && <a href={`/category/${category.data.slug}/`}>{category.data.titleEn}</a>}
+    <span aria-hidden="true">/</span>
+    <span>{content.titleEn}</span>
+  </nav>
+
+  <article class="course-detail page-shell">
+    <header class="course-detail__header">
+      <div>
+        <p class="eyebrow">{content.code} · VISUAL PROTOTYPE</p>
+        <span class="prototype-label prototype-label--strong">PLACEHOLDER COURSE · 占位课程</span>
+        <h1>{content.titleEn}</h1>
+        <p class="course-detail__title-zh">{content.titleZh}</p>
+      </div>
+      <p class="course-detail__intro">
+        {content.summaryEn}<br />
+        <span class="zh-text">{content.summaryZh}</span>
+      </p>
+    </header>
+
+    <CourseGallery images={content.images} />
+
+    <div class="course-detail__content">
+      <section class="course-highlights">
+        <p class="section-label">COURSE HIGHLIGHTS <span>课程内容</span></p>
+        <ol>
+          {content.highlights.map((highlight, index) => (
+            <li>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <strong>{highlight.en}</strong>
+                <p>{highlight.zh}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <aside class="course-booking-panel">
+        <div class="course-facts">
+          <div>
+            <p class="section-label">COURSE FEE <span>课程费用</span></p>
+            <strong class="course-price">S${content.price.amount}</strong>
+            <small>{content.price.noteEn} · {content.price.noteZh}</small>
+          </div>
+          <div>
+            <p class="section-label">DURATION <span>课程时长</span></p>
+            <strong>{content.duration.en}</strong>
+            <small>{content.duration.zh}</small>
+          </div>
+          <div>
+            <p class="section-label">FORMAT <span>培训形式</span></p>
+            <strong>{content.format.en}</strong>
+            <small>{content.format.zh}</small>
+          </div>
+        </div>
+
+        <NextSession bookingMode={content.bookingMode} sessions={content.sessions} />
+
+        <WhatsAppButton
+          courseCode={content.code}
+          titleEn={content.titleEn}
+          titleZh={content.titleZh}
+        />
+
+        <p class="availability-note">
+          Class dates and availability are subject to confirmation via WhatsApp.<br />
+          <span>具体日期及名额以 WhatsApp 确认为准。</span>
+        </p>
+      </aside>
+    </div>
+
+    <footer class="course-detail__footer">
+      <a class="button button--secondary" href={`/category/${content.category}/`}>
+        ← Back to {category?.data.titleEn ?? 'category'}
+        <small>返回课程类别</small>
+      </a>
+      <p>This is a visual prototype. Do not use it for enrolment.<br /><span>这是视觉原型，请勿用于正式报名。</span></p>
+    </footer>
+  </article>
+</BaseLayout>

@@ -1,0 +1,30 @@
+---
+interface Props {
+  eyebrow?: string;
+  titleEn: string;
+  titleZh: string;
+  descriptionEn?: string;
+  descriptionZh?: string;
+  align?: 'left' | 'center';
+  level?: 'h1' | 'h2' | 'h3';
+}
+
+const {
+  eyebrow,
+  titleEn,
+  titleZh,
+  descriptionEn,
+  descriptionZh,
+  align = 'left',
+  level = 'h2',
+} = Astro.props;
+const Tag = level;
+---
+
+<div class:list={['bilingual-heading', `bilingual-heading--${align}`]}>
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <Tag class="bilingual-heading__en">{titleEn}</Tag>
+  <p class="bilingual-heading__zh">{titleZh}</p>
+  {descriptionEn && <p class="bilingual-heading__description">{descriptionEn}</p>}
+  {descriptionZh && <p class="bilingual-heading__description zh-text">{descriptionZh}</p>}
+</div>

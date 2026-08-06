@@ -1,0 +1,53 @@
+{
+  "code": "DEMO-CN-001",
+  "category": "chinese-family-cooking",
+  "titleEn": "Quick Breakfast Course",
+  "titleZh": "快手早餐课程",
+  "summaryEn": "A visual prototype showing how a practical breakfast course could be presented to employers. All details on this page are placeholders.",
+  "summaryZh": "本页面用于展示实用早餐课程的视觉与内容结构，页面内所有资料均为占位示例。",
+  "highlights": [
+    { "en": "Cheese-Stuffed Toast", "zh": "芝士夹心吐司" },
+    { "en": "Tender Pork Ribs", "zh": "香嫩小肉排" },
+    { "en": "Mini Beef Pies", "zh": "牛肉小馅饼" },
+    { "en": "Sweet Potato Oat Egg Tarts", "zh": "红薯燕麦蛋挞" }
+  ],
+  "images": [
+    {
+      "src": "/images/placeholders/breakfast-hero.svg",
+      "altEn": "Placeholder illustration for a breakfast course hero image",
+      "altZh": "快手早餐课程主图占位示例插图"
+    },
+    {
+      "src": "/images/placeholders/toast.svg",
+      "altEn": "Placeholder illustration for cheese-stuffed toast",
+      "altZh": "芝士夹心吐司占位示例插图"
+    },
+    {
+      "src": "/images/placeholders/ribs.svg",
+      "altEn": "Placeholder illustration for tender pork ribs",
+      "altZh": "香嫩小肉排占位示例插图"
+    },
+    {
+      "src": "/images/placeholders/prep.svg",
+      "altEn": "Placeholder illustration for a practical cooking class",
+      "altZh": "实用烹饪课程占位示例插图"
+    }
+  ],
+  "duration": { "en": "3 hours · placeholder", "zh": "3 小时 · 占位内容" },
+  "format": { "en": "Hands-on group class · placeholder", "zh": "小组实操课 · 占位内容" },
+  "price": {
+    "currency": "SGD",
+    "amount": 158,
+    "noteEn": "Placeholder price",
+    "noteZh": "占位价格"
+  },
+  "bookingMode": "scheduled",
+  "sessions": [
+    { "date": "2026-06-20" },
+    { "date": "2026-09-19" },
+    { "date": "2026-10-17" }
+  ],
+  "featured": true,
+  "published": true,
+  "order": 1
+}

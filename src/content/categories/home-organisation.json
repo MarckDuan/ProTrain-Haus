@@ -1,0 +1,12 @@
+{
+  "slug": "home-organisation",
+  "titleEn": "Home Organisation",
+  "titleZh": "整理收纳",
+  "summaryEn": "Simple systems for tidier rooms, storage and smoother household routines.",
+  "summaryZh": "通过简单清晰的方法改善房间、储物和家庭日常流程。",
+  "image": "/images/placeholders/category-placeholder.svg",
+  "imageAltEn": "Placeholder illustration for home organisation",
+  "imageAltZh": "整理收纳占位示例插图",
+  "supportsCustomTraining": true,
+  "order": 6
+}

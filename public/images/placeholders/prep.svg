@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" role="img" aria-labelledby="title desc">
+  <title id="title">Cooking preparation placeholder illustration</title>
+  <desc id="desc">Illustrated ingredients on a preparation board, explicitly marked as a placeholder.</desc>
+  <rect width="1000" height="720" fill="#c8ae91"/>
+  <rect x="125" y="90" width="750" height="520" rx="52" fill="#e9d6bd" stroke="#9e7658" stroke-width="12"/>
+  <circle cx="355" cy="315" r="118" fill="#c34f42"/>
+  <path d="M355 194c-25-47 24-87 57-51-10 28-28 45-57 51z" fill="#496947"/>
+  <g fill="#769555">
+    <ellipse cx="613" cy="247" rx="100" ry="42" transform="rotate(-28 613 247)"/>
+    <ellipse cx="675" cy="322" rx="113" ry="42" transform="rotate(16 675 322)"/>
+    <ellipse cx="588" cy="389" rx="102" ry="40" transform="rotate(-8 588 389)"/>
+  </g>
+  <g fill="#e19d3d">
+    <circle cx="350" cy="492" r="47"/><circle cx="445" cy="475" r="38"/><circle cx="512" cy="505" r="31"/>
+  </g>
+  <path d="M737 183l51 41-342 254-38-31z" fill="#514a45"/>
+  <path d="M783 221l67-42 28 36-76 37z" fill="#7d332d"/>
+  <g fill="#211e1b" font-family="Arial, 'Microsoft YaHei', sans-serif" text-anchor="middle">
+    <text x="500" y="670" font-size="34" font-weight="800">PLACEHOLDER · 示例图片</text>
+  </g>
+</svg>

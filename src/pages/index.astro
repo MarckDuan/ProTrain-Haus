@@ -1,0 +1,139 @@
+---
+import { getCollection } from 'astro:content';
+import BilingualHeading from '../components/BilingualHeading.astro';
+import CategoryCard from '../components/CategoryCard.astro';
+import CourseCard from '../components/CourseCard.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import { site } from '../config/site';
+import { pricingPlans } from '../data/pricing';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const categories = (await getCollection('categories'))
+  .sort((a, b) => a.data.order - b.data.order);
+const publishedCourses = (await getCollection('courses'))
+  .filter((course) => course.data.published)
+  .sort((a, b) => a.data.order - b.data.order);
+const featuredCourses = publishedCourses.filter((course) => course.data.featured);
+const implementedSlugs = new Set<string>(site.prototypeCategorySlugs);
+---
+
+<BaseLayout>
+  <section class="hero page-shell section-space">
+    <div class="hero__copy">
+      <p class="eyebrow">EMPLOYER COURSE DIRECTORY · VISUAL PROTOTYPE</p>
+      <h1>What would you like your helper to learn?</h1>
+      <p class="hero__zh">您希望女佣学习什么？</p>
+      <p class="hero__lead">
+        Start with your home’s needs. Explore practical training pathways designed for everyday family life.
+      </p>
+      <p class="hero__lead zh-text">
+        从家庭的实际需要出发，探索适合日常家庭生活的实用培训方向。
+      </p>
+      <div class="hero__actions">
+        <a class="button button--primary" href="#categories">
+          Explore course categories <small>浏览课程类别</small>
+        </a>
+        <a class="button button--text" href="/course/quick-breakfast-course/">
+          View prototype course <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+    <div class="hero__visual">
+      <div class="hero__image-frame">
+        <img
+          src="/images/placeholders/breakfast-hero.svg"
+          alt="Placeholder illustration previewing a family cooking course / 家庭烹饪课程占位示例插图"
+          width="1200"
+          height="900"
+        />
+        <span class="placeholder-chip">PLACEHOLDER · 示例图片</span>
+      </div>
+      <div class="hero__caption">
+        <span>01</span>
+        <p>Real course photography will replace this prototype image.<br /><small>正式版本将替换为真实课程照片。</small></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="categories" class="page-shell section-space section-anchor">
+    <BilingualHeading
+      eyebrow="START WITH YOUR HOME’S NEEDS"
+      titleEn="Choose a learning area"
+      titleZh="根据家庭需要选择课程"
+      descriptionEn="Eight pathways help employers find the right starting point. Only Chinese Family Cooking is active in this first visual prototype."
+      descriptionZh="八个学习方向帮助雇主找到合适起点。本轮视觉原型仅开放家庭中餐类别。"
+    />
+    <div class="category-grid">
+      {categories.map((category) => {
+        const courseCount = publishedCourses.filter((course) => course.data.category === category.data.slug).length;
+        return (
+          <CategoryCard
+            category={category}
+            implemented={implementedSlugs.has(category.data.slug)}
+            courseCount={courseCount}
+          />
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="featured-section section-space">
+    <div class="page-shell">
+      <BilingualHeading
+        eyebrow="PROTOTYPE COURSE"
+        titleEn="See how a course will be presented"
+        titleZh="查看课程详情的呈现方式"
+        descriptionEn="This example demonstrates the intended hierarchy for photography, learning content, dates, pricing and enquiry."
+        descriptionZh="此示例用于确认课程图片、学习内容、日期、价格和咨询入口的视觉层级。"
+      />
+      <div class="featured-course-list">
+        {featuredCourses.map((course) => <CourseCard course={course} />)}
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="page-shell section-space section-anchor">
+    <BilingualHeading
+      eyebrow="CHOOSE HOW SHE WILL LEARN"
+      titleEn="Training options & placeholder pricing"
+      titleZh="培训方式与占位价格"
+      descriptionEn="These figures come from the draft brief and must be confirmed before publication."
+      descriptionZh="以下数字来自需求草案，正式发布前必须由业务方确认。"
+    />
+    <div class="pricing-grid">
+      {pricingPlans.map((plan) => (
+        <article class:list={['pricing-card', plan.featured && 'pricing-card--featured']}>
+          <div class="pricing-card__title">
+            <div>
+              <h3>{plan.nameEn}</h3>
+              <p>{plan.nameZh}</p>
+            </div>
+            <strong>{plan.price}</strong>
+          </div>
+          <p>{plan.descriptionEn}</p>
+          <p class="zh-text">{plan.descriptionZh}</p>
+          <span class="prototype-label">Placeholder price · 占位价格</span>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section id="contact" class="contact-section section-anchor">
+    <div class="page-shell contact-section__inner">
+      <div>
+        <p class="eyebrow eyebrow--light">LET’S DISCUSS YOUR HOME’S NEEDS</p>
+        <h2>Not sure where to begin?</h2>
+        <p class="contact-section__zh">不确定从哪里开始？</p>
+      </div>
+      <div class="contact-section__details">
+        <p>{site.addressEn}</p>
+        <p class="zh-text">{site.addressZh}</p>
+        <p class="contact-placeholder">WhatsApp number and map link are awaiting business confirmation.</p>
+        <p class="zh-text">WhatsApp 正式号码和地图链接待业务方提供。</p>
+        <WhatsAppButton />
+      </div>
+    </div>
+  </section>
+
+  <WhatsAppButton floating />
+</BaseLayout>

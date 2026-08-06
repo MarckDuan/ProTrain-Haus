@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">Breakfast course placeholder illustration</title>
+  <desc id="desc">Warm-toned illustrated breakfast table marked as placeholder content.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6ad8f"/>
+      <stop offset="1" stop-color="#8f493f"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#3d241f" flood-opacity=".22"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <circle cx="1000" cy="120" r="210" fill="#efd8bd" opacity=".24"/>
+  <circle cx="160" cy="790" r="250" fill="#5f2d2a" opacity=".18"/>
+  <g filter="url(#shadow)">
+    <ellipse cx="615" cy="492" rx="355" ry="263" fill="#f8f0e5"/>
+    <ellipse cx="615" cy="492" rx="293" ry="207" fill="#ead8c5"/>
+    <path d="M385 440c78-95 207-114 291-47 35 28 58 71 60 116-83 59-248 76-358 12-14-29-11-56 7-81z" fill="#d99a4b"/>
+    <path d="M454 390c57-33 149-25 203 17-27 56-92 93-170 82-39-6-70-23-91-47 10-21 30-38 58-52z" fill="#f5cc72"/>
+    <circle cx="737" cy="543" r="86" fill="#f8e4a3"/>
+    <circle cx="737" cy="543" r="43" fill="#e9a73b"/>
+    <path d="M443 580c74-30 161-7 207 56-63 55-169 62-247 16 2-29 15-54 40-72z" fill="#9c4e3f"/>
+    <g fill="#6c8a54">
+      <ellipse cx="473" cy="578" rx="45" ry="18" transform="rotate(-22 473 578)"/>
+      <ellipse cx="531" cy="596" rx="41" ry="16" transform="rotate(18 531 596)"/>
+      <ellipse cx="797" cy="418" rx="48" ry="18" transform="rotate(-30 797 418)"/>
+    </g>
+  </g>
+  <g fill="#fff" font-family="Arial, 'Microsoft YaHei', sans-serif" text-anchor="middle">
+    <text x="600" y="92" font-size="22" font-weight="700" letter-spacing="6">VISUAL PROTOTYPE</text>
+    <text x="600" y="830" font-size="52" font-weight="800">PLACEHOLDER IMAGE</text>
+    <text x="600" y="870" font-size="24" opacity=".9">示例图片 · 将替换为真实课程照片</text>
+  </g>
+</svg>

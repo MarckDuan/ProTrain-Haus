@@ -1,0 +1,124 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import BilingualHeading from '../../components/BilingualHeading.astro';
+import CourseCard from '../../components/CourseCard.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import { site } from '../../config/site';
+import { chineseCookingLevels } from '../../data/programLevels';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+interface Props {
+  category: CollectionEntry<'categories'>;
+  courses: CollectionEntry<'courses'>[];
+}
+
+export async function getStaticPaths() {
+  const categories = await getCollection('categories');
+  const allCourses = await getCollection('courses');
+  const implementedSlugs = new Set<string>(site.prototypeCategorySlugs);
+
+  return categories
+    .filter((category) => implementedSlugs.has(category.data.slug))
+    .map((category) => ({
+      params: { slug: category.data.slug },
+      props: {
+        category,
+        courses: allCourses
+          .filter((course) => course.data.published && course.data.category === category.data.slug)
+          .sort((a, b) => a.data.order - b.data.order),
+      },
+    }));
+}
+
+const { category, courses } = Astro.props;
+const content = category.data;
+---
+
+<BaseLayout
+  title={`${content.titleEn} | ProTrain Haus Visual Prototype`}
+  description={content.summaryEn}
+>
+  <nav class="breadcrumbs page-shell" aria-label="Breadcrumb">
+    <a href="/">Course Directory <small>课程目录</small></a>
+    <span aria-hidden="true">/</span>
+    <span>{content.titleEn}</span>
+  </nav>
+
+  <section class="category-hero page-shell">
+    <div class="category-hero__copy">
+      <BilingualHeading
+        eyebrow="LEARNING PATHWAY · VISUAL PROTOTYPE"
+        titleEn={content.titleEn}
+        titleZh={content.titleZh}
+        descriptionEn={content.summaryEn}
+        descriptionZh={content.summaryZh}
+        level="h1"
+      />
+      {content.supportsCustomTraining && (
+        <div class="custom-training-note">
+          <span aria-hidden="true">✦</span>
+          <p><strong>Custom Training Available</strong><br /><span>可按家庭需要定制培训</span></p>
+        </div>
+      )}
+    </div>
+    <div class="category-hero__image">
+      <img
+        src={content.image}
+        alt={`${content.imageAltEn} / ${content.imageAltZh}`}
+        width="1000"
+        height="720"
+      />
+      <span class="placeholder-chip">PLACEHOLDER · 示例图片</span>
+    </div>
+  </section>
+
+  <section class="level-section section-space">
+    <div class="page-shell">
+      <BilingualHeading
+        eyebrow="A CLEAR LEARNING PATH"
+        titleEn="Three levels of Chinese family cooking"
+        titleZh="中华料理三级学习体系"
+        descriptionEn="Start with everyday confidence, strengthen technique, then progress into regional and classic dishes."
+        descriptionZh="从家庭日常料理建立信心，再强化技法，最后进入地域与经典料理。"
+      />
+      <div class="level-grid">
+        {chineseCookingLevels.map((item) => (
+          <article class="level-card">
+            <span class="level-card__number">{item.level}</span>
+            <h3>{item.titleEn}</h3>
+            <p class="level-card__zh">{item.titleZh}</p>
+            <p>{item.descriptionEn}</p>
+            <p class="zh-text">{item.descriptionZh}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="page-shell section-space">
+    <BilingualHeading
+      eyebrow="CURRENT PROTOTYPE COURSE"
+      titleEn="Explore this learning area"
+      titleZh="查看此类别课程"
+      descriptionEn="Only one placeholder course is included for visual review in this phase."
+      descriptionZh="本阶段仅放入一门占位课程，用于确认视觉效果。"
+    />
+
+    {courses.length > 0 ? (
+      <div class="featured-course-list">
+        {courses.map((course) => <CourseCard course={course} />)}
+      </div>
+    ) : (
+      <div class="empty-state">
+        <strong>Coming Soon</strong>
+        <span>即将推出</span>
+      </div>
+    )}
+
+    <div class="category-actions">
+      <a class="button button--secondary" href="/#categories">← All categories <small>返回全部类别</small></a>
+      <WhatsAppButton />
+    </div>
+  </section>
+</BaseLayout>
