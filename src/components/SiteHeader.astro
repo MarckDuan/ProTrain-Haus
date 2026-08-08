@@ -9,21 +9,14 @@ import { site } from '../config/site';
       <span>{site.brandName}</span>
     </a>
 
-    <details class="mobile-menu">
-      <summary aria-label="Open navigation">
-        <span></span><span></span><span></span>
-      </summary>
-      <nav aria-label="Mobile navigation">
-        <a href="/">Course Directory<br /><small>课程目录</small></a>
-        <a href="/#categories">Categories<br /><small>课程类别</small></a>
-        <a href="/#pricing">Pricing<br /><small>培训价格</small></a>
-      </nav>
-    </details>
+    <a class="header-courses-link" href="/courses/">
+      Courses <small>课程</small><span aria-hidden="true">↗</span>
+    </a>
 
     <nav class="desktop-nav" aria-label="Primary navigation">
-      <a href="/#categories">Categories <small>课程类别</small></a>
-      <a href="/#pricing">Pricing <small>培训价格</small></a>
-      <a href="/#contact">Contact <small>联系方式</small></a>
+      <a href="/courses/">Courses <small>课程</small></a>
+      <a href="/courses/#training-categories">Training areas <small>培训类别</small></a>
+      <a href="/courses/#how-it-works">How it works <small>咨询流程</small></a>
     </nav>
   </div>
 </header>

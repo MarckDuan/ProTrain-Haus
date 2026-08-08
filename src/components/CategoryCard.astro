@@ -3,20 +3,16 @@ import type { CollectionEntry } from 'astro:content';
 
 interface Props {
   category: CollectionEntry<'categories'>;
-  implemented: boolean;
-  courseCount: number;
 }
 
-const { category, implemented, courseCount } = Astro.props;
+const { category } = Astro.props;
 const content = category.data;
-const Tag = implemented ? 'a' : 'article';
-const href = implemented ? `/category/${content.slug}/` : undefined;
 ---
 
-<Tag
-  class:list={['category-card', implemented ? 'category-card--active' : 'category-card--disabled']}
-  href={href}
-  aria-label={implemented ? undefined : `${content.titleEn}, coming soon`}
+<a
+  class="category-card"
+  href={`/courses/${content.slug}/`}
+  aria-label={`Explore ${content.titleEn} training / 查看${content.titleZh}培训`}
 >
   <div class="category-card__image-wrap">
     <img
@@ -26,23 +22,18 @@ const href = implemented ? `/category/${content.slug}/` : undefined;
       height="420"
       loading="lazy"
     />
-    <span class="placeholder-chip">PLACEHOLDER · 示例图片</span>
+    <span class="placeholder-chip">PLACEHOLDER · AI VISUAL TO FOLLOW</span>
+    <span class="category-card__number">0{content.order}</span>
   </div>
   <div class="category-card__body">
-    <div>
-      <h3>{content.titleEn}</h3>
-      <p class="category-card__zh">{content.titleZh}</p>
-    </div>
+    <h3>{content.titleEn}</h3>
+    <p class="category-card__zh">{content.titleZh}</p>
     <p class="category-card__summary">{content.summaryEn}</p>
     <p class="category-card__summary zh-text">{content.summaryZh}</p>
-    <div class="category-card__footer">
-      {courseCount > 0 ? (
-        <span>{courseCount} prototype course · {courseCount} 门原型课程</span>
-      ) : (
-        <span>Coming Soon · 即将推出</span>
-      )}
-      {content.supportsCustomTraining && <span>Custom training available · 可定制</span>}
+    <div class="category-card__link">
+      <span>Explore training</span>
+      <small>查看培训介绍</small>
+      <span aria-hidden="true">↗</span>
     </div>
   </div>
-  {implemented && <span class="category-card__arrow" aria-hidden="true">↗</span>}
-</Tag>
+  </a>

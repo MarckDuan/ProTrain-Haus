@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">Childcare training scene placeholder</title>
+  <desc id="desc">A warm illustrated child-friendly room prepared for practical childcare training.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0d4ca"/><stop offset="1" stop-color="#c6a29b"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dcc6aa"/><stop offset="1" stop-color="#b59070"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#4d302c" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#wall)"/>
+  <circle cx="1010" cy="100" r="300" fill="#f7e8d7" opacity=".48"/>
+  <rect x="704" y="80" width="417" height="300" rx="20" fill="#f7f1e8" filter="url(#shadow)"/>
+  <rect x="733" y="109" width="359" height="242" rx="8" fill="#b9d0cc"/>
+  <path d="M913 109v242M733 230h359" stroke="#f7f1e8" stroke-width="17"/>
+  <path d="M733 297c78-63 135-69 174-20 53-49 115-48 185 10v64H733z" fill="#75988e" opacity=".62"/>
+  <path d="M0 468h1200v432H0z" fill="url(#floor)"/>
+  <g opacity=".18" stroke="#765440" stroke-width="4"><path d="M0 560h1200M0 670h1200M0 790h1200"/><path d="M150 468L40 900M420 468l-25 432M690 468l45 432M960 468l120 432"/></g>
+  <g transform="translate(80 160)" filter="url(#shadow)">
+    <rect x="0" y="132" width="470" height="250" rx="24" fill="#f7eee3"/>
+    <g stroke="#855d52" stroke-width="18" stroke-linecap="round"><path d="M48 155v260M422 155v260M48 194h374M48 342h374"/></g>
+    <g stroke="#b77e70" stroke-width="8"><path d="M90 198v140M140 198v140M190 198v140M240 198v140M290 198v140M340 198v140M390 198v140"/></g>
+    <rect x="75" y="220" width="322" height="98" rx="26" fill="#d5b8a4"/>
+    <path d="M150 170c35-63 81-91 139-84 58 7 91 40 100 97" stroke="#f7eee3" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <path d="M215 82c0-40 20-64 58-73M276 8c41 15 64 40 68 78" stroke="#855d52" stroke-width="7" fill="none"/>
+    <circle cx="214" cy="93" r="24" fill="#b65348"/><circle cx="348" cy="98" r="20" fill="#e0ad73"/>
+  </g>
+  <ellipse cx="743" cy="754" rx="350" ry="108" fill="#eee0cd" opacity=".9"/>
+  <g transform="translate(555 550)" filter="url(#shadow)">
+    <circle cx="98" cy="89" r="70" fill="#cf8c63"/>
+    <circle cx="67" cy="46" r="29" fill="#cf8c63"/><circle cx="129" cy="46" r="29" fill="#cf8c63"/>
+    <circle cx="76" cy="83" r="7" fill="#3d2e28"/><circle cx="120" cy="83" r="7" fill="#3d2e28"/>
+    <path d="M87 110c9 8 17 8 25 0" stroke="#3d2e28" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <rect x="35" y="144" width="126" height="101" rx="35" fill="#b65348"/>
+  </g>
+  <g transform="translate(828 565)">
+    <rect x="0" y="109" width="194" height="117" rx="18" fill="#729586" filter="url(#shadow)"/>
+    <rect x="28" y="70" width="72" height="64" rx="10" fill="#e8bd73" transform="rotate(-8 28 70)"/>
+    <rect x="104" y="45" width="65" height="91" rx="10" fill="#b65348" transform="rotate(7 104 45)"/>
+    <circle cx="38" cy="226" r="18" fill="#3e3832"/><circle cx="158" cy="226" r="18" fill="#3e3832"/>
+  </g>
+  <g transform="translate(70 700)" fill="#fff"><text font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4">CHILDCARE · VISUAL PLACEHOLDER</text><text y="37" font-family="Arial, sans-serif" font-size="18" opacity=".75">AI-generated final scene to follow</text></g>
+</svg>

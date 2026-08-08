@@ -2,20 +2,22 @@
 import { site } from '../config/site';
 
 interface Props {
-  courseCode?: string;
-  titleEn?: string;
-  titleZh?: string;
+  categoryTitleEn?: string;
+  categoryTitleZh?: string;
   floating?: boolean;
 }
 
-const { courseCode, titleEn, titleZh, floating = false } = Astro.props;
+const { categoryTitleEn, categoryTitleZh, floating = false } = Astro.props;
 const hasNumber = site.whatsappNumber.trim().length > 0;
-const message = courseCode && titleEn && titleZh
-  ? `Hi, I would like to enquire about ${titleEn} (${courseCode}).\n您好，我想咨询${titleZh}。`
+const hasCategory = Boolean(categoryTitleEn && categoryTitleZh);
+const message = hasCategory
+  ? `Hi, I would like to enquire about ProTrain Haus ${categoryTitleEn} training.\n您好，我想咨询 ProTrain Haus 的${categoryTitleZh}培训。`
   : `${site.defaultEnquiryMessage.en}\n${site.defaultEnquiryMessage.zh}`;
 const href = hasNumber
   ? `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`
   : undefined;
+const labelEn = hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat on WhatsApp';
+const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通过 WhatsApp 咨询';
 ---
 
 {hasNumber ? (
@@ -24,24 +26,26 @@ const href = hasNumber
     href={href}
     target="_blank"
     rel="noreferrer"
+    data-whatsapp-link
   >
-    <span class="whatsapp-button__icon" aria-hidden="true">↗</span>
+    <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
-      <strong>Enquire About Dates & Availability</strong>
-      <small>咨询日期与名额</small>
+      <strong>{labelEn}</strong>
+      <small>{labelZh}</small>
     </span>
+    <span class="whatsapp-button__arrow" aria-hidden="true">↗</span>
   </a>
 ) : (
   <span
     class:list={['whatsapp-button', 'whatsapp-button--disabled', floating && 'whatsapp-button--floating']}
     role="link"
     aria-disabled="true"
-    title="Prototype only — WhatsApp number has not been supplied"
+    title="Prototype only — WhatsApp number is awaiting confirmation"
   >
-    <span class="whatsapp-button__icon" aria-hidden="true">↗</span>
+    <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
-      <strong>Enquire About Dates & Availability</strong>
-      <small>咨询日期与名额 · 原型按钮</small>
+      <strong>{labelEn}</strong>
+      <small>正式号码待确认 · Prototype button</small>
     </span>
   </span>
 )}

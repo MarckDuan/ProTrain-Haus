@@ -1,8 +1,8 @@
-# ProTrain Haus Course Directory — Visual Prototype
+# ProTrain Haus Courses — Visual Prototype
 
-This repository contains the first-stage, local-only visual prototype for the ProTrain Haus bilingual employer course directory.
+This repository contains a mobile-first bilingual visual prototype for the ProTrain Haus training enquiry experience.
 
-> All course details, dates, prices, contact information and illustrations are placeholder content. This prototype must not be used for enrolment or publication.
+> Images and service descriptions are placeholders. This prototype is not ready for publication or enrolment.
 
 ## Local preview
 
@@ -11,7 +11,34 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Astro, normally `http://localhost:4321/`.
+On Windows systems that block `npm.ps1`, use:
+
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+
+Open the URL printed by Astro, normally `http://localhost:4321/`, then visit `/courses/`.
+
+## Prototype pages
+
+- `/` — reserved placeholder for the future company website
+- `/courses/` — training landing page
+- `/courses/cooking/` — Cooking training introduction
+- `/courses/cleaning/` — Cleaning training introduction
+- `/courses/childcare/` — Childcare training introduction
+
+No individual course, price, date, availability or enrolment pages are included.
+
+## WhatsApp testing
+
+Copy `.env.example` to an untracked `.env.local` file and add a test number using digits only, including the country code:
+
+```text
+PUBLIC_WHATSAPP_NUMBER=65XXXXXXXX
+```
+
+The generated message includes the selected training category in English and Chinese. If no number is configured, WhatsApp buttons remain visible but disabled. Test and official numbers must not be committed to Git.
 
 ## Validation
 
@@ -22,30 +49,21 @@ npm run build
 
 The static production output is generated in `dist/`.
 
-## Prototype pages
+## Content structure
 
-- `/` — mobile-first employer course directory homepage
-- `/category/chinese-family-cooking/` — Chinese Family Cooking category prototype
-- `/course/quick-breakfast-course/` — Quick Breakfast Course detail prototype
+- `src/content/categories/` — three structured bilingual training-area records
+- `src/config/site.ts` — shared brand, SEO and WhatsApp configuration
+- `src/pages/courses/` — courses landing page and shared category-page template
+- `public/images/placeholders/` — three clearly labelled visual placeholders
 
-Only the Chinese Family Cooking category is linked in this phase. The other seven category cards intentionally show “Coming Soon” without links.
+## Required before publication
 
-## Content locations
+- Original logo and confirmed brand colours
+- Official WhatsApp Business number
+- Approved bilingual category descriptions and training focus points
+- Approved AI-generated or real photography with usage rights
+- Company address and map link, if they will appear on the future website
+- Confirmation of the long-term domain and DNS ownership
+- Business owner responsible for final content approval
 
-- `src/content/categories/` — eight structured category records
-- `src/content/courses/` — structured course records
-- `src/config/site.ts` — company, contact, SEO and prototype settings
-- `src/data/pricing.ts` — training options and placeholder prices
-- `src/data/programLevels.ts` — prototype Chinese cooking pathway copy
-- `public/images/placeholders/` — clearly labelled local placeholder illustrations
-
-## Required before real content work
-
-- Original brand logo and confirmed brand colours
-- Official WhatsApp number
-- Company address and map link
-- Confirmed bilingual course names, codes, summaries and learning content
-- Licensed course photography
-- Confirmed prices, durations, formats and future dates
-
-The WhatsApp buttons remain disabled until an official number is provided in `src/config/site.ts`.
+The code does not assume that `protrainhaus.com` has been purchased or is controlled by the business.

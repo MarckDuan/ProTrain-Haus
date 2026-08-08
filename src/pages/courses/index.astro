@@ -1,0 +1,98 @@
+---
+import { getCollection } from 'astro:content';
+import BilingualHeading from '../../components/BilingualHeading.astro';
+import CategoryCard from '../../components/CategoryCard.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const categories = (await getCollection('categories'))
+  .sort((a, b) => a.data.order - b.data.order);
+const heroCategory = categories[0];
+---
+
+<BaseLayout
+  title="Courses | ProTrain Haus Visual Prototype"
+  description="Explore practical Cooking, Cleaning and Childcare training from ProTrain Haus."
+>
+  <section class="courses-hero page-shell">
+    <div class="courses-hero__copy">
+      <p class="eyebrow">PROTRAIN HAUS COURSES</p>
+      <h1>Practical skills for a better-run home.</h1>
+      <p class="courses-hero__zh">实用家庭培训，让日常更从容。</p>
+      <p class="courses-hero__lead">
+        Explore Cooking, Cleaning and Childcare training, then speak with our team on WhatsApp to discuss what your household needs.
+      </p>
+      <p class="courses-hero__lead zh-text">
+        快速了解烹饪、家居清洁与儿童照护培训，再通过 WhatsApp 与工作人员沟通家庭的具体需要。
+      </p>
+      <a class="button button--primary" href="#training-categories">
+        <span>Choose a training area<small>选择培训类别</small></span>
+        <span aria-hidden="true">↓</span>
+      </a>
+      <div class="courses-hero__topics" aria-label="Training categories">
+        <span>Cooking · 烹饪</span>
+        <span>Cleaning · 家居清洁</span>
+        <span>Childcare · 儿童照护</span>
+      </div>
+    </div>
+
+    {heroCategory && (
+      <div class="courses-hero__visual">
+        <img
+          src={heroCategory.data.image}
+          alt={`${heroCategory.data.imageAltEn} / ${heroCategory.data.imageAltZh}`}
+          width="1200"
+          height="900"
+        />
+        <span class="placeholder-chip">PLACEHOLDER · AI VISUAL TO FOLLOW</span>
+        <div class="courses-hero__visual-note">
+          <span>01 — 03</span>
+          <p>Three clear ways to begin.<small>三个清晰的培训入口。</small></p>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <section id="training-categories" class="category-section page-shell section-space section-anchor">
+    <BilingualHeading
+      eyebrow="CHOOSE WHERE TO BEGIN"
+      titleEn="Three training areas"
+      titleZh="三大培训类别"
+      descriptionEn="Choose the area that best matches your household’s current needs."
+      descriptionZh="选择最符合您家庭目前需要的培训方向。"
+    />
+    <div class="category-grid">
+      {categories.map((category) => <CategoryCard category={category} />)}
+    </div>
+  </section>
+
+  <section id="how-it-works" class="process-section section-space section-anchor">
+    <div class="page-shell">
+      <BilingualHeading
+        eyebrow="SIMPLE FROM THE START"
+        titleEn="See it. Ask. Arrange."
+        titleZh="先了解，再咨询，再安排"
+      />
+      <ol class="process-grid">
+        <li><span>01</span><strong>Choose an area</strong><small>选择培训类别</small></li>
+        <li><span>02</span><strong>Message us</strong><small>通过 WhatsApp 咨询</small></li>
+        <li><span>03</span><strong>Confirm the details</strong><small>沟通内容、日期与安排</small></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="enquiry-section">
+    <div class="page-shell enquiry-section__inner">
+      <div>
+        <p class="eyebrow eyebrow--light">PERSONAL GUIDANCE ON WHATSAPP</p>
+        <h2>Tell us what your home needs.</h2>
+        <p class="enquiry-section__zh">告诉我们您的家庭需要。</p>
+        <p>Our team will discuss suitable training, content, dates, pricing and arrangements with you directly.</p>
+        <p class="zh-text">工作人员会通过 WhatsApp 与您沟通适合的培训内容、日期、价格与具体安排。</p>
+      </div>
+      <WhatsAppButton />
+    </div>
+  </section>
+
+  <WhatsAppButton floating />
+</BaseLayout>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">Cooking training scene placeholder</title>
+  <desc id="desc">A warm illustrated home kitchen prepared for practical cooking training.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ead4bc"/><stop offset="1" stop-color="#c98568"/></linearGradient>
+    <linearGradient id="counter" x1="0" x2="1"><stop stop-color="#493a32"/><stop offset="1" stop-color="#241e1a"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#2b1d17" flood-opacity=".2"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#wall)"/>
+  <circle cx="1060" cy="90" r="260" fill="#f4dfc6" opacity=".42"/>
+  <rect x="65" y="80" width="415" height="285" rx="12" fill="#f5eee4" filter="url(#shadow)"/>
+  <rect x="93" y="108" width="170" height="229" fill="#a7c1bd"/>
+  <rect x="281" y="108" width="171" height="229" fill="#b9cbc5"/>
+  <path d="M273 108v229M93 220h359" stroke="#f5eee4" stroke-width="16"/>
+  <path d="M102 295c72-67 126-83 164-56 44-55 110-56 177 8v90H102z" fill="#6f897b" opacity=".78"/>
+  <g fill="#4d3b32">
+    <rect x="544" y="90" width="250" height="212" rx="16"/>
+    <rect x="820" y="90" width="315" height="212" rx="16"/>
+  </g>
+  <g fill="#d9b497"><rect x="572" y="119" width="194" height="154" rx="8"/><rect x="848" y="119" width="259" height="154" rx="8"/></g>
+  <g fill="#7f5541"><rect x="655" y="130" width="18" height="132" rx="9"/><rect x="965" y="130" width="18" height="132" rx="9"/></g>
+  <rect x="0" y="355" width="1200" height="255" fill="#e8d6c1"/>
+  <g opacity=".36" stroke="#b3846e" stroke-width="3"><path d="M0 420h1200M0 490h1200M0 560h1200"/><path d="M150 355v255M320 355v255M490 355v255M660 355v255M830 355v255M1000 355v255"/></g>
+  <rect x="0" y="586" width="1200" height="314" fill="#9b7057"/>
+  <path d="M0 735c270-85 505-82 720-12 188 61 348 68 480 18v159H0z" fill="#805641" opacity=".55"/>
+  <g filter="url(#shadow)">
+    <path d="M128 524h944l58 84H70z" fill="url(#counter)"/>
+    <rect x="115" y="608" width="970" height="222" rx="18" fill="#f1e2d1"/>
+    <rect x="150" y="637" width="260" height="164" rx="10" fill="#b65348"/>
+    <rect x="440" y="637" width="305" height="164" rx="10" fill="#d0aa8c"/>
+    <rect x="775" y="637" width="275" height="164" rx="10" fill="#4d3b32"/>
+  </g>
+  <ellipse cx="495" cy="535" rx="120" ry="28" fill="#1b1714" opacity=".32"/>
+  <path d="M405 482h180l-25 75H430z" fill="#f7efe3"/>
+  <ellipse cx="495" cy="482" rx="90" ry="25" fill="#fffaf3"/>
+  <g fill="#5a7b54"><ellipse cx="454" cy="474" rx="39" ry="16"/><ellipse cx="511" cy="466" rx="41" ry="17"/><ellipse cx="544" cy="487" rx="34" ry="15"/></g>
+  <g transform="translate(706 430)"><rect x="0" y="71" width="210" height="22" rx="11" fill="#b98c6b"/><path d="M24 70l30-92M64 70L92-9" stroke="#805641" stroke-width="12" stroke-linecap="round"/><circle cx="154" cy="27" r="52" fill="#c75b49"/><path d="M126 24c24-22 52-19 67 3" stroke="#f2c58e" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+  <g transform="translate(70 700)" fill="#fff"><text font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4">COOKING · VISUAL PLACEHOLDER</text><text y="37" font-family="Arial, sans-serif" font-size="18" opacity=".75">AI-generated final scene to follow</text></g>
+</svg>

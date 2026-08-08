@@ -1,18 +1,19 @@
+const whatsappNumber = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+
 export const site = {
   brandName: 'ProTrain Haus',
   prototypeMode: true,
-  whatsappNumber: '',
+  whatsappNumber,
   addressEn: 'Business address to be confirmed',
   addressZh: '公司地址待业务方确认',
   mapUrl: '',
   socials: {},
   seo: {
-    title: 'Employer Course Directory | ProTrain Haus',
-    description: 'A bilingual visual prototype for the ProTrain Haus employer course directory.',
+    title: 'Courses | ProTrain Haus',
+    description: 'Explore practical cooking, cleaning and childcare training from ProTrain Haus.',
   },
   defaultEnquiryMessage: {
-    en: 'Hi, I would like to enquire about ProTrain Haus courses.',
-    zh: '您好，我想咨询 ProTrain Haus 的课程。',
+    en: 'Hi, I would like to enquire about ProTrain Haus training.',
+    zh: '您好，我想咨询 ProTrain Haus 的培训服务。',
   },
-  prototypeCategorySlugs: ['chinese-family-cooking'],
 } as const;

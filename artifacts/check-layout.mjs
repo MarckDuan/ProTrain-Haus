@@ -1,12 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 
-const targetUrl = process.argv[2] ?? 'http://127.0.0.1:4321/';
+const targetUrl = process.argv[2] ?? 'http://127.0.0.1:4321/courses/';
 const viewportWidth = Number(process.argv[3] ?? 360);
 const viewportHeight = Number(process.argv[4] ?? 800);
-const screenshotPath = process.argv[5];
+const screenshotPath = process.argv[5] && process.argv[5] !== '-' ? process.argv[5] : undefined;
 const debugPort = Number(process.argv[6] ?? 9222);
 const pages = await fetch(`http://127.0.0.1:${debugPort}/json`).then((response) => response.json());
-const page = pages.find((item) => item.type === 'page' && item.url.startsWith('http://127.0.0.1:4321'));
+const page = pages.find((item) => item.type === 'page');
 
 if (!page) {
   throw new Error(`No Edge debugging page found for ${targetUrl}`);
@@ -49,7 +49,7 @@ const expression = `JSON.stringify({
   clientWidth: document.documentElement.clientWidth,
   scrollWidth: document.documentElement.scrollWidth,
   bodyScrollWidth: document.body.scrollWidth,
-  keyElements: ['.wordmark', '.mobile-menu', '.hero h1', '.whatsapp-button--floating', '.next-session-card__value'].map((selector) => {
+  keyElements: ['.wordmark', '.header-courses-link', '.courses-hero h1', '.courses-hero__visual', '.courses-hero__visual img', '.category-card', '.whatsapp-button--floating', '.category-detail-hero h1'].map((selector) => {
     const element = document.querySelector(selector);
     if (!element) return { selector, missing: true };
     const rect = element.getBoundingClientRect();
