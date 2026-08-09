@@ -4,9 +4,9 @@
   "titleZh": "烹饪",
   "summaryEn": "Practical cooking training shaped around the meals, tastes and routines of each household.",
   "summaryZh": "围绕每个家庭的日常饮食、口味与生活习惯，提供实用烹饪培训。",
-  "image": "/images/placeholders/cooking-scene.svg",
-  "imageAltEn": "Placeholder scene of a bright home kitchen prepared for cooking training",
-  "imageAltZh": "明亮家庭厨房烹饪培训场景占位图",
+  "image": "/images/categories/cooking-training.webp",
+  "imageAltEn": "Sunlit home kitchen with chopped vegetables on a board and a stir-fry cooking in a wok",
+  "imageAltZh": "阳光明亮的家庭厨房中，砧板上备有切好的蔬菜，炒锅正在烹制菜肴",
   "highlights": [
     { "en": "Everyday meal preparation", "zh": "家庭日常餐食准备" },
     { "en": "Kitchen skills and confidence", "zh": "厨房技能与操作信心" },

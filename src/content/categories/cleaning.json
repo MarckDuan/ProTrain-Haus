@@ -4,9 +4,9 @@
   "titleZh": "家居清洁",
   "summaryEn": "Clear, practical training for cleaner spaces and more consistent household routines.",
   "summaryZh": "通过清晰实用的培训，帮助建立更整洁、更有条理的家居日常流程。",
-  "image": "/images/placeholders/cleaning-scene.svg",
-  "imageAltEn": "Placeholder scene of a calm, well-kept living space for cleaning training",
-  "imageAltZh": "整洁舒适客厅家居清洁培训场景占位图",
+  "image": "/images/categories/cleaning-training.webp",
+  "imageAltEn": "Cleaning caddy, cloths and sponge arranged on a counter in a bright, tidy living room",
+  "imageAltZh": "明亮整洁的客厅中，清洁篮、抹布和海绵摆放在台面上",
   "highlights": [
     { "en": "Everyday home cleaning", "zh": "日常家居清洁" },
     { "en": "Products, tools and routines", "zh": "用品、工具与清洁流程" },

@@ -4,9 +4,9 @@
   "titleZh": "儿童照护",
   "summaryEn": "Practical support for calm, attentive and consistent childcare routines at home.",
   "summaryZh": "围绕家庭日常需要，培养细心、稳定且有条理的儿童照护习惯。",
-  "image": "/images/placeholders/childcare-scene.svg",
-  "imageAltEn": "Placeholder scene of a warm child-friendly room for childcare training",
-  "imageAltZh": "温馨儿童活动空间照护培训场景占位图",
+  "image": "/images/categories/childcare-training.webp",
+  "imageAltEn": "Young child seated at a low table with a picture book and learning toys in a warm living room",
+  "imageAltZh": "温馨客厅中，幼儿坐在矮桌前阅读绘本并使用益智玩具",
   "highlights": [
     { "en": "Age-appropriate daily routines", "zh": "符合年龄需要的日常照护" },
     { "en": "Hygiene and attentive care habits", "zh": "卫生与细心照护习惯" },

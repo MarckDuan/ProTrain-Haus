@@ -54,7 +54,7 @@ The static production output is generated in `dist/`.
 - `src/content/categories/` — three structured bilingual training-area records
 - `src/config/site.ts` — shared brand, SEO and WhatsApp configuration
 - `src/pages/courses/` — courses landing page and shared category-page template
-- `public/images/placeholders/` — three clearly labelled visual placeholders
+- `public/images/categories/` — optimized category images used by the visual prototype
 
 ## Required before publication
 
