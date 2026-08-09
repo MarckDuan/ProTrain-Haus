@@ -4,18 +4,11 @@ import { site } from '../config/site';
 
 <footer class="site-footer">
   <div class="page-shell site-footer__grid">
-    <div>
-      <span class="wordmark wordmark--light">
-        <span class="wordmark__rule"></span>
-        <span>{site.brandName}</span>
-      </span>
-      <p>Practical training for confident household routines.</p>
-      <p class="zh-text">以实用培训，让家庭日常更从容。</p>
-    </div>
-    <div>
-      <a class="footer-label" href="/courses/">Courses · 课程</a>
-      <p class="zh-text">Cooking · Cleaning · Childcare</p>
-      <p class="footer-note">Visual prototype — not for publication.</p>
-    </div>
+    <span class="wordmark wordmark--light">
+      <span class="wordmark__rule"></span>
+      <span>{site.brandName}</span>
+    </span>
+    <p>Practical training for confident household routines.</p>
+    <a class="footer-label" href="/courses/">Courses · 课程 <span aria-hidden="true">↗</span></a>
   </div>
 </footer>

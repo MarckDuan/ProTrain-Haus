@@ -1,5 +1,7 @@
 ---
 import { site } from '../config/site';
+
+const isCoursesHome = ['/courses', '/courses/'].includes(Astro.url.pathname);
 ---
 
 <header class="site-header">
@@ -9,9 +11,11 @@ import { site } from '../config/site';
       <span>{site.brandName}</span>
     </a>
 
-    <a class="header-courses-link" href="/courses/">
-      Courses <small>课程</small><span aria-hidden="true">↗</span>
-    </a>
+    {!isCoursesHome && (
+      <a class="header-courses-link" href="/courses/">
+        Courses <small>课程</small><span aria-hidden="true">←</span>
+      </a>
+    )}
 
     <nav class="desktop-nav" aria-label="Primary navigation">
       <a href="/courses/">Courses <small>课程</small></a>

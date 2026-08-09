@@ -33,13 +33,9 @@ const content = category.data;
 
   <section class="category-detail-hero page-shell">
     <div class="category-detail-hero__copy">
-      <p class="eyebrow">TRAINING AREA 0{content.order} · VISUAL PROTOTYPE</p>
-      <span class="prototype-label">PLACEHOLDER COPY · 占位文案</span>
+      <p class="eyebrow">{content.titleEn} TRAINING</p>
       <h1>{content.titleEn}</h1>
       <p class="category-detail-hero__zh">{content.titleZh}</p>
-      <p class="category-detail-hero__summary">{content.summaryEn}</p>
-      <p class="category-detail-hero__summary zh-text">{content.summaryZh}</p>
-      <WhatsAppButton categoryTitleEn={content.titleEn} categoryTitleZh={content.titleZh} />
     </div>
     <div class="category-detail-hero__visual">
       <img
@@ -49,40 +45,39 @@ const content = category.data;
         height="900"
       />
     </div>
+    <div class="category-detail-hero__intro">
+      <p class="category-detail-hero__summary">{content.summaryEn}</p>
+      <p class="category-detail-hero__summary zh-text">{content.summaryZh}</p>
+    </div>
   </section>
 
   <section class="focus-section section-space">
     <div class="page-shell">
       <div class="focus-section__heading">
-        <div>
-          <p class="eyebrow">TRAINING FOCUS</p>
-          <h2>What we can discuss</h2>
-          <p>可沟通的培训方向</p>
-        </div>
-        <p class="focus-section__note">
-          Prototype examples — final service descriptions require business confirmation.<br />
-          <span>以下为原型示例，正式服务介绍仍需业务方确认。</span>
-        </p>
+        <p class="eyebrow">PRACTICAL SUPPORT</p>
+        <h2>What we can help with</h2>
+        <p>我们可以协助的培训方向</p>
       </div>
-      <ol class="focus-grid">
-        {content.highlights.map((highlight, index) => (
+      <ul class="focus-list">
+        {content.highlights.map((highlight) => (
           <li>
-            <span>0{index + 1}</span>
-            <strong>{highlight.en}</strong>
-            <small>{highlight.zh}</small>
+            <span aria-hidden="true">✓</span>
+            <div>
+              <strong>{highlight.en}</strong>
+              <small>{highlight.zh}</small>
+            </div>
           </li>
         ))}
-      </ol>
+      </ul>
     </div>
   </section>
 
   <section class="category-enquiry page-shell section-space">
     <div>
       <p class="eyebrow eyebrow--light">CONTINUE ON WHATSAPP</p>
-      <h2>Let’s shape the right training for your home.</h2>
-      <p class="category-enquiry__zh">让我们一起沟通适合您家庭的培训安排。</p>
-      <p>Specific content, photos, dates, prices and arrangements will be confirmed directly with our team.</p>
-      <p class="zh-text">具体培训内容、图片、日期、价格与安排，将由工作人员通过 WhatsApp 与您确认。</p>
+      <h2>Ask us about {content.titleEn} training.</h2>
+      <p class="category-enquiry__zh">咨询{content.titleZh}培训安排。</p>
+      <p>Tell us what your household needs and we will discuss the next steps.</p>
     </div>
     <div class="category-enquiry__actions">
       <WhatsAppButton categoryTitleEn={content.titleEn} categoryTitleZh={content.titleZh} />

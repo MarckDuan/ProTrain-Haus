@@ -49,7 +49,7 @@ const expression = `JSON.stringify({
   clientWidth: document.documentElement.clientWidth,
   scrollWidth: document.documentElement.scrollWidth,
   bodyScrollWidth: document.body.scrollWidth,
-  keyElements: ['.wordmark', '.header-courses-link', '.courses-hero h1', '.courses-hero__visual', '.courses-hero__visual img', '.category-card', '.whatsapp-button--floating', '.category-detail-hero h1'].map((selector) => {
+  keyElements: ['.wordmark', '.header-courses-link', '.courses-hero h1', '.training-categories', '.category-card', '.process-list', '.enquiry-section', '.whatsapp-button--floating', '.category-detail-hero h1', '.category-detail-hero__visual', '.focus-list', '.category-enquiry', '.site-footer'].map((selector) => {
     const element = document.querySelector(selector);
     if (!element) return { selector, missing: true };
     const rect = element.getBoundingClientRect();
@@ -84,7 +84,7 @@ console.log(message.result.result.value);
 
 if (screenshotPath) {
   const metrics = await command('Page.getLayoutMetrics');
-  const captureHeight = Math.min(1800, Math.ceil(metrics.result.cssContentSize.height));
+  const captureHeight = Math.min(5000, Math.ceil(metrics.result.cssContentSize.height));
   const screenshot = await command('Page.captureScreenshot', {
     format: 'png',
     captureBeyondViewport: true,

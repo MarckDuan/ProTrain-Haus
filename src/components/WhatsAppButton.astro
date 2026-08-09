@@ -16,7 +16,9 @@ const message = hasCategory
 const href = hasNumber
   ? `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`
   : undefined;
-const labelEn = hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat on WhatsApp';
+const labelEn = floating
+  ? (hasCategory ? `Ask about ${categoryTitleEn}` : 'WhatsApp · Chat with us')
+  : (hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat with us on WhatsApp');
 const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通过 WhatsApp 咨询';
 ---
 
@@ -31,7 +33,7 @@ const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通�
     <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
       <strong>{labelEn}</strong>
-      <small>{labelZh}</small>
+      {!floating && <small>{labelZh}</small>}
     </span>
     <span class="whatsapp-button__arrow" aria-hidden="true">↗</span>
   </a>
@@ -45,7 +47,7 @@ const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通�
     <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
       <strong>{labelEn}</strong>
-      <small>正式号码待确认 · Prototype button</small>
+      {!floating && <small>正式号码待确认 · Prototype button</small>}
     </span>
   </span>
 )}
