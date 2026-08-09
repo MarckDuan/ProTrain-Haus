@@ -7,7 +7,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const categories = (await getCollection('categories'))
   .sort((a, b) => a.data.order - b.data.order);
-const heroCategory = categories[0];
 ---
 
 <BaseLayout
@@ -25,43 +24,16 @@ const heroCategory = categories[0];
       <p class="courses-hero__lead zh-text">
         快速了解烹饪、家居清洁与儿童照护培训，再通过 WhatsApp 与工作人员沟通家庭的具体需要。
       </p>
-      <a class="button button--primary" href="#training-categories">
-        <span>Choose a training area<small>选择培训类别</small></span>
-        <span aria-hidden="true">↓</span>
-      </a>
-      <div class="courses-hero__topics" aria-label="Training categories">
-        <span>Cooking · 烹饪</span>
-        <span>Cleaning · 家居清洁</span>
-        <span>Childcare · 儿童照护</span>
-      </div>
     </div>
 
-    {heroCategory && (
-      <div class="courses-hero__visual">
-        <img
-          src={heroCategory.data.image}
-          alt={`${heroCategory.data.imageAltEn} / ${heroCategory.data.imageAltZh}`}
-          width="1200"
-          height="900"
-        />
-        <div class="courses-hero__visual-note">
-          <span>01 — 03</span>
-          <p>Three clear ways to begin.<small>三个清晰的培训入口。</small></p>
-        </div>
+    <div id="training-categories" class="courses-hero__categories section-anchor">
+      <div class="category-region-heading">
+        <h2>Choose a training area</h2>
+        <p>选择培训类别</p>
       </div>
-    )}
-  </section>
-
-  <section id="training-categories" class="category-section page-shell section-space section-anchor">
-    <BilingualHeading
-      eyebrow="CHOOSE WHERE TO BEGIN"
-      titleEn="Three training areas"
-      titleZh="三大培训类别"
-      descriptionEn="Choose the area that best matches your household’s current needs."
-      descriptionZh="选择最符合您家庭目前需要的培训方向。"
-    />
-    <div class="category-grid">
-      {categories.map((category) => <CategoryCard category={category} />)}
+      <div class="category-grid">
+        {categories.map((category) => <CategoryCard category={category} />)}
+      </div>
     </div>
   </section>
 
