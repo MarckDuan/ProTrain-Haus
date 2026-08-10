@@ -4,10 +4,9 @@ import { site } from '../config/site';
 interface Props {
   categoryTitleEn?: string;
   categoryTitleZh?: string;
-  floating?: boolean;
 }
 
-const { categoryTitleEn, categoryTitleZh, floating = false } = Astro.props;
+const { categoryTitleEn, categoryTitleZh } = Astro.props;
 const hasNumber = site.whatsappNumber.trim().length > 0;
 const hasCategory = Boolean(categoryTitleEn && categoryTitleZh);
 const message = hasCategory
@@ -16,15 +15,13 @@ const message = hasCategory
 const href = hasNumber
   ? `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`
   : undefined;
-const labelEn = floating
-  ? (hasCategory ? `Ask about ${categoryTitleEn}` : 'WhatsApp · Chat with us')
-  : (hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat with us on WhatsApp');
+const labelEn = hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat with us on WhatsApp';
 const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通过 WhatsApp 咨询';
 ---
 
 {hasNumber ? (
   <a
-    class:list={['whatsapp-button', floating && 'whatsapp-button--floating']}
+    class="whatsapp-button"
     href={href}
     target="_blank"
     rel="noreferrer"
@@ -33,13 +30,13 @@ const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通�
     <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
       <strong>{labelEn}</strong>
-      {!floating && <small>{labelZh}</small>}
+      <small>{labelZh}</small>
     </span>
     <span class="whatsapp-button__arrow" aria-hidden="true">↗</span>
   </a>
 ) : (
   <span
-    class:list={['whatsapp-button', 'whatsapp-button--disabled', floating && 'whatsapp-button--floating']}
+    class="whatsapp-button whatsapp-button--disabled"
     role="link"
     aria-disabled="true"
     title="Prototype only — WhatsApp number is awaiting confirmation"
@@ -47,7 +44,7 @@ const labelZh = hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通�
     <span class="whatsapp-button__icon" aria-hidden="true">W</span>
     <span>
       <strong>{labelEn}</strong>
-      {!floating && <small>正式号码待确认 · Prototype button</small>}
+      <small>正式号码待确认 · Prototype button</small>
     </span>
   </span>
 )}

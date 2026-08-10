@@ -1,5 +1,4 @@
 ---
-import PrototypeBanner from '../components/PrototypeBanner.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { site } from '../config/site';
@@ -28,7 +27,6 @@ const {
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <PrototypeBanner />
     <SiteHeader />
     <main id="main-content">
       <slot />

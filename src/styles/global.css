@@ -96,26 +96,6 @@ h3 {
   transform: none;
 }
 
-.prototype-banner {
-  display: flex;
-  min-height: 1.7rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.3rem 1rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-soft);
-  background: var(--paper-deep);
-  font-size: 0.57rem;
-  line-height: 1.2;
-  text-align: center;
-  letter-spacing: 0.015em;
-}
-
-.prototype-banner__zh {
-  color: #8b8179;
-}
-
 .site-header {
   position: relative;
   z-index: 50;
@@ -629,18 +609,6 @@ h3 {
   opacity: 0.9;
 }
 
-.whatsapp-button--floating {
-  position: fixed;
-  z-index: 45;
-  right: 1.25rem;
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
-  left: auto;
-  width: max-content;
-  max-width: calc(100% - 2.5rem);
-  min-height: 3.5rem;
-  padding-right: 1rem;
-}
-
 /* Category detail */
 .breadcrumbs {
   display: flex;
@@ -820,20 +788,7 @@ h3 {
   font-size: 0.7rem;
 }
 
-.footer-label {
-  display: inline-flex;
-  gap: 0.35rem;
-  color: white;
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
 @media (min-width: 600px) {
-  .prototype-banner {
-    gap: 0.8rem;
-  }
-
   .page-shell {
     width: min(calc(100% - 3rem), var(--page-width));
   }
@@ -915,10 +870,6 @@ h3 {
   .enquiry-section__inner {
     grid-template-columns: 1fr auto;
     gap: 4rem;
-  }
-
-  .whatsapp-button--floating {
-    display: none;
   }
 
   .category-detail-hero {
