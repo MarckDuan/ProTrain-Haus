@@ -1,33 +1,18 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+const destination = '/courses/';
 ---
 
-<BaseLayout
-  title="ProTrain Haus | Company Website Placeholder"
-  description="The future ProTrain Haus company website will live here. Explore the current courses prototype."
->
-  <section class="holding-page page-shell">
-    <div class="holding-page__copy">
-      <p class="eyebrow">FUTURE COMPANY WEBSITE · VISUAL PROTOTYPE</p>
-      <h1>The full ProTrain Haus website will live here.</h1>
-      <p class="holding-page__zh">这里将作为 ProTrain Haus 完整公司官网的首页。</p>
-      <p class="holding-page__lead">
-        For now, explore the mobile-first training experience created for Cooking, Cleaning and Childcare enquiries.
-      </p>
-      <p class="holding-page__lead zh-text">
-        目前可先查看为烹饪、家居清洁和儿童照护咨询设计的手机版培训展示原型。
-      </p>
-      <a class="button button--primary" href="/courses/">
-        <span>View Courses<small>查看培训课程</small></span>
-        <span aria-hidden="true">↗</span>
-      </a>
-    </div>
-
-    <div class="holding-page__preview" aria-label="Three future training sections">
-      <div><span>01</span><strong>Cooking</strong><small>烹饪</small></div>
-      <div><span>02</span><strong>Cleaning</strong><small>家居清洁</small></div>
-      <div><span>03</span><strong>Childcare</strong><small>儿童照护</small></div>
-      <p>COURSES · MOBILE EXPERIENCE</p>
-    </div>
-  </section>
-</BaseLayout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content={`0;url=${destination}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={destination} />
+    <title>Redirecting to ProTrain Haus Courses</title>
+  </head>
+  <body>
+    <p>Redirecting to <a href={destination}>ProTrain Haus Courses</a>…</p>
+  </body>
+</html>
