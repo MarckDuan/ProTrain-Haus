@@ -22,7 +22,7 @@ Open the URL printed by Astro, normally `http://localhost:4321/`, then visit `/c
 
 ## Prototype pages
 
-- `/` — reserved placeholder for the future company website
+- `/` — temporary zero-delay static redirect to `/courses/`
 - `/courses/` — training landing page
 - `/courses/cooking/` — Cooking training introduction
 - `/courses/cleaning/` — Cleaning training introduction
