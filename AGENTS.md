@@ -1,67 +1,108 @@
-# ProTrain Haus Development Handoff
+# ProTrain Haus 开发交接说明
 
-## Project purpose
+## 项目目的
 
-This repository is the mobile-first visual prototype for the ProTrain Haus training enquiry website. Its current business goal is deliberately simple:
+本仓库是 ProTrain Haus 培训咨询网站的移动端优先视觉原型。
 
-1. Help a visitor understand the three training areas quickly.
-2. Let the visitor read a short service introduction.
-3. Move the detailed discussion to WhatsApp.
+当前业务目标刻意保持简单：
 
-This is not a course-management platform. Course menus, photos, dates, pricing, availability and arrangements are currently discussed by staff on WhatsApp.
+1. 让访客快速理解三个培训方向。
+2. 让访客查看简短的服务介绍。
+3. 将更具体的沟通引导至 WhatsApp。
 
-## Current handoff state
+这不是课程管理平台。
 
-- Active working branch: `codex/courses-whatsapp-prototype`.
-- Latest implementation commit before this handoff document: `1b31948` (`refine: redirect root to courses directory`).
-- Do not merge this branch into `main` unless the user explicitly confirms the prototype.
-- The repository was clean at the start of this handoff update.
-- The current prototype builds successfully with Astro static output.
+目前课程内容、图片、日期、价格、名额和具体安排均由工作人员通过 WhatsApp 与客户沟通。
 
-## Current routes
+## 指令优先级
 
-- `/` — a zero-delay static HTML meta refresh to `/courses/`.
-- `/courses/` — the training landing page.
-- `/courses/cooking/` — Cooking service introduction.
-- `/courses/cleaning/` — Cleaning service introduction.
-- `/courses/childcare/` — Childcare service introduction.
+用户在当前任务中给出的明确指令，优先于本文件中对“当前视觉实现”的描述。
 
-Keep `/courses/` as the stable course-directory route. When the full company website is created later, replace only `src/pages/index.astro`; do not move the courses pages to `/`.
+当用户明确要求重新设计、视觉优化或前端重构时，可以大幅调整：
 
-The ProTrain Haus wordmark in the Header intentionally links to `/`. At present that returns visitors to `/courses/` through the root redirect.
+- 页面布局
+- 字体与字号
+- 间距
+- 卡片结构
+- Section 组成
+- Header / Footer 展示方式
+- CTA 的尺寸与位置
 
-## Technical baseline
+但除非用户明确要求改变项目范围，否则不要擅自修改：
 
-- Astro `7.2.0`.
-- TypeScript strict configuration.
-- Static generation only.
-- Native Astro components and native CSS.
-- Only small amounts of browser-native JavaScript when genuinely needed.
-- No React, Tailwind, component library or Cloudflare Astro SSR adapter.
-- Intended future hosting: Cloudflare Workers Static Assets serving the generated `dist/` directory.
+- 业务模式
+- 路由结构
+- 技术架构
+- WhatsApp 规则
+- Git 安全规则
 
-Do not introduce SSR, a database, server APIs, login, online payment, an enrolment system, a CMS or new dependencies without an explicit scope change from the user.
+## 当前交接状态
 
-## Important files
+- 当前工作分支：`codex/courses-whatsapp-prototype`
+- 修改前先检查 `git status` 和近期 Git 历史
+- 除非用户明确确认原型，否则不要合并到 `main`
+- 当前原型可以正常通过 Astro 静态构建
 
-- `src/pages/index.astro` — temporary root redirect.
-- `src/pages/courses/index.astro` — courses landing page.
-- `src/pages/courses/[slug].astro` — shared template for all three category pages.
-- `src/content/categories/*.json` — structured bilingual category content.
-- `src/content.config.ts` — category collection schema.
-- `src/config/site.ts` — brand, SEO and WhatsApp configuration.
-- `src/components/CategoryCard.astro` — landing-page category card.
-- `src/components/WhatsAppButton.astro` — inline WhatsApp CTA and message generation.
-- `src/components/SiteHeader.astro` and `SiteFooter.astro` — shared site chrome.
-- `src/styles/global.css` — the current responsive visual system.
-- `public/images/categories/` — the three current WebP category visuals.
-- `artifacts/check-layout.mjs` — local Chromium/Edge layout and full-page screenshot helper.
+## 当前路由
 
-## Content model
+- `/` — 当前通过零延迟静态 HTML meta refresh 跳转到 `/courses/`
+- `/courses/` — 培训目录首页
+- `/courses/cooking/` — Cooking 服务介绍
+- `/courses/cleaning/` — Cleaning 服务介绍
+- `/courses/childcare/` — Childcare 服务介绍
 
-There is one Astro Content Collection: `categories`.
+保持 `/courses/` 作为稳定的课程目录路径。
 
-Each category record currently contains:
+未来完整公司官网制作完成后，只替换 `src/pages/index.astro`，不要把课程页面移动到 `/`。
+
+Header 中的 ProTrain Haus 品牌文字应继续链接到 `/`。
+
+目前访问 `/` 会通过根路径跳转返回 `/courses/`。
+
+## 技术基线
+
+- Astro `7.2.0`
+- TypeScript strict 配置
+- 仅静态生成
+- 使用原生 Astro Components 和原生 CSS
+- 只有确实需要时才使用少量浏览器原生 JavaScript
+- 不使用 React
+- 不使用 Tailwind
+- 不使用组件库
+- 不使用 Cloudflare Astro SSR adapter
+- 未来计划使用 Cloudflare Workers Static Assets 托管生成的 `dist/`
+
+除非用户明确改变项目范围，否则不要引入：
+
+- SSR
+- 数据库
+- Server API
+- 登录系统
+- 在线支付
+- 在线报名系统
+- CMS
+- 新依赖
+
+## 重要文件
+
+- `src/pages/index.astro` — 临时根路径跳转
+- `src/pages/courses/index.astro` — Courses 首页
+- `src/pages/courses/[slug].astro` — 三个培训分类共用模板
+- `src/content/categories/*.json` — 双语培训分类数据
+- `src/content.config.ts` — Category Content Collection schema
+- `src/config/site.ts` — 品牌、SEO 和 WhatsApp 配置
+- `src/components/CategoryCard.astro` — 首页培训分类卡片
+- `src/components/WhatsAppButton.astro` — WhatsApp CTA 与消息生成
+- `src/components/SiteHeader.astro` 和 `SiteFooter.astro` — 公共 Header / Footer
+- `src/styles/global.css` — 当前响应式视觉系统
+- `public/images/categories/` — 当前三张 WebP 培训分类图片
+- `artifacts/check-layout.mjs` — 本地 Chromium / Edge 布局与整页截图辅助脚本
+
+## 内容模型
+
+目前只有一个 Astro Content Collection：`categories`。
+
+每个分类包含：
 
 - `slug`
 - `titleEn`
@@ -71,104 +112,212 @@ Each category record currently contains:
 - `image`
 - `imageAltEn`
 - `imageAltZh`
-- exactly three bilingual `highlights`
+- 恰好三个双语 `highlights`
 - `order`
 
-Do not add individual course, session, price, availability or booking-state fields unless the business requirements change.
+除非业务需求发生变化，否则不要增加：
 
-## WhatsApp rules
+- 单独课程
+- Session
+- 价格
+- 名额
+- Availability
+- Booking state
 
-- Read the number only from `PUBLIC_WHATSAPP_NUMBER`.
-- Local testing uses the ignored `.env.local` file.
-- Never print, commit or hard-code the real test or business number.
-- `.env.example` must contain example formatting only.
-- Numbers use international digits only, without `+`, spaces or hyphens.
-- Category links must prefill the matching English and Chinese category names.
-- If no number is configured, the inline CTA remains visible but disabled.
-- Do not automatically send a message; only open WhatsApp with prefilled text.
+等字段。
 
-## Current visual decisions
+## WhatsApp 规则
 
-- Mobile-first, with primary checks at 360–430px and a representative 390px viewport.
-- Premium but understated; practical Singapore household-service positioning.
-- English is primary; Chinese is secondary and visually quieter.
-- Warm off-white, near-black and restrained red accents.
-- Existing Cooking, Cleaning and Childcare images must be preserved unless the user supplies replacements.
-- The landing page uses three vertical image-led cards on mobile.
-- Category pages use a compact service-detail layout and checklist.
-- There is no development-preview banner.
-- There is no viewport-fixed or floating WhatsApp button.
-- WhatsApp CTAs remain inside the normal page flow.
-- The Footer contains only the brand and short description; it has no Courses link.
-- Do not restore the deleted company-home placeholder.
+- WhatsApp 号码只能从 `PUBLIC_WHATSAPP_NUMBER` 读取
+- 本地测试使用被忽略的 `.env.local`
+- 永远不要打印、提交或硬编码真实测试号码或业务号码
+- `.env.example` 只能包含示例格式
+- 电话号码使用纯国际数字格式，不包含 `+`、空格或连字符
+- 分类咨询链接应自动填入对应的英文和中文分类名称
+- 如果没有配置号码，CTA 应保持可见但不可用
+- 不要自动发送消息
+- 只能在用户主动点击后打开带预填文本的 WhatsApp
 
-## Current completed scope
+WhatsApp 是当前网站主要的咨询入口。
 
-- Mobile-first bilingual courses landing page.
-- Three structured category records and three category detail pages.
-- Responsive mobile, tablet and desktop layouts.
-- Real prototype category images converted to optimized WebP assets.
-- Inline WhatsApp enquiry links with category-specific bilingual messages.
-- Root-path static redirect to the unchanged `/courses/` route.
-- Simplified Header, Footer, process section, final CTA and category checklists.
-- Astro type checking and static production builds passing.
+如果用户明确要求重新设计前端，可以改变 WhatsApp CTA 的视觉表现，例如：
 
-## Explicitly out of scope
+- inline
+- sticky
+- compact
+- 重新定位
 
-- Individual course pages or dish galleries.
-- Dates, prices, remaining seats or real-time availability.
-- Online registration, payment or automatic scheduling.
-- User accounts, staff admin, CMS or membership system.
-- Database, API or server-rendered functionality.
-- Family-management app, AI assistant or hardware features discussed as future ideas.
-- Formal Cloudflare deployment, production domain or printed QR code until ownership is confirmed.
+但必须保证：
 
-## Business information still needed
+- 不遮挡重要内容
+- 不影响手机 safe area
+- 不破坏原有消息生成逻辑
+- WhatsApp 仍然是主要咨询路径
 
-- Final logo source file and approved brand colours.
-- Official WhatsApp Business number.
-- Approved bilingual service descriptions and training focus points.
-- Approved final photography or AI visuals and confirmation of usage rights.
-- Company address and map link if these will be published.
-- Confirmation of long-term domain ownership and DNS control.
-- Named business owner responsible for final content approval.
+## 稳定视觉原则
 
-Do not assume that `protrainhaus.com` is registered or controlled by the business.
+除非用户明确要求改变方向，否则保持：
 
-## Local workflow
+- Mobile-first
+- 重点检查 360–430px 宽度
+- 使用约 390px viewport 作为主要手机视觉测试尺寸
+- Premium but understated
+- 安静、实用、服务导向
+- 符合真实的新加坡家庭培训 / 服务型企业定位
+- 英文为主
+- 中文为辅，并在视觉上更安静
+- 除非用户提供新图片，否则保留现有 Cooking、Cleaning、Childcare 图片
+- 让图片承担主要视觉表现，UI 本身保持克制
+- 使用暖白、近黑和克制的红色作为当前主要视觉方向
+- WhatsApp 操作可以使用 WhatsApp green
+- 避免不必要的装饰性 UI
+- 避免过大的字体
+- 避免没有意义的大面积留白
+- 优先保证服务内容清晰和 WhatsApp 转化，而不是追求设计展示感
 
-Install and run:
+## 当前视觉状态
+
+以下内容只是对当前实现的描述，并不是永久设计约束。
+
+当用户明确要求重新设计时，可以修改这些内容。
+
+当前：
+
+- Courses 首页使用三个纵向、以图片为主的培训分类卡片
+- Category 页面使用紧凑的服务详情布局和 checklist
+- 当前没有开发原型提示 banner
+- 当前没有 viewport-fixed 或 floating WhatsApp 按钮
+- WhatsApp CTA 当前位于正常页面流中
+- Footer 当前只包含品牌和简短介绍
+- 当前没有公司首页 placeholder
+
+进行重新设计时，应优先考虑：
+
+- 手机端可用性
+- 信息层级
+- 页面整体视觉一致性
+
+不需要为了保留旧布局而保留效果不好的设计。
+
+## 当前已完成范围
+
+- Mobile-first 双语 Courses 首页
+- 三个结构化 Category 数据
+- 三个 Category 详情页
+- Mobile / Tablet / Desktop 响应式布局
+- 三张当前培训图片已转换为优化后的 WebP
+- Category-specific 双语 WhatsApp 咨询链接
+- `/` 静态跳转至 `/courses/`
+- 公共 Header 和 Footer
+- Astro type checking
+- 静态 production build
+
+进行前端重新设计后，这些功能应继续正常工作，除非用户明确要求修改。
+
+## 明确不在当前范围内
+
+除非用户明确改变需求，否则不要实现：
+
+- 独立课程页面
+- 菜品图库
+- 日期
+- 价格
+- 剩余名额
+- 实时 availability
+- 在线报名
+- 在线支付
+- 自动排期
+- 用户账号
+- Staff Admin
+- CMS
+- Membership system
+- 数据库
+- API
+- SSR
+- 家庭管理 App
+- AI Assistant
+- Hardware features
+- 正式 Cloudflare 部署
+- 正式生产域名
+- 印刷用正式二维码
+
+## 仍需业务方确认的信息
+
+- 最终 Logo 源文件
+- 正式品牌颜色
+- 官方 WhatsApp Business 号码
+- 经确认的双语服务介绍
+- 经确认的培训重点
+- 最终正式图片或 AI 图片
+- 图片使用权确认
+- 公司地址（如果需要公开）
+- 地图链接（如果需要公开）
+- 长期正式域名
+- 域名所有权
+- DNS 控制权
+- 最终内容审批负责人
+
+不要假设 `protrainhaus.com` 已经注册或由业务方控制。
+
+不要把未经确认的信息当作正式业务信息。
+
+## 本地开发流程
+
+安装并运行：
 
 ```powershell
 npm.cmd install
 npm.cmd run dev -- --host 0.0.0.0
 ```
 
-Desktop preview is normally `http://localhost:4321/`. A phone on the same network can use `http://<computer-lan-ip>:4321/`.
+桌面端通常访问：
 
-Validate every implementation change with:
+`http://localhost:4321/`
+
+同一局域网中的手机可以访问：
+
+`http://<computer-lan-ip>:4321/`
+
+每次实现修改后运行：
 
 ```powershell
 npm.cmd run check
 npm.cmd run build
 ```
 
-Minimum regression checks:
+## 最低回归检查
 
-- `/` immediately targets `/courses/` and `/courses/` does not redirect back.
-- All four `/courses/...` pages build and open.
-- Header wordmark still links to `/`.
-- WhatsApp links contain the correct bilingual category message.
-- 360–430px layouts have no horizontal overflow, overlap or distorted images.
-- `.env.local` remains ignored and untracked.
+修改后至少检查：
 
-If a temporary preview server or headless browser is started for screenshots, stop it when verification is complete.
+- `/` 会立即跳转到 `/courses/`
+- `/courses/` 不会反向跳转到 `/`
+- `/courses/` 可以正常构建和打开
+- `/courses/cooking/` 可以正常构建和打开
+- `/courses/cleaning/` 可以正常构建和打开
+- `/courses/childcare/` 可以正常构建和打开
+- Header 品牌文字仍然链接到 `/`
+- WhatsApp 链接包含正确的双语 Category 消息
+- 未配置 WhatsApp 时不会产生错误或误导性的交互
+- 360–430px 下不存在横向滚动
+- 手机端不存在意外重叠
+- 图片不会变形
+- 重要内容不会被 fixed / sticky UI 遮挡
+- `.env.local` 仍然被 Git 忽略且未追踪
 
-## Git workflow
+如果为了截图或检查启动了临时 preview server 或 headless browser，验证完成后关闭它。
 
-- Continue work on `codex/courses-whatsapp-prototype` unless the user requests a different branch.
-- Preserve unrelated user changes and inspect `git status` before editing.
-- Keep commits small and intentional.
-- Push completed work to the current branch.
-- Do not merge into `main` without explicit user approval.
+## Git 工作流
 
+- 除非用户要求其他分支，否则继续在 `codex/courses-whatsapp-prototype` 工作
+- 修改前检查 `git status`
+- 保留与当前任务无关的用户改动
+- 不要覆盖或回退无关修改
+- 保持修改范围集中在当前任务
+- Commit 应保持小而明确
+- 合适时允许创建本地 Commit
+- 除非用户明确要求，否则不要 Push
+- 未经用户明确同意，不要合并到 `main`
+- 未经用户明确同意，不要重写共享 Git 历史
+- 未经用户明确同意，不要删除分支
+
+Git 历史是当前项目的主要回滚机制。
