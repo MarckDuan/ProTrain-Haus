@@ -189,7 +189,10 @@ WhatsApp 是当前网站主要的咨询入口。
 - Courses 首页在手机端使用三个紧凑横向图文分类入口
 - Category 页面在 Header 后直接展示 Explore 二级培训方向卡片，不提前展开具体课程子项
 - 二级培训方向卡片预留图片区域，点击后进入对应 `/courses/[slug]/[section]/` 页面
+- 二级培训方向卡片在手机端保持紧凑，只显示图片、双语标题、topic 数量和进入箭头
 - 具体课程子项只在对应二级培训方向页面中展示
+- 二级培训方向详情页优先在首屏展示标题与具体 topics，减少重复介绍和展示型留白
+- Category 与二级方向页面使用紧凑的深色 WhatsApp enquiry 区域
 - Header 当前只显示 PH 品牌图标和 ProTrain Haus 品牌文字，不显示 tagline、Courses 或 All areas 入口
 - 当前没有开发原型提示 banner
 - 当前没有 viewport-fixed 或 floating WhatsApp 按钮

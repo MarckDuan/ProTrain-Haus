@@ -33,12 +33,11 @@ const imageAlt = [area.imageAltEn, area.imageAltZh].filter(Boolean).join(' / ');
 
   <div class="training-area-card__body">
     <div>
+      <h2>{area.titleEn}</h2>
+      <p class="training-area-card__zh">{area.titleZh}</p>
       <p class="training-area-card__meta">
         {area.items.length > 0 ? `${area.items.length} ${topicLabel}` : 'Training area'}
       </p>
-      <h2>{area.titleEn}</h2>
-      <p class="training-area-card__zh">{area.titleZh}</p>
-      <p class="training-area-card__summary">{area.summaryEn}</p>
     </div>
     <span class="training-area-card__arrow" aria-hidden="true">→</span>
   </div>

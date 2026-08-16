@@ -26,6 +26,8 @@ export async function getStaticPaths() {
 
 const { category, area } = Astro.props;
 const content = category.data;
+const topicCount = area.items.length;
+const topicLabel = topicCount === 1 ? 'topic' : 'topics';
 ---
 
 <BaseLayout
@@ -35,11 +37,16 @@ const content = category.data;
   <section class="topic-detail">
     <div class="page-shell">
       <header class="topic-detail__heading">
-        <p class="eyebrow">{content.titleEn} TRAINING</p>
         <h1>{area.titleEn}</h1>
         <p class="topic-detail__zh">{area.titleZh}</p>
-        <p class="topic-detail__summary">{area.summaryEn}</p>
-        <p class="topic-detail__summary zh-text">{area.summaryZh}</p>
+        <p class="topic-detail__count">
+          {topicCount > 0 ? `${topicCount} training ${topicLabel}` : 'Training area'}
+          <span>{topicCount > 0 ? `${topicCount} 个课程方向` : '培训方向'}</span>
+        </p>
+        <p class="topic-detail__summary">
+          {area.summaryEn}
+          <span>{area.summaryZh}</span>
+        </p>
       </header>
 
       {area.items.length > 0 ? (
@@ -71,10 +78,9 @@ const content = category.data;
 
   <section class="category-enquiry page-shell">
     <div>
-      <p class="eyebrow eyebrow--light">PERSONAL GUIDANCE</p>
-      <h2>Ask about {area.titleEn}</h2>
-      <p class="category-enquiry__zh">咨询{area.titleZh}</p>
-      <p>Tell us what your household needs. We will guide you through the suitable options on WhatsApp.</p>
+      <p class="eyebrow eyebrow--light">WHATSAPP ENQUIRY</p>
+      <h2>Need help choosing?</h2>
+      <p class="category-enquiry__zh">告诉我们您的需求</p>
     </div>
     <div class="category-enquiry__actions">
       <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} />
