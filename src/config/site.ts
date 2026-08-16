@@ -4,9 +4,12 @@ export const site = {
   brandName: 'ProTrain Haus',
   prototypeMode: true,
   whatsappNumber,
-  addressEn: 'Business address to be confirmed',
-  addressZh: '公司地址待业务方确认',
-  mapUrl: '',
+  classLocation: {
+    confirmed: false,
+    addressEn: '',
+    addressZh: '',
+    mapUrl: '',
+  },
   socials: {},
   seo: {
     title: 'Courses | ProTrain Haus',

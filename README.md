@@ -27,9 +27,10 @@ Open the URL printed by Astro, normally `http://localhost:4321/`, then visit `/c
 - `/courses/cooking/` — Cooking training introduction
 - `/courses/homecare/` — Home Care training introduction
 - `/courses/infantcare/` — Infant Care training introduction
-- `/courses/[slug]/[section]/` — secondary training area details and optional topic lists
+- `/courses/[slug]/[section]/` — secondary training area details with visual course cards where course data exists
+- `/courses/pricing/` — bilingual training options and pricing
 
-Secondary training-area pages are included, but no individual course, price, date, availability or enrolment pages are provided.
+No date, availability, enrolment or backend booking pages are provided. Course enquiries continue through WhatsApp.
 
 ## WhatsApp testing
 
@@ -39,7 +40,7 @@ Copy `.env.example` to an untracked `.env.local` file and add a test number usin
 PUBLIC_WHATSAPP_NUMBER=65XXXXXXXX
 ```
 
-The generated message includes the selected training category in English and Chinese. If no number is configured, WhatsApp buttons remain visible but disabled. Test and official numbers must not be committed to Git.
+The generated message includes the selected training category or sub-course. If no number is configured, WhatsApp buttons remain visible but disabled. Test and official numbers must not be committed to Git.
 
 ## Validation
 
@@ -52,8 +53,9 @@ The static production output is generated in `dist/`.
 
 ## Content structure
 
-- `src/content/categories/` — three bilingual top-level categories with linked secondary areas, optional images and optional topic lists
-- `src/config/site.ts` — shared brand, SEO and WhatsApp configuration
+- `src/content/categories/` — three bilingual top-level categories with linked secondary areas and optional visual sub-course enquiry data
+- `src/config/site.ts` — shared brand, SEO, location status and WhatsApp configuration
+- `src/config/pricing.ts` — the single source of truth for approved training options, prices and programme terms
 - `src/pages/courses/` — courses landing page plus shared category and secondary-area templates
 - `public/images/categories/` — optimized category images used by the visual prototype
 
@@ -63,7 +65,7 @@ The static production output is generated in `dist/`.
 - Official WhatsApp Business number
 - Approved bilingual category descriptions and training focus points
 - Approved AI-generated or real photography with usage rights
-- Company address and map link, if they will appear on the future website
+- Confirmed class location and map link
 - Confirmation of the long-term domain and DNS ownership
 - Business owner responsible for final content approval
 

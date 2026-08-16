@@ -2,6 +2,8 @@
 import { getCollection } from 'astro:content';
 import CategoryCard from '../../components/CategoryCard.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import { pricing } from '../../config/pricing';
+import { site } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const categories = (await getCollection('categories'))
@@ -26,7 +28,7 @@ const categories = (await getCollection('categories'))
     </div>
 
     <aside class="directory-enquiry" aria-label="WhatsApp enquiry">
-      <WhatsAppButton />
+      <WhatsAppButton emphasis />
     </aside>
   </section>
 
@@ -39,4 +41,36 @@ const categories = (await getCollection('categories'))
       <span>Confident futures</span>
     </p>
   </div>
+
+  <section class="course-essentials page-shell" aria-labelledby="essentials-title">
+    <header class="course-essentials__heading">
+      <p class="eyebrow">PLAN YOUR TRAINING</p>
+      <h2 id="essentials-title">Practical information</h2>
+      <p>培训方案与基本信息</p>
+    </header>
+
+    <div class="course-essentials__grid">
+      <a class="info-card info-card--link" href="/courses/pricing/">
+        <span class="info-card__label">PRICING &amp; PACKAGES · 课程价格</span>
+        <strong>Training options from {pricing.options[0].priceEn}</strong>
+        <small>View single classes, series, membership and private home coaching.<br />查看单节课、系列课、会员及上门培训。</small>
+        <span class="info-card__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <div class="info-card">
+        <span class="info-card__label">CLASS LOCATION · 上课地点</span>
+        {site.classLocation.confirmed ? (
+          <>
+            <strong>{site.classLocation.addressEn}</strong>
+            <small>{site.classLocation.addressZh}</small>
+          </>
+        ) : (
+          <>
+            <strong>Please confirm the class location with us on WhatsApp.</strong>
+            <small>请通过 WhatsApp 与我们确认上课地点。</small>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
 </BaseLayout>

@@ -1,0 +1,51 @@
+---
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import { pricing } from '../../config/pricing';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const enquiryMessage = "Hi, I'd like to know more about ProTrain Haus training options and booking arrangements.";
+---
+
+<BaseLayout
+  title="Training Options & Pricing | ProTrain Haus"
+  description="View ProTrain Haus single-class, series, membership and private home coaching options."
+>
+  <section class="pricing-page">
+    <div class="page-shell">
+      <header class="pricing-heading">
+        <p class="eyebrow">TRAINING OPTIONS &amp; PRICING</p>
+        <h1>{pricing.headingEn}</h1>
+        <p>{pricing.headingZh}</p>
+      </header>
+
+      <div class="pricing-grid">
+        {pricing.options.map((option, index) => (
+          <article class:list={['pricing-card', { 'pricing-card--featured': index === 2 }]}>
+            <div class="pricing-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
+            <h2>{option.titleEn}<span>｜{option.titleZh}</span></h2>
+            <p class="pricing-card__price">{option.priceEn}</p>
+            {option.priceZh && <p class="pricing-card__price-zh">{option.priceZh}</p>}
+            {option.minimumZh && <p class="pricing-card__minimum">{option.minimumZh}</p>}
+            <p class="pricing-card__description">
+              {option.descriptionEn}
+              <span>{option.descriptionZh}</span>
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div class="pricing-enquiry">
+        <WhatsAppButton
+          message={enquiryMessage}
+          labelEn="Discuss your training option"
+          labelZh="通过 WhatsApp 咨询培训方案"
+          emphasis
+        />
+      </div>
+    </div>
+  </section>
+
+  <aside class="programme-terms page-shell" aria-label="Programme terms">
+    <p>{pricing.termsEn}<span>{pricing.termsZh}</span></p>
+  </aside>
+</BaseLayout>

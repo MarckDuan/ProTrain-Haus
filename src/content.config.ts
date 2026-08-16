@@ -25,6 +25,10 @@ const categories = defineCollection({
       items: z.array(z.object({
         titleEn: z.string().min(1),
         titleZh: z.string().min(1),
+        image: z.string().min(1).optional(),
+        imageAltEn: z.string().min(1).optional(),
+        imageAltZh: z.string().min(1).optional(),
+        whatsappMessage: z.string().min(1).optional(),
       })),
     })).min(1),
     order: z.number().int().nonnegative(),

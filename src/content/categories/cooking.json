@@ -18,9 +18,30 @@
       "imageAltEn": "Chinese family meal with rice, soup, vegetables and stir-fried dishes on a wooden dining table",
       "imageAltZh": "木质餐桌上的家庭中餐，包括米饭、汤、蔬菜和炒菜",
       "items": [
-        { "titleEn": "Everyday Chinese Home Cooking", "titleZh": "家常中餐" },
-        { "titleEn": "Chinese Cooking Techniques", "titleZh": "中餐技法课程" },
-        { "titleEn": "Ingredient-Focused Cooking", "titleZh": "食材主题课程" }
+        {
+          "titleEn": "Regular Home Chinese Cooking",
+          "titleZh": "常规家庭中餐",
+          "image": "/images/categories/cooking-chinese-family.webp",
+          "imageAltEn": "Everyday Chinese family meal with four dishes, soup and rice",
+          "imageAltZh": "包含四菜一汤一饭的日常家庭中餐",
+          "whatsappMessage": "Hi, I'm interested in the Regular Home Chinese Cooking course. I'd like to know more."
+        },
+        {
+          "titleEn": "Chinese Cooking Techniques",
+          "titleZh": "中餐技法课",
+          "image": "/images/courses/chinese-cooking-techniques.webp",
+          "imageAltEn": "Chinese home kitchen showing steaming, stir-frying, pan-frying and braising techniques",
+          "imageAltZh": "家庭中式厨房中展示蒸、炒、煎与炖等烹饪技法",
+          "whatsappMessage": "Hi, I'm interested in the Chinese Cooking Techniques course. I'd like to know more."
+        },
+        {
+          "titleEn": "Main Ingredient Themed Cooking",
+          "titleZh": "主食材主题课",
+          "image": "/images/courses/main-ingredient-themed-cooking.webp",
+          "imageAltEn": "One main ingredient prepared as a braise, stir-fry and pan-seared family dishes",
+          "imageAltZh": "同一种主食材通过炖、炒和煎等方式制作成不同家庭菜肴",
+          "whatsappMessage": "Hi, I'm interested in the Main Ingredient Themed Cooking course. I'd like to know more."
+        }
       ]
     },
     {
@@ -46,8 +67,8 @@
       "summaryEn": "Nourishing soups, balanced plate planning and lighter Mediterranean meals.",
       "summaryZh": "涵盖养生汤、健康餐盘与地中海轻盈膳食。",
       "image": "/images/categories/cooking-healthy-family-meals.webp",
-      "imageAltEn": "Bright healthy family meal spread with salad, fruit, grains, chickpeas, avocado and cucumber",
-      "imageAltZh": "明亮餐桌上的健康家庭膳食，包括沙拉、水果、谷物、鹰嘴豆、牛油果和黄瓜",
+      "imageAltEn": "Balanced healthy meal spread combining Chinese nourishing soup and herbs with a modern vegetable, protein and grain plate",
+      "imageAltZh": "结合中式滋养汤与养生食材，以及现代蔬菜、蛋白质和谷物均衡餐盘的健康膳食",
       "items": [
         { "titleEn": "Yin-Yang Nourishing Soups", "titleZh": "阴阳养生汤" },
         { "titleEn": "2:1:1 Healthy Plate", "titleZh": "211健康餐盘课" },

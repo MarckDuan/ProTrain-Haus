@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
+import SubCourseCard from '../../../components/SubCourseCard.astro';
 import WhatsAppButton from '../../../components/WhatsAppButton.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 
@@ -55,17 +56,18 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
             <h2>Training topics</h2>
             <p>课程方向</p>
           </header>
-          <ul class="topic-list">
-            {area.items.map((item, index) => (
-              <li>
-                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                <div>
-                  <strong>{item.titleEn}</strong>
-                  <small>{item.titleZh}</small>
-                </div>
-              </li>
+          <div class="subcourse-grid">
+            {area.items.map((item) => (
+              <SubCourseCard
+                titleEn={item.titleEn}
+                titleZh={item.titleZh}
+                image={item.image ?? area.image ?? content.image}
+                imageAltEn={item.imageAltEn ?? area.imageAltEn ?? content.imageAltEn}
+                imageAltZh={item.imageAltZh ?? area.imageAltZh ?? content.imageAltZh}
+                whatsappMessage={item.whatsappMessage}
+              />
             ))}
-          </ul>
+          </div>
         </div>
       ) : (
         <div class="topic-note">
@@ -83,7 +85,7 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
       <p class="category-enquiry__zh">告诉我们您的需求</p>
     </div>
     <div class="category-enquiry__actions">
-      <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} />
+      <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} emphasis />
       <a class="back-link" href={`/courses/${content.slug}/`}>← Back to {content.titleEn} · 返回{content.titleZh}</a>
     </div>
   </section>
