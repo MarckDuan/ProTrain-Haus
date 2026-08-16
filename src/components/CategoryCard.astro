@@ -3,9 +3,10 @@ import type { CollectionEntry } from 'astro:content';
 
 interface Props {
   category: CollectionEntry<'categories'>;
+  priority?: boolean;
 }
 
-const { category } = Astro.props;
+const { category, priority = false } = Astro.props;
 const content = category.data;
 ---
 
@@ -20,16 +21,14 @@ const content = category.data;
       alt={`${content.imageAltEn} / ${content.imageAltZh}`}
       width="640"
       height="420"
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
     />
   </div>
   <div class="category-card__body">
-    <h3>{content.titleEn}</h3>
-    <p class="category-card__zh">{content.titleZh}</p>
-    <p class="category-card__summary">{content.summaryEn}</p>
-    <div class="category-card__link">
-      <span>Explore</span>
-      <span aria-hidden="true">↗</span>
+    <div>
+      <h2>{content.titleEn}</h2>
+      <p class="category-card__zh">{content.titleZh}</p>
     </div>
+    <span class="category-card__arrow" aria-hidden="true">→</span>
   </div>
 </a>

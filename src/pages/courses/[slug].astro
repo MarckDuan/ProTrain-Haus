@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
+import TrainingAreaCard from '../../components/TrainingAreaCard.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
@@ -22,62 +23,31 @@ const content = category.data;
 ---
 
 <BaseLayout
-  title={`${content.titleEn} Training | ProTrain Haus Visual Prototype`}
+  title={`${content.titleEn} Training | ProTrain Haus`}
   description={content.summaryEn}
 >
-  <nav class="breadcrumbs page-shell" aria-label="Breadcrumb">
-    <a href="/courses/">Courses <small>课程</small></a>
-    <span aria-hidden="true">/</span>
-    <span>{content.titleEn} · {content.titleZh}</span>
-  </nav>
-
-  <section class="category-detail-hero page-shell">
-    <div class="category-detail-hero__copy">
-      <p class="eyebrow">{content.titleEn} TRAINING</p>
-      <h1>{content.titleEn}</h1>
-      <p class="category-detail-hero__zh">{content.titleZh}</p>
-    </div>
-    <div class="category-detail-hero__visual">
-      <img
-        src={content.image}
-        alt={`${content.imageAltEn} / ${content.imageAltZh}`}
-        width="1200"
-        height="900"
-      />
-    </div>
-    <div class="category-detail-hero__intro">
-      <p class="category-detail-hero__summary">{content.summaryEn}</p>
-      <p class="category-detail-hero__summary zh-text">{content.summaryZh}</p>
-    </div>
-  </section>
-
-  <section class="focus-section section-space">
+  <section class="program-section training-area-directory">
     <div class="page-shell">
-      <div class="focus-section__heading">
-        <p class="eyebrow">PRACTICAL SUPPORT</p>
-        <h2>What we can help with</h2>
-        <p>我们可以协助的培训方向</p>
-      </div>
-      <ul class="focus-list">
-        {content.highlights.map((highlight) => (
-          <li>
-            <span aria-hidden="true">✓</span>
-            <div>
-              <strong>{highlight.en}</strong>
-              <small>{highlight.zh}</small>
-            </div>
-          </li>
+      <header class="program-section__heading">
+        <p class="eyebrow">TRAINING AREAS</p>
+        <h1>Explore {content.titleEn}</h1>
+        <p>查看{content.titleZh}方向</p>
+      </header>
+
+      <div class="training-area-grid">
+        {content.sections.map((section, index) => (
+          <TrainingAreaCard categorySlug={content.slug} area={section} index={index} />
         ))}
-      </ul>
+      </div>
     </div>
   </section>
 
-  <section class="category-enquiry page-shell section-space">
+  <section class="category-enquiry page-shell">
     <div>
-      <p class="eyebrow eyebrow--light">CONTINUE ON WHATSAPP</p>
-      <h2>Ask us about {content.titleEn} training.</h2>
-      <p class="category-enquiry__zh">咨询{content.titleZh}培训安排。</p>
-      <p>Tell us what your household needs and we will discuss the next steps.</p>
+      <p class="eyebrow eyebrow--light">PERSONAL GUIDANCE</p>
+      <h2>Ask about {content.titleEn} training</h2>
+      <p class="category-enquiry__zh">咨询{content.titleZh}培训</p>
+      <p>Tell us what your household needs. We will guide you through the suitable options on WhatsApp.</p>
     </div>
     <div class="category-enquiry__actions">
       <WhatsAppButton categoryTitleEn={content.titleEn} categoryTitleZh={content.titleZh} />

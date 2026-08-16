@@ -9,54 +9,34 @@ const categories = (await getCollection('categories'))
 ---
 
 <BaseLayout
-  title="Courses | ProTrain Haus Visual Prototype"
-  description="Explore practical Cooking, Cleaning and Childcare training from ProTrain Haus."
+  title="Training Areas | ProTrain Haus"
+  description="Explore practical Cooking, Home Care and Infant Care training from ProTrain Haus."
 >
-  <section class="courses-hero page-shell">
-    <div class="courses-hero__copy">
-      <p class="eyebrow">PROTRAIN HAUS COURSES</p>
-      <h1>Practical training for your home.</h1>
-      <p class="courses-hero__zh">实用家庭培训，按您的家庭需求安排。</p>
-      <p class="courses-hero__lead">
-        Cooking, cleaning and childcare training tailored around your household.
-      </p>
+  <section id="training-categories" class="course-directory page-shell section-anchor" aria-labelledby="directory-title">
+    <header class="directory-heading">
+      <p class="eyebrow">PRACTICAL HOME TRAINING</p>
+      <h1 id="directory-title">Choose a training area</h1>
+      <p>选择培训类别</p>
+    </header>
+
+    <div class="category-grid">
+      {categories.map((category, index) => (
+        <CategoryCard category={category} priority={index === 0} />
+      ))}
     </div>
-  </section>
 
-  <section id="training-categories" class="training-categories page-shell section-anchor">
-      <div class="category-region-heading">
-        <h2>Choose a training area</h2>
-        <p>选择培训类别</p>
-      </div>
-      <div class="category-grid">
-        {categories.map((category) => <CategoryCard category={category} />)}
-      </div>
-  </section>
-
-  <section id="how-it-works" class="process-section section-space section-anchor">
-    <div class="page-shell">
-      <div class="compact-section-heading">
-        <p class="eyebrow">HOW IT WORKS</p>
-        <h2>Three simple steps</h2>
-        <p>简单三步</p>
-      </div>
-      <ol class="process-list">
-        <li><span>01</span><strong>Choose a training area</strong></li>
-        <li><span>02</span><strong>Tell us what you need</strong></li>
-        <li><span>03</span><strong>Arrange the training</strong></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="enquiry-section">
-    <div class="page-shell enquiry-section__inner">
-      <div>
-        <p class="eyebrow eyebrow--light">PERSONAL GUIDANCE ON WHATSAPP</p>
-        <h2>Tell us what your household needs.</h2>
-        <p class="enquiry-section__zh">告诉我们您的家庭培训需求。</p>
-        <p>We will help you plan suitable training and arrangements.</p>
-      </div>
+    <aside class="directory-enquiry" aria-label="WhatsApp enquiry">
       <WhatsAppButton />
-    </div>
+    </aside>
   </section>
+
+  <div class="trust-strip">
+    <p class="page-shell">
+      <span>Trusted training</span>
+      <i aria-hidden="true"></i>
+      <span>Practical skills</span>
+      <i aria-hidden="true"></i>
+      <span>Confident futures</span>
+    </p>
+  </div>
 </BaseLayout>

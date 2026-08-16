@@ -10,7 +10,7 @@ export const site = {
   socials: {},
   seo: {
     title: 'Courses | ProTrain Haus',
-    description: 'Explore practical cooking, cleaning and childcare training from ProTrain Haus.',
+    description: 'Explore practical Cooking, Home Care and Infant Care training from ProTrain Haus.',
   },
   defaultEnquiryMessage: {
     en: 'Hi, I would like to enquire about ProTrain Haus training.',

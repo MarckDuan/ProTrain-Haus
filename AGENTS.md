@@ -48,8 +48,9 @@
 - `/` — 当前通过零延迟静态 HTML meta refresh 跳转到 `/courses/`
 - `/courses/` — 培训目录首页
 - `/courses/cooking/` — Cooking 服务介绍
-- `/courses/cleaning/` — Cleaning 服务介绍
-- `/courses/childcare/` — Childcare 服务介绍
+- `/courses/homecare/` — Home Care 服务介绍
+- `/courses/infantcare/` — Infant Care 服务介绍
+- `/courses/[slug]/[section]/` — 二级培训方向及其具体课程分支
 
 保持 `/courses/` 作为稳定的课程目录路径。
 
@@ -88,6 +89,7 @@ Header 中的 ProTrain Haus 品牌文字应继续链接到 `/`。
 - `src/pages/index.astro` — 临时根路径跳转
 - `src/pages/courses/index.astro` — Courses 首页
 - `src/pages/courses/[slug].astro` — 三个培训分类共用模板
+- `src/pages/courses/[slug]/[section].astro` — 二级培训方向共用模板
 - `src/content/categories/*.json` — 双语培训分类数据
 - `src/content.config.ts` — Category Content Collection schema
 - `src/config/site.ts` — 品牌、SEO 和 WhatsApp 配置
@@ -112,7 +114,8 @@ Header 中的 ProTrain Haus 品牌文字应继续链接到 `/`。
 - `image`
 - `imageAltEn`
 - `imageAltZh`
-- 恰好三个双语 `highlights`
+- 一个或多个双语 `sections`
+- 每个 section 包含独立 `slug`、双语标题、双语摘要、可选图片字段和可为空的双语 `items` 子项列表
 - `order`
 
 除非业务需求发生变化，否则不要增加：
@@ -166,7 +169,7 @@ WhatsApp 是当前网站主要的咨询入口。
 - 符合真实的新加坡家庭培训 / 服务型企业定位
 - 英文为主
 - 中文为辅，并在视觉上更安静
-- 除非用户提供新图片，否则保留现有 Cooking、Cleaning、Childcare 图片
+- 除非用户提供新图片，否则保留现有 Cooking、Home Care、Infant Care 分类图片
 - 让图片承担主要视觉表现，UI 本身保持克制
 - 使用暖白、近黑和克制的红色作为当前主要视觉方向
 - WhatsApp 操作可以使用 WhatsApp green
@@ -183,8 +186,11 @@ WhatsApp 是当前网站主要的咨询入口。
 
 当前：
 
-- Courses 首页使用三个纵向、以图片为主的培训分类卡片
-- Category 页面使用紧凑的服务详情布局和 checklist
+- Courses 首页在手机端使用三个紧凑横向图文分类入口
+- Category 页面在 Header 后直接展示 Explore 二级培训方向卡片，不提前展开具体课程子项
+- 二级培训方向卡片预留图片区域，点击后进入对应 `/courses/[slug]/[section]/` 页面
+- 具体课程子项只在对应二级培训方向页面中展示
+- Header 当前只显示 PH 品牌图标和 ProTrain Haus 品牌文字，不显示 tagline、Courses 或 All areas 入口
 - 当前没有开发原型提示 banner
 - 当前没有 viewport-fixed 或 floating WhatsApp 按钮
 - WhatsApp CTA 当前位于正常页面流中
@@ -204,6 +210,7 @@ WhatsApp 是当前网站主要的咨询入口。
 - Mobile-first 双语 Courses 首页
 - 三个结构化 Category 数据
 - 三个 Category 详情页
+- 十一个二级培训方向详情页
 - Mobile / Tablet / Desktop 响应式布局
 - 三张当前培训图片已转换为优化后的 WebP
 - Category-specific 双语 WhatsApp 咨询链接
@@ -293,8 +300,11 @@ npm.cmd run build
 - `/courses/` 不会反向跳转到 `/`
 - `/courses/` 可以正常构建和打开
 - `/courses/cooking/` 可以正常构建和打开
-- `/courses/cleaning/` 可以正常构建和打开
-- `/courses/childcare/` 可以正常构建和打开
+- `/courses/homecare/` 可以正常构建和打开
+- `/courses/infantcare/` 可以正常构建和打开
+- 二级培训方向页面可以正常构建和打开，例如 `/courses/cooking/chinese-family-cooking/`
+- Category 页面只展示二级培训方向卡片，具体课程子项不会提前展开
+- Header 右侧不显示 Courses 或 All areas 入口
 - Header 品牌文字仍然链接到 `/`
 - WhatsApp 链接包含正确的双语 Category 消息
 - 未配置 WhatsApp 时不会产生错误或误导性的交互

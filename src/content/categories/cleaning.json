@@ -1,16 +1,46 @@
 {
-  "slug": "cleaning",
-  "titleEn": "Cleaning",
-  "titleZh": "家居清洁",
-  "summaryEn": "Clear, practical training for cleaner spaces and more consistent household routines.",
-  "summaryZh": "通过清晰实用的培训，帮助建立更整洁、更有条理的家居日常流程。",
+  "slug": "homecare",
+  "titleEn": "Home Care",
+  "titleZh": "家居管理",
+  "summaryEn": "Practical training for a well-kept, organised home and confident day-to-day care routines.",
+  "summaryZh": "通过实用培训，建立清洁、有序且易于坚持的家庭照护与管理习惯。",
   "image": "/images/categories/cleaning-training.webp",
   "imageAltEn": "Cleaning caddy, cloths and sponge arranged on a counter in a bright, tidy living room",
   "imageAltZh": "明亮整洁的客厅中，清洁篮、抹布和海绵摆放在台面上",
-  "highlights": [
-    { "en": "Everyday home cleaning", "zh": "日常家居清洁" },
-    { "en": "Products, tools and routines", "zh": "用品、工具与清洁流程" },
-    { "en": "Training shaped around your home", "zh": "根据住宅需要沟通培训内容" }
+  "sections": [
+    {
+      "slug": "cleaning-laundry-care",
+      "titleEn": "Cleaning & Laundry Care",
+      "titleZh": "家居清洁与衣物护理",
+      "summaryEn": "Practical methods for everyday cleaning, laundry routines and garment care.",
+      "summaryZh": "学习日常清洁、洗衣流程与衣物护理方法。",
+      "image": "/images/categories/homecare-cleaning-laundry.webp",
+      "imageAltEn": "Bright laundry room with a washing machine, ironing board, folded towels and cleaning supplies",
+      "imageAltZh": "明亮洗衣房内摆有洗衣机、熨衣板、折叠毛巾和清洁用品",
+      "items": []
+    },
+    {
+      "slug": "home-organisation",
+      "titleEn": "Home Organisation",
+      "titleZh": "整理收纳",
+      "summaryEn": "Clear systems for organised spaces and household items that stay easy to manage.",
+      "summaryZh": "建立清晰、易维持的空间与家庭物品收纳系统。",
+      "image": "/images/categories/homecare-home-organisation.webp",
+      "imageAltEn": "Organised walk-in wardrobe with neatly hung clothing, folded towels, shelving and woven baskets",
+      "imageAltZh": "整洁的衣帽间内有分类悬挂的衣物、折叠毛巾、置物架和藤编篮",
+      "items": []
+    },
+    {
+      "slug": "pet-care",
+      "titleEn": "Pet Care",
+      "titleZh": "宠物照护",
+      "summaryEn": "Consistent home routines for attentive, hygienic and practical pet care.",
+      "summaryZh": "建立细心、卫生且实用的家庭宠物照护流程。",
+      "image": "/images/categories/homecare-pet-care.webp",
+      "imageAltEn": "Golden dog resting in a pet bed with food bowls, leash, grooming brush and toys nearby",
+      "imageAltZh": "金色犬只卧在宠物床上，旁边摆有食盆、牵引绳、梳子和玩具",
+      "items": []
+    }
   ],
   "order": 2
 }

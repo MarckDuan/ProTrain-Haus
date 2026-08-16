@@ -1,16 +1,74 @@
 {
   "slug": "cooking",
   "titleEn": "Cooking",
-  "titleZh": "烹饪",
-  "summaryEn": "Practical cooking training shaped around the meals, tastes and routines of each household.",
-  "summaryZh": "围绕每个家庭的日常饮食、口味与生活习惯，提供实用烹饪培训。",
+  "titleZh": "料理培训",
+  "summaryEn": "Practical, household-focused training across everyday Chinese cooking, international cuisine, healthy meals and baking.",
+  "summaryZh": "从家庭中餐、国际料理到健康膳食与烘焙，围绕真实家庭需要开展实用培训。",
   "image": "/images/categories/cooking-training.webp",
   "imageAltEn": "Sunlit home kitchen with chopped vegetables on a board and a stir-fry cooking in a wok",
   "imageAltZh": "阳光明亮的家庭厨房中，砧板上备有切好的蔬菜，炒锅正在烹制菜肴",
-  "highlights": [
-    { "en": "Everyday meal preparation", "zh": "家庭日常餐食准备" },
-    { "en": "Kitchen skills and confidence", "zh": "厨房技能与操作信心" },
-    { "en": "Training shaped around your household", "zh": "根据家庭需要沟通培训内容" }
+  "sections": [
+    {
+      "slug": "chinese-family-cooking",
+      "titleEn": "Chinese Family Cooking",
+      "titleZh": "家庭中餐",
+      "summaryEn": "Everyday family dishes, core Chinese techniques and ingredient-led cooking.",
+      "summaryZh": "涵盖家常菜、中餐技法与食材主题训练。",
+      "image": "/images/categories/cooking-chinese-family.webp",
+      "imageAltEn": "Chinese family meal with rice, soup, vegetables and stir-fried dishes on a wooden dining table",
+      "imageAltZh": "木质餐桌上的家庭中餐，包括米饭、汤、蔬菜和炒菜",
+      "items": [
+        { "titleEn": "Everyday Chinese Home Cooking", "titleZh": "家常中餐" },
+        { "titleEn": "Chinese Cooking Techniques", "titleZh": "中餐技法课程" },
+        { "titleEn": "Ingredient-Focused Cooking", "titleZh": "食材主题课程" }
+      ]
+    },
+    {
+      "slug": "international-specialty",
+      "titleEn": "International & Specialty Cuisine",
+      "titleZh": "国际与专项料理",
+      "summaryEn": "Quick breakfasts, Chinese pastry, regional flavours and Japanese cooking.",
+      "summaryZh": "涵盖快手早餐、中式面点、川湘料理与日式料理。",
+      "image": "/images/categories/cooking-international-specialty.webp",
+      "imageAltEn": "International Asian cuisine spread with dim sum, spicy dishes, rice balls, rolled egg, noodles, soup and side dishes",
+      "imageAltZh": "摆有点心、香辣料理、饭团、玉子烧、面食、汤品和配菜的国际亚洲料理餐桌",
+      "items": [
+        { "titleEn": "Quick Breakfasts", "titleZh": "快手早餐" },
+        { "titleEn": "Chinese Pastry & Dim Sum", "titleZh": "中式面点" },
+        { "titleEn": "Sichuan & Hunan Cuisine", "titleZh": "川湘料理" },
+        { "titleEn": "Japanese Cuisine", "titleZh": "日式料理" }
+      ]
+    },
+    {
+      "slug": "healthy-family-meals",
+      "titleEn": "Healthy Family Meals",
+      "titleZh": "健康家庭膳食",
+      "summaryEn": "Nourishing soups, balanced plate planning and lighter Mediterranean meals.",
+      "summaryZh": "涵盖养生汤、健康餐盘与地中海轻盈膳食。",
+      "image": "/images/categories/cooking-healthy-family-meals.webp",
+      "imageAltEn": "Bright healthy family meal spread with salad, fruit, grains, chickpeas, avocado and cucumber",
+      "imageAltZh": "明亮餐桌上的健康家庭膳食，包括沙拉、水果、谷物、鹰嘴豆、牛油果和黄瓜",
+      "items": [
+        { "titleEn": "Yin-Yang Nourishing Soups", "titleZh": "阴阳养生汤" },
+        { "titleEn": "2:1:1 Healthy Plate", "titleZh": "211健康餐盘课" },
+        { "titleEn": "Mediterranean Lean Meals", "titleZh": "地中海减脂餐" }
+      ]
+    },
+    {
+      "slug": "baking",
+      "titleEn": "Baking",
+      "titleZh": "烘焙",
+      "summaryEn": "Bread, cakes and biscuits taught through practical, repeatable methods.",
+      "summaryZh": "通过实用且易于复现的方法学习面包、蛋糕与饼干。",
+      "image": "/images/categories/cooking-baking.webp",
+      "imageAltEn": "Warm baking table with pastries, cake, batter, flour, rolling pin, eggs and artisan bread",
+      "imageAltZh": "温暖的烘焙台上摆有糕点、蛋糕、面糊、面粉、擀面杖、鸡蛋和面包",
+      "items": [
+        { "titleEn": "Bread Baking", "titleZh": "面包课" },
+        { "titleEn": "Cake Baking", "titleZh": "蛋糕课" },
+        { "titleEn": "Biscuit & Cookie Baking", "titleZh": "饼干课" }
+      ]
+    }
   ],
   "order": 1
 }

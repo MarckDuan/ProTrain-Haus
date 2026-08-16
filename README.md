@@ -25,10 +25,11 @@ Open the URL printed by Astro, normally `http://localhost:4321/`, then visit `/c
 - `/` — temporary zero-delay static redirect to `/courses/`
 - `/courses/` — training landing page
 - `/courses/cooking/` — Cooking training introduction
-- `/courses/cleaning/` — Cleaning training introduction
-- `/courses/childcare/` — Childcare training introduction
+- `/courses/homecare/` — Home Care training introduction
+- `/courses/infantcare/` — Infant Care training introduction
+- `/courses/[slug]/[section]/` — secondary training area details and optional topic lists
 
-No individual course, price, date, availability or enrolment pages are included.
+Secondary training-area pages are included, but no individual course, price, date, availability or enrolment pages are provided.
 
 ## WhatsApp testing
 
@@ -51,9 +52,9 @@ The static production output is generated in `dist/`.
 
 ## Content structure
 
-- `src/content/categories/` — three structured bilingual training-area records
+- `src/content/categories/` — three bilingual top-level categories with linked secondary areas, optional images and optional topic lists
 - `src/config/site.ts` — shared brand, SEO and WhatsApp configuration
-- `src/pages/courses/` — courses landing page and shared category-page template
+- `src/pages/courses/` — courses landing page plus shared category and secondary-area templates
 - `public/images/categories/` — optimized category images used by the visual prototype
 
 ## Required before publication

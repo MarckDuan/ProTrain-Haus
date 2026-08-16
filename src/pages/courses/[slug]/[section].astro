@@ -1,0 +1,84 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import WhatsAppButton from '../../../components/WhatsAppButton.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+type Category = CollectionEntry<'categories'>;
+type TrainingArea = Category['data']['sections'][number];
+
+interface Props {
+  category: Category;
+  area: TrainingArea;
+}
+
+export async function getStaticPaths() {
+  const categories = await getCollection('categories');
+
+  return categories.flatMap((category) => category.data.sections.map((area) => ({
+    params: {
+      slug: category.data.slug,
+      section: area.slug,
+    },
+    props: { category, area },
+  })));
+}
+
+const { category, area } = Astro.props;
+const content = category.data;
+---
+
+<BaseLayout
+  title={`${area.titleEn} | ${content.titleEn} | ProTrain Haus`}
+  description={area.summaryEn}
+>
+  <section class="topic-detail">
+    <div class="page-shell">
+      <header class="topic-detail__heading">
+        <p class="eyebrow">{content.titleEn} TRAINING</p>
+        <h1>{area.titleEn}</h1>
+        <p class="topic-detail__zh">{area.titleZh}</p>
+        <p class="topic-detail__summary">{area.summaryEn}</p>
+        <p class="topic-detail__summary zh-text">{area.summaryZh}</p>
+      </header>
+
+      {area.items.length > 0 ? (
+        <div class="topic-list-region">
+          <header class="topic-list-region__heading">
+            <h2>Training topics</h2>
+            <p>课程方向</p>
+          </header>
+          <ul class="topic-list">
+            {area.items.map((item, index) => (
+              <li>
+                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <strong>{item.titleEn}</strong>
+                  <small>{item.titleZh}</small>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div class="topic-note">
+          <p>Training content is arranged around your household routines and priorities.</p>
+          <p>具体培训内容将根据您的家庭流程与需要沟通安排。</p>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="category-enquiry page-shell">
+    <div>
+      <p class="eyebrow eyebrow--light">PERSONAL GUIDANCE</p>
+      <h2>Ask about {area.titleEn}</h2>
+      <p class="category-enquiry__zh">咨询{area.titleZh}</p>
+      <p>Tell us what your household needs. We will guide you through the suitable options on WhatsApp.</p>
+    </div>
+    <div class="category-enquiry__actions">
+      <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} />
+      <a class="back-link" href={`/courses/${content.slug}/`}>← Back to {content.titleEn} · 返回{content.titleZh}</a>
+    </div>
+  </section>
+</BaseLayout>

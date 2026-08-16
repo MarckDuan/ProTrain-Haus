@@ -1,16 +1,57 @@
 {
-  "slug": "childcare",
-  "titleEn": "Childcare",
-  "titleZh": "儿童照护",
-  "summaryEn": "Practical support for calm, attentive and consistent childcare routines at home.",
-  "summaryZh": "围绕家庭日常需要，培养细心、稳定且有条理的儿童照护习惯。",
+  "slug": "infantcare",
+  "titleEn": "Infant Care",
+  "titleZh": "婴幼儿照护",
+  "summaryEn": "Attentive, practical training for newborn and infant care, feeding and supportive family routines.",
+  "summaryZh": "围绕新生儿与婴幼儿的照护、饮食及家庭日常，提供细致实用的培训。",
   "image": "/images/categories/childcare-training.webp",
   "imageAltEn": "Young child seated at a low table with a picture book and learning toys in a warm living room",
   "imageAltZh": "温馨客厅中，幼儿坐在矮桌前阅读绘本并使用益智玩具",
-  "highlights": [
-    { "en": "Age-appropriate daily routines", "zh": "符合年龄需要的日常照护" },
-    { "en": "Hygiene and attentive care habits", "zh": "卫生与细心照护习惯" },
-    { "en": "Training shaped around your family", "zh": "根据家庭需要沟通培训内容" }
+  "sections": [
+    {
+      "slug": "newborn-care",
+      "titleEn": "Newborn Care",
+      "titleZh": "新生儿照护",
+      "summaryEn": "Calm, attentive routines for everyday newborn care and hygiene.",
+      "summaryZh": "学习细致、稳定的新生儿日常照护与卫生流程。",
+      "image": "/images/categories/infantcare-newborn.webp",
+      "imageAltEn": "Caregiver gently dressing a newborn on a softly padded changing surface",
+      "imageAltZh": "照护者在柔软护理台上轻柔地为新生儿整理衣物",
+      "items": []
+    },
+    {
+      "slug": "postpartum-meals",
+      "titleEn": "Postpartum Meals",
+      "titleZh": "月子餐",
+      "summaryEn": "Practical meal preparation shaped around postpartum household needs.",
+      "summaryZh": "围绕产后家庭需要学习实用月子餐准备。",
+      "image": "/images/categories/infantcare-postpartum-meals.webp",
+      "imageAltEn": "Chinese postpartum meal with rice, chicken soup, steamed fish, greens, fruit and tea",
+      "imageAltZh": "包含米饭、鸡汤、蒸鱼、青菜、水果和茶的中式月子餐",
+      "items": []
+    },
+    {
+      "slug": "complementary-foods",
+      "titleEn": "Infant Complementary Foods",
+      "titleZh": "婴幼儿辅食",
+      "summaryEn": "Age-aware preparation and household routines for infant complementary foods.",
+      "summaryZh": "学习符合年龄需要的婴幼儿辅食准备与家庭流程。",
+      "image": "/images/categories/infantcare-complementary-foods.webp",
+      "imageAltEn": "Baby seated in a high chair with puree, rice, broccoli, carrots, banana and blueberries",
+      "imageAltZh": "宝宝坐在餐椅中，面前摆有果蔬泥、米饭、西兰花、胡萝卜、香蕉和蓝莓",
+      "items": []
+    },
+    {
+      "slug": "infant-toddler-care",
+      "titleEn": "Infant & Toddler Care",
+      "titleZh": "婴幼儿照护",
+      "summaryEn": "Practical support for attentive infant and toddler routines at home.",
+      "summaryZh": "学习细致实用的婴幼儿家庭照护流程。",
+      "image": "/images/categories/infantcare-infant-toddler-care.webp",
+      "imageAltEn": "Toddler seated on a soft rug playing with wooden blocks beside a wooden push toy",
+      "imageAltZh": "幼儿坐在柔软地毯上玩木质积木，旁边摆有木制推行玩具",
+      "items": []
+    }
   ],
   "order": 3
 }

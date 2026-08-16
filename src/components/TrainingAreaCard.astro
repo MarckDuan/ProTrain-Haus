@@ -1,0 +1,45 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+type Category = CollectionEntry<'categories'>;
+type TrainingArea = Category['data']['sections'][number];
+
+interface Props {
+  categorySlug: string;
+  area: TrainingArea;
+  index: number;
+}
+
+const { categorySlug, area, index } = Astro.props;
+const topicLabel = area.items.length === 1 ? 'topic' : 'topics';
+const imageAlt = [area.imageAltEn, area.imageAltZh].filter(Boolean).join(' / ');
+---
+
+<a
+  class="training-area-card"
+  href={`/courses/${categorySlug}/${area.slug}/`}
+  aria-label={`Explore ${area.titleEn} / 查看${area.titleZh}`}
+>
+  <div class="training-area-card__visual">
+    {area.image ? (
+      <img src={area.image} alt={imageAlt} width="640" height="480" loading="lazy" />
+    ) : (
+      <>
+        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <small aria-hidden="true">Photo to follow<br />图片待更新</small>
+      </>
+    )}
+  </div>
+
+  <div class="training-area-card__body">
+    <div>
+      <p class="training-area-card__meta">
+        {area.items.length > 0 ? `${area.items.length} ${topicLabel}` : 'Training area'}
+      </p>
+      <h2>{area.titleEn}</h2>
+      <p class="training-area-card__zh">{area.titleZh}</p>
+      <p class="training-area-card__summary">{area.summaryEn}</p>
+    </div>
+    <span class="training-area-card__arrow" aria-hidden="true">→</span>
+  </div>
+</a>

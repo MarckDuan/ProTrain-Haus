@@ -49,7 +49,7 @@ const expression = `JSON.stringify({
   clientWidth: document.documentElement.clientWidth,
   scrollWidth: document.documentElement.scrollWidth,
   bodyScrollWidth: document.body.scrollWidth,
-  keyElements: ['.wordmark', '.header-courses-link', '.courses-hero h1', '.training-categories', '.category-card', '.process-list', '.enquiry-section', '.whatsapp-button--floating', '.category-detail-hero h1', '.category-detail-hero__visual', '.focus-list', '.category-enquiry', '.site-footer'].map((selector) => {
+  keyElements: ['.wordmark', '.directory-heading h1', '.course-directory', '.category-card', '.directory-enquiry', '.whatsapp-button', '.program-section__heading h1', '.training-area-grid', '.training-area-card', '.topic-detail h1', '.topic-list', '.category-enquiry', '.site-footer'].map((selector) => {
     const element = document.querySelector(selector);
     if (!element) return { selector, missing: true };
     const rect = element.getBoundingClientRect();

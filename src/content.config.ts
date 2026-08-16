@@ -13,10 +13,20 @@ const categories = defineCollection({
     image: z.string().min(1),
     imageAltEn: z.string().min(1),
     imageAltZh: z.string().min(1),
-    highlights: z.array(z.object({
-      en: z.string().min(1),
-      zh: z.string().min(1),
-    })).length(3),
+    sections: z.array(z.object({
+      slug: z.string().min(1),
+      titleEn: z.string().min(1),
+      titleZh: z.string().min(1),
+      summaryEn: z.string().min(1),
+      summaryZh: z.string().min(1),
+      image: z.string().min(1).optional(),
+      imageAltEn: z.string().min(1).optional(),
+      imageAltZh: z.string().min(1).optional(),
+      items: z.array(z.object({
+        titleEn: z.string().min(1),
+        titleZh: z.string().min(1),
+      })),
+    })).min(1),
     order: z.number().int().nonnegative(),
   }),
 });

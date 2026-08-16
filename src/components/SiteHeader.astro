@@ -1,26 +1,18 @@
 ---
 import { site } from '../config/site';
-
-const isCoursesHome = ['/courses', '/courses/'].includes(Astro.url.pathname);
 ---
 
 <header class="site-header">
   <div class="site-header__inner page-shell">
     <a class="wordmark" href="/" aria-label={`${site.brandName} home`}>
-      <span class="wordmark__rule"></span>
-      <span>{site.brandName}</span>
+      <img
+        class="wordmark__mark"
+        src="/images/brand/protrain-haus-mark.png"
+        alt=""
+        width="438"
+        height="528"
+      />
+      <span class="wordmark__name">PROTRAIN <b>HAUS</b></span>
     </a>
-
-    {!isCoursesHome && (
-      <a class="header-courses-link" href="/courses/">
-        Courses <small>课程</small><span aria-hidden="true">←</span>
-      </a>
-    )}
-
-    <nav class="desktop-nav" aria-label="Primary navigation">
-      <a href="/courses/">Courses <small>课程</small></a>
-      <a href="/courses/#training-categories">Training areas <small>培训类别</small></a>
-      <a href="/courses/#how-it-works">How it works <small>咨询流程</small></a>
-    </nav>
   </div>
 </header>
