@@ -652,62 +652,36 @@ h3 {
 .topic-detail {
   position: relative;
   overflow: hidden;
-  padding-block: 1rem 1.8rem;
+  padding-block: 0.8rem 1.8rem;
   background:
     radial-gradient(circle at 96% 3%, rgba(200, 23, 28, 0.075), transparent 20rem),
     var(--paper-deep);
 }
 
 .topic-detail__heading {
-  max-width: 38rem;
+  max-width: 44rem;
   animation: heading-arrive 680ms var(--ease-out) both;
 }
 
+.topic-detail__heading .eyebrow {
+  margin-bottom: 0.35rem;
+}
+
 .topic-detail__heading h1 {
-  font-size: clamp(1.85rem, 8vw, 2.35rem);
-  line-height: 1.02;
+  font-size: clamp(1.65rem, 7vw, 2.15rem);
+  line-height: 1.04;
 }
 
 .topic-detail__zh {
-  margin: 0.28rem 0 0.55rem;
+  margin: 0.18rem 0 0;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 550;
-}
-
-.topic-detail__count {
-  margin-bottom: 0.55rem;
-  color: var(--red-dark);
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.topic-detail__count span {
-  margin-left: 0.35rem;
-  color: var(--ink-soft);
-  font-weight: 550;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.topic-detail__summary {
-  margin-bottom: 0;
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-  line-height: 1.45;
-}
-
-.topic-detail__summary span {
-  display: block;
-  margin-top: 0.12rem;
-  font-size: 0.68rem;
 }
 
 .topic-list-region,
 .topic-note {
-  margin-top: 1.1rem;
+  margin-top: 0.75rem;
 }
 
 /* Visual sub-course cards */
@@ -865,17 +839,24 @@ h3 {
 }
 
 .topic-list-region__heading {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.45rem;
 }
 
 .topic-list-region__heading h2 {
-  font-size: 1.18rem;
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.topic-list-region__heading p {
-  margin: 0.12rem 0 0;
+.topic-list-region__heading h2 span {
+  margin-left: 0.35rem;
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: 0.6rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .topic-list {
@@ -1403,17 +1384,17 @@ h3 {
   }
 
   .topic-detail {
-    padding-block: 1.6rem 3rem;
+    padding-block: 1.25rem 3rem;
   }
 
   .topic-detail__heading h1 {
-    font-size: clamp(2.6rem, 4vw, 3.4rem);
+    font-size: clamp(2.15rem, 3.2vw, 2.8rem);
   }
 
   .topic-list-region,
   .topic-note {
     max-width: 44rem;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .topic-list-region {

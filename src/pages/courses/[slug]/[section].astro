@@ -27,8 +27,6 @@ export async function getStaticPaths() {
 
 const { category, area } = Astro.props;
 const content = category.data;
-const topicCount = area.items.length;
-const topicLabel = topicCount === 1 ? 'topic' : 'topics';
 ---
 
 <BaseLayout
@@ -42,21 +40,12 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
         <p class="eyebrow">{content.titleEn} · {content.titleZh}</p>
         <h1>{area.titleEn}</h1>
         <p class="topic-detail__zh">{area.titleZh}</p>
-        <p class="topic-detail__count">
-          {topicCount > 0 ? `${topicCount} training ${topicLabel}` : 'Training area'}
-          <span>{topicCount > 0 ? `${topicCount} 个课程方向` : '培训方向'}</span>
-        </p>
-        <p class="topic-detail__summary">
-          {area.summaryEn}
-          <span>{area.summaryZh}</span>
-        </p>
       </header>
 
       {area.items.length > 0 ? (
         <div class="topic-list-region">
           <header class="topic-list-region__heading">
-            <h2>Training topics</h2>
-            <p>课程方向</p>
+            <h2>Training topics <span lang="zh">课程方向</span></h2>
           </header>
           <div class="subcourse-grid">
             {area.items.map((item, index) => (
