@@ -21,9 +21,9 @@
         {
           "titleEn": "Regular Home Chinese Cooking",
           "titleZh": "常规家庭中餐",
-          "image": "/images/categories/cooking-chinese-family.webp",
-          "imageAltEn": "Everyday Chinese family meal with four dishes, soup and rice",
-          "imageAltZh": "包含四菜一汤一饭的日常家庭中餐",
+          "image": "/images/courses/topics/regular-home-chinese-cooking.webp",
+          "imageAltEn": "Everyday Chinese family meal with rice, soup, vegetables and home-style dishes",
+          "imageAltZh": "包含米饭、汤、蔬菜和家常菜的日常家庭中餐",
           "whatsappMessage": "Hi, I'm interested in the Regular Home Chinese Cooking course. I'd like to know more."
         },
         {
@@ -54,10 +54,34 @@
       "imageAltEn": "International Asian cuisine spread with dim sum, spicy dishes, rice balls, rolled egg, noodles, soup and side dishes",
       "imageAltZh": "摆有点心、香辣料理、饭团、玉子烧、面食、汤品和配菜的国际亚洲料理餐桌",
       "items": [
-        { "titleEn": "Quick Breakfasts", "titleZh": "快手早餐" },
-        { "titleEn": "Chinese Pastry & Dim Sum", "titleZh": "中式面点" },
-        { "titleEn": "Sichuan & Hunan Cuisine", "titleZh": "川湘料理" },
-        { "titleEn": "Japanese Cuisine", "titleZh": "日式料理" }
+        {
+          "titleEn": "Quick Breakfasts",
+          "titleZh": "快手早餐",
+          "image": "/images/courses/topics/quick-breakfasts.webp",
+          "imageAltEn": "Wholegrain toast with a vegetable omelette, fresh fruit and soy milk",
+          "imageAltZh": "搭配蔬菜蛋卷、新鲜水果和豆奶的全麦吐司早餐"
+        },
+        {
+          "titleEn": "Chinese Pastry & Dim Sum",
+          "titleZh": "中式面点",
+          "image": "/images/courses/topics/chinese-pastry-dim-sum.webp",
+          "imageAltEn": "Assorted handmade Chinese pastries and dim sum arranged on a dining table",
+          "imageAltZh": "餐桌上摆放的多款手工中式面点与点心"
+        },
+        {
+          "titleEn": "Sichuan & Hunan Cuisine",
+          "titleZh": "川湘料理",
+          "image": "/images/courses/topics/sichuan-hunan-cuisine.webp",
+          "imageAltEn": "Colourful Sichuan and Hunan dishes featuring chillies and aromatic spices",
+          "imageAltZh": "以辣椒和香辛料烹制的多款川湘风味菜肴"
+        },
+        {
+          "titleEn": "Japanese Cuisine",
+          "titleZh": "日式料理",
+          "image": "/images/courses/topics/japanese-cuisine.webp",
+          "imageAltEn": "Japanese curry rice with crispy tonkatsu, pan-fried gyoza and fresh salad",
+          "imageAltZh": "搭配香脆炸猪排、煎饺和新鲜沙拉的日式咖喱饭"
+        }
       ]
     },
     {
@@ -70,9 +94,27 @@
       "imageAltEn": "Balanced healthy meal spread combining Chinese nourishing soup and herbs with a modern vegetable, protein and grain plate",
       "imageAltZh": "结合中式滋养汤与养生食材，以及现代蔬菜、蛋白质和谷物均衡餐盘的健康膳食",
       "items": [
-        { "titleEn": "Yin-Yang Nourishing Soups", "titleZh": "阴阳养生汤" },
-        { "titleEn": "2:1:1 Healthy Plate", "titleZh": "211健康餐盘课" },
-        { "titleEn": "Mediterranean Lean Meals", "titleZh": "地中海减脂餐" }
+        {
+          "titleEn": "Yin-Yang Nourishing Soups",
+          "titleZh": "阴阳养生汤",
+          "image": "/images/courses/topics/yin-yang-nourishing-soups.webp",
+          "imageAltEn": "Two contrasting Chinese nourishing soups with traditional herbs and ingredients",
+          "imageAltZh": "搭配传统药膳食材的两款不同属性中式养生汤"
+        },
+        {
+          "titleEn": "2:1:1 Healthy Plate",
+          "titleZh": "211健康餐盘课",
+          "image": "/images/courses/topics/211-healthy-plate.webp",
+          "imageAltEn": "Balanced 2:1:1 plate with vegetables, lean protein and wholegrain carbohydrates",
+          "imageAltZh": "包含蔬菜、优质蛋白和全谷物主食的均衡211健康餐盘"
+        },
+        {
+          "titleEn": "Mediterranean Lean Meals",
+          "titleZh": "地中海减脂餐",
+          "image": "/images/courses/topics/mediterranean-lean-meals.webp",
+          "imageAltEn": "Seared salmon with tomatoes, cucumber, peppers, olives and feta cheese",
+          "imageAltZh": "搭配番茄、黄瓜、彩椒、橄榄和菲达奶酪的香煎三文鱼"
+        }
       ]
     },
     {
@@ -85,9 +127,27 @@
       "imageAltEn": "Warm baking table with pastries, cake, batter, flour, rolling pin, eggs and artisan bread",
       "imageAltZh": "温暖的烘焙台上摆有糕点、蛋糕、面糊、面粉、擀面杖、鸡蛋和面包",
       "items": [
-        { "titleEn": "Bread Baking", "titleZh": "面包课" },
-        { "titleEn": "Cake Baking", "titleZh": "蛋糕课" },
-        { "titleEn": "Biscuit & Cookie Baking", "titleZh": "饼干课" }
+        {
+          "titleEn": "Bread Baking",
+          "titleZh": "面包课",
+          "image": "/images/courses/topics/bread-baking.webp",
+          "imageAltEn": "Freshly baked artisan loaves and rolls on a warm home baking table",
+          "imageAltZh": "温暖家庭烘焙台上的新鲜手工面包与餐包"
+        },
+        {
+          "titleEn": "Cake Baking",
+          "titleZh": "蛋糕课",
+          "image": "/images/courses/topics/cake-baking.webp",
+          "imageAltEn": "Freshly decorated cakes and slices prepared in a home baking setting",
+          "imageAltZh": "家庭烘焙场景中制作完成并装饰好的蛋糕与切片"
+        },
+        {
+          "titleEn": "Biscuit & Cookie Baking",
+          "titleZh": "饼干课",
+          "image": "/images/courses/topics/biscuit-cookie-baking.webp",
+          "imageAltEn": "Assorted freshly baked biscuits and cookies cooling on a baking table",
+          "imageAltZh": "烘焙台上放凉的多款新鲜饼干与曲奇"
+        }
       ]
     }
   ],
