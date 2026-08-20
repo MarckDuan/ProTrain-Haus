@@ -23,7 +23,7 @@ const categories = (await getCollection('categories'))
 
     <div class="category-grid">
       {categories.map((category, index) => (
-        <CategoryCard category={category} priority={index === 0} />
+        <CategoryCard category={category} priority={index === 0} index={index} />
       ))}
     </div>
 
@@ -57,20 +57,25 @@ const categories = (await getCollection('categories'))
         <span class="info-card__arrow" aria-hidden="true">→</span>
       </a>
 
-      <div class="info-card">
-        <span class="info-card__label">CLASS LOCATION · 上课地点</span>
-        {site.classLocation.confirmed ? (
-          <>
+      {site.classLocation.confirmed ? (
+        <a
+          class="info-card info-card--link info-card--location"
+          href={site.classLocation.mapUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span class="info-card__label">CLASS LOCATION · 上课地点</span>
             <strong>{site.classLocation.addressEn}</strong>
-            <small>{site.classLocation.addressZh}</small>
-          </>
-        ) : (
-          <>
-            <strong>Please confirm the class location with us on WhatsApp.</strong>
-            <small>请通过 WhatsApp 与我们确认上课地点。</small>
-          </>
-        )}
-      </div>
+          <small>{site.classLocation.addressZh}<br />Open in Google Maps · 在地图中查看</small>
+          <span class="info-card__arrow" aria-hidden="true">↗</span>
+        </a>
+      ) : (
+        <div class="info-card">
+          <span class="info-card__label">CLASS LOCATION · 上课地点</span>
+          <strong>Please confirm the class location with us on WhatsApp.</strong>
+          <small>请通过 WhatsApp 与我们确认上课地点。</small>
+        </div>
+      )}
     </div>
   </section>
 </BaseLayout>

@@ -7,11 +7,13 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
+  showHeader?: boolean;
 }
 
 const {
   title = site.seo.title,
   description = site.seo.description,
+  showHeader = true,
 } = Astro.props;
 ---
 
@@ -22,12 +24,12 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     {site.prototypeMode && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#f5f1eb" />
+    <meta name="theme-color" content="#f7f4ef" />
     <title>{title}</title>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <SiteHeader />
+    {showHeader && <SiteHeader />}
     <main id="main-content">
       <slot />
     </main>

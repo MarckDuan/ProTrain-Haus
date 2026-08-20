@@ -34,10 +34,12 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
 <BaseLayout
   title={`${area.titleEn} | ${content.titleEn} | ProTrain Haus`}
   description={area.summaryEn}
+  showHeader={false}
 >
   <section class="topic-detail">
     <div class="page-shell">
       <header class="topic-detail__heading">
+        <p class="eyebrow">{content.titleEn} · {content.titleZh}</p>
         <h1>{area.titleEn}</h1>
         <p class="topic-detail__zh">{area.titleZh}</p>
         <p class="topic-detail__count">
@@ -57,14 +59,15 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
             <p>课程方向</p>
           </header>
           <div class="subcourse-grid">
-            {area.items.map((item) => (
+            {area.items.map((item, index) => (
               <SubCourseCard
                 titleEn={item.titleEn}
                 titleZh={item.titleZh}
-                image={item.image ?? area.image ?? content.image}
-                imageAltEn={item.imageAltEn ?? area.imageAltEn ?? content.imageAltEn}
-                imageAltZh={item.imageAltZh ?? area.imageAltZh ?? content.imageAltZh}
+                image={item.image && item.image !== area.image ? item.image : undefined}
+                imageAltEn={item.imageAltEn}
+                imageAltZh={item.imageAltZh}
                 whatsappMessage={item.whatsappMessage}
+                index={index}
               />
             ))}
           </div>
@@ -86,7 +89,6 @@ const topicLabel = topicCount === 1 ? 'topic' : 'topics';
     </div>
     <div class="category-enquiry__actions">
       <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} emphasis />
-      <a class="back-link" href={`/courses/${content.slug}/`}>← Back to {content.titleEn} · 返回{content.titleZh}</a>
     </div>
   </section>
 </BaseLayout>

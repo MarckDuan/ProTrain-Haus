@@ -4,7 +4,21 @@ import { site } from '../config/site';
 
 <footer class="site-footer">
   <div class="page-shell site-footer__grid">
-    <span class="footer-brand">{site.brandName}</span>
-    <p>Practical training for confident homes. <small>实用家庭培训</small></p>
+    <div class="site-footer__identity">
+      <span class="footer-brand">{site.brandName}</span>
+      <p>Where better homes begin. <small>美好家居，从这里开始</small></p>
+    </div>
+    {site.classLocation.confirmed && (
+      <a
+        class="footer-address"
+        href={site.classLocation.mapUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Open ${site.classLocation.addressEn} in Google Maps`}
+      >
+        <span>VISIT US · 地址</span>
+        <strong>{site.classLocation.addressEn}</strong>
+      </a>
+    )}
   </div>
 </footer>

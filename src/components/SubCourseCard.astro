@@ -5,13 +5,14 @@ import { buildCourseEnquiryMessage, buildWhatsAppHref } from '../utils/whatsapp'
 interface Props {
   titleEn: string;
   titleZh: string;
-  image: string;
-  imageAltEn: string;
-  imageAltZh: string;
+  image?: string;
+  imageAltEn?: string;
+  imageAltZh?: string;
   whatsappMessage?: string;
+  index?: number;
 }
 
-const { titleEn, titleZh, image, imageAltEn, imageAltZh, whatsappMessage } = Astro.props;
+const { titleEn, titleZh, image, imageAltEn, imageAltZh, whatsappMessage, index = 0 } = Astro.props;
 const message = buildCourseEnquiryMessage(titleEn, whatsappMessage);
 const href = buildWhatsAppHref(message);
 const Tag = href ? 'a' : 'div';
@@ -27,9 +28,17 @@ const Tag = href ? 'a' : 'div';
   aria-label={`${titleEn} — WhatsApp enquiry / ${titleZh} — WhatsApp 咨询`}
   data-whatsapp-link={href ? true : undefined}
   data-enquiry-topic={titleEn}
+  style={`--card-index: ${index}`}
 >
-  <div class="subcourse-card__image">
-    <img src={image} alt={`${imageAltEn} / ${imageAltZh}`} width="640" height="480" loading="lazy" />
+  <div class:list={['subcourse-card__image', { 'subcourse-card__image--editorial': !image }]}>
+    {image ? (
+      <img src={image} alt={[imageAltEn, imageAltZh].filter(Boolean).join(' / ')} width="640" height="480" loading="lazy" />
+    ) : (
+      <>
+        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <small>TRAINING<br />TOPIC</small>
+      </>
+    )}
   </div>
   <div class="subcourse-card__body">
     <div>

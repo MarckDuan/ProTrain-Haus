@@ -19,6 +19,7 @@ const imageAlt = [area.imageAltEn, area.imageAltZh].filter(Boolean).join(' / ');
   class="training-area-card"
   href={`/courses/${categorySlug}/${area.slug}/`}
   aria-label={`Explore ${area.titleEn} / 查看${area.titleZh}`}
+  style={`--card-index: ${index}`}
 >
   <div class="training-area-card__visual">
     {area.image ? (

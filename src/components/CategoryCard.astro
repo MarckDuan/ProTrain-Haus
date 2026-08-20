@@ -4,9 +4,10 @@ import type { CollectionEntry } from 'astro:content';
 interface Props {
   category: CollectionEntry<'categories'>;
   priority?: boolean;
+  index?: number;
 }
 
-const { category, priority = false } = Astro.props;
+const { category, priority = false, index = 0 } = Astro.props;
 const content = category.data;
 ---
 
@@ -14,6 +15,7 @@ const content = category.data;
   class="category-card"
   href={`/courses/${content.slug}/`}
   aria-label={`Explore ${content.titleEn} training / 查看${content.titleZh}培训`}
+  style={`--card-index: ${index}`}
 >
   <div class="category-card__image-wrap">
     <img
@@ -26,6 +28,7 @@ const content = category.data;
   </div>
   <div class="category-card__body">
     <div>
+      <span class="category-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
       <h2>{content.titleEn}</h2>
       <p class="category-card__zh">{content.titleZh}</p>
     </div>

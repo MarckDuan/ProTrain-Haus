@@ -5,10 +5,10 @@ export const site = {
   prototypeMode: true,
   whatsappNumber,
   classLocation: {
-    confirmed: false,
-    addressEn: '',
-    addressZh: '',
-    mapUrl: '',
+    confirmed: true,
+    addressEn: '35 The Inglewood, Singapore 575064',
+    addressZh: '35 The Inglewood，新加坡 575064',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=35%20The%20Inglewood%20Singapore%20575064',
   },
   socials: {},
   seo: {
