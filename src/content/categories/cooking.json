@@ -48,8 +48,8 @@
       "slug": "international-specialty",
       "titleEn": "International & Specialty Cuisine",
       "titleZh": "国际与专项料理",
-      "summaryEn": "Quick breakfasts, Chinese pastry, regional flavours and Japanese cooking.",
-      "summaryZh": "涵盖快手早餐、中式面点、川湘料理与日式料理。",
+      "summaryEn": "Quick breakfasts, Chinese pastry, regional flavours, Japanese cuisine and Western home cooking basics.",
+      "summaryZh": "涵盖快手早餐、中式面点、川湘料理、日式料理与家常西餐基础技法。",
       "image": "/images/categories/cooking-international-specialty.webp",
       "imageAltEn": "International Asian cuisine spread with dim sum, spicy dishes, rice balls, rolled egg, noodles, soup and side dishes",
       "imageAltZh": "摆有点心、香辣料理、饭团、玉子烧、面食、汤品和配菜的国际亚洲料理餐桌",
@@ -81,6 +81,13 @@
           "image": "/images/courses/topics/japanese-cuisine.webp",
           "imageAltEn": "Japanese curry rice with crispy tonkatsu, pan-fried gyoza and fresh salad",
           "imageAltZh": "搭配香脆炸猪排、煎饺和新鲜沙拉的日式咖喱饭"
+        },
+        {
+          "titleEn": "Western Home Cooking Basics",
+          "titleZh": "家常西餐基础技法课",
+          "image": "/images/courses/topics/western-home-cooking-basics.webp",
+          "imageAltEn": "Home cook pan-searing herb chicken while preparing pan sauce and roasted vegetables",
+          "imageAltZh": "家庭厨房中煎制香草鸡肉并准备基础酱汁和烤蔬菜"
         }
       ]
     },
