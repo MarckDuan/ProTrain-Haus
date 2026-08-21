@@ -194,16 +194,6 @@ h3 {
   font-size: 0.53rem;
 }
 
-.site-nav__item--address {
-  align-items: center;
-  padding-inline: 0.58rem;
-  border: 1px solid rgba(152, 27, 30, 0.18);
-  color: var(--red-dark);
-  background: rgba(255, 253, 250, 0.82);
-  box-shadow: 0 5px 14px rgba(52, 43, 35, 0.06);
-  text-align: center;
-}
-
 .site-nav__item--disabled {
   color: #817972;
   cursor: not-allowed;
@@ -1511,11 +1501,6 @@ h3 {
   .site-nav__item:hover {
     color: var(--red-dark);
     background: rgba(183, 83, 76, 0.06);
-  }
-
-  .site-nav__item--address:hover {
-    border-color: rgba(152, 27, 30, 0.34);
-    background: var(--white);
   }
 
   .category-card:hover {

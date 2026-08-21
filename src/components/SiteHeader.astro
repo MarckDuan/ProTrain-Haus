@@ -21,7 +21,7 @@ import { site } from '../config/site';
       </a>
       {site.classLocation.confirmed ? (
         <a
-          class="site-nav__item site-nav__item--address"
+          class="site-nav__item"
           href={site.classLocation.mapUrl}
           target="_blank"
           rel="noreferrer"
@@ -33,7 +33,7 @@ import { site } from '../config/site';
         </a>
       ) : (
         <span
-          class="site-nav__item site-nav__item--address site-nav__item--disabled"
+          class="site-nav__item site-nav__item--disabled"
           aria-disabled="true"
           title="Address is awaiting confirmation"
         >
