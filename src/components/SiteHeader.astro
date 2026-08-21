@@ -1,8 +1,5 @@
 ---
 import { site } from '../config/site';
-import { buildDefaultEnquiryMessage, buildWhatsAppHref } from '../utils/whatsapp';
-
-const whatsappHref = buildWhatsAppHref(buildDefaultEnquiryMessage());
 ---
 
 <header class="site-header">
@@ -22,25 +19,26 @@ const whatsappHref = buildWhatsAppHref(buildDefaultEnquiryMessage());
         <strong>PRICING</strong>
         <span lang="zh">课程价格</span>
       </a>
-      {whatsappHref ? (
+      {site.classLocation.confirmed ? (
         <a
-          class="site-nav__item site-nav__item--whatsapp"
-          href={whatsappHref}
+          class="site-nav__item site-nav__item--address"
+          href={site.classLocation.mapUrl}
           target="_blank"
           rel="noreferrer"
-          data-whatsapp-link
+          aria-label={`Open ${site.classLocation.addressEn} in Google Maps`}
+          title={site.classLocation.addressEn}
         >
-          <strong>WHATSAPP ENQUIRY</strong>
-          <span lang="zh">WHATSAPP咨询</span>
+          <strong>ADDRESS</strong>
+          <span lang="zh">地址</span>
         </a>
       ) : (
         <span
-          class="site-nav__item site-nav__item--whatsapp site-nav__item--disabled"
+          class="site-nav__item site-nav__item--address site-nav__item--disabled"
           aria-disabled="true"
-          title="WhatsApp number is awaiting confirmation"
+          title="Address is awaiting confirmation"
         >
-          <strong>WHATSAPP ENQUIRY</strong>
-          <span lang="zh">号码待确认</span>
+          <strong>ADDRESS</strong>
+          <span lang="zh">地址待确认</span>
         </span>
       )}
     </nav>

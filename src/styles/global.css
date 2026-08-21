@@ -194,7 +194,7 @@ h3 {
   font-size: 0.53rem;
 }
 
-.site-nav__item--whatsapp {
+.site-nav__item--address {
   align-items: center;
   padding-inline: 0.58rem;
   border: 1px solid rgba(152, 27, 30, 0.18);
@@ -1513,7 +1513,7 @@ h3 {
     background: rgba(183, 83, 76, 0.06);
   }
 
-  .site-nav__item--whatsapp:hover {
+  .site-nav__item--address:hover {
     border-color: rgba(152, 27, 30, 0.34);
     background: var(--white);
   }
