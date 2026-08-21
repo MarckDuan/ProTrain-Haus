@@ -8,12 +8,14 @@ interface Props {
   title?: string;
   description?: string;
   showHeader?: boolean;
+  showFooterAddress?: boolean;
 }
 
 const {
   title = site.seo.title,
   description = site.seo.description,
   showHeader = true,
+  showFooterAddress = true,
 } = Astro.props;
 ---
 
@@ -33,6 +35,6 @@ const {
     <main id="main-content">
       <slot />
     </main>
-    <SiteFooter />
+    <SiteFooter showAddress={showFooterAddress} />
   </body>
 </html>

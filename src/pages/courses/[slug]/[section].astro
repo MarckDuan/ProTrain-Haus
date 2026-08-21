@@ -95,5 +95,13 @@ const content = category.data;
     </div>
   </section>
 
-  <RecommendationEnquiry trainingAreaEn={area.titleEn} trainingAreaZh={area.titleZh} />
+  <RecommendationEnquiry
+    trainingAreaEn={area.titleEn}
+    trainingAreaZh={area.titleZh}
+    headingEn={content.enquiry?.headingEn}
+    headingZh={content.enquiry?.headingZh}
+    copyEn={content.enquiry?.copyEn}
+    copyZh={content.enquiry?.copyZh}
+    message={content.enquiry?.message}
+  />
 </BaseLayout>

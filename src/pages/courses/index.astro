@@ -2,8 +2,6 @@
 import { getCollection } from 'astro:content';
 import CategoryCard from '../../components/CategoryCard.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
-import { pricing } from '../../config/pricing';
-import { site } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const categories = (await getCollection('categories'))
@@ -12,7 +10,8 @@ const categories = (await getCollection('categories'))
 
 <BaseLayout
   title="Training Areas | ProTrain Haus"
-  description="Explore practical Cooking, Home Care and Infant Care training from ProTrain Haus."
+  description="Explore practical Cooking, Home Care, Infant Care and Home Beauty & Wellness training from ProTrain Haus."
+  showFooterAddress={false}
 >
   <section id="training-categories" class="course-directory page-shell section-anchor" aria-labelledby="directory-title">
     <header class="directory-heading">
@@ -36,15 +35,6 @@ const categories = (await getCollection('categories'))
     </aside>
   </section>
 
-  <div class="trust-strip" aria-label="Training approach">
-    <ul class="trust-strip__list page-shell">
-      <li><strong>Practical hands-on training</strong><span>实操型培训</span></li>
-      <li><strong>Designed for Singapore households</strong><span>贴合新加坡家庭</span></li>
-      <li><strong>Individual and small-group options</strong><span>个人及小组培训</span></li>
-      <li><strong>Recommendation based on household needs</strong><span>根据家庭需要推荐</span></li>
-    </ul>
-  </div>
-
   <section class="training-process page-shell" aria-labelledby="process-title">
     <header class="training-process__heading">
       <p class="eyebrow">HOW IT WORKS</p>
@@ -55,61 +45,41 @@ const categories = (await getCollection('categories'))
     <ol class="training-process__steps">
       <li>
         <span>01</span>
+        <svg class="training-process__icon" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="10" r="5"></circle>
+          <path d="M6 27c.7-6.1 4-9.1 10-9.1S25.3 20.9 26 27"></path>
+        </svg>
         <strong>Choose a training area</strong>
         <small>选择培训方向</small>
       </li>
       <li>
         <span>02</span>
+        <svg class="training-process__icon" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="11" cy="10" r="4"></circle>
+          <circle cx="22" cy="11" r="3.5"></circle>
+          <path d="M3.5 26c.5-5.2 3-7.8 7.5-7.8s7 2.6 7.5 7.8M18 18.8c1-.8 2.4-1.2 4.1-1.2 4 0 6.1 2.4 6.4 7.2"></path>
+        </svg>
         <strong>Tell us about your helper and household needs</strong>
         <small>告诉我们女佣情况及家庭需求</small>
       </li>
       <li>
         <span>03</span>
+        <svg class="training-process__icon" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="7" y="5" width="18" height="23" rx="3"></rect>
+          <path d="M12 5V3.5h8V5M11.5 17l3 3 6-7"></path>
+        </svg>
         <strong>Receive a recommended training plan</strong>
         <small>获得合适的培训建议</small>
       </li>
       <li>
         <span>04</span>
+        <svg class="training-process__icon" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="4" y="7" width="24" height="21" rx="3"></rect>
+          <path d="M4 13h24M10 3v8M22 3v8M10 18h3M19 18h3M10 23h3M19 23h3"></path>
+        </svg>
         <strong>Confirm the course and booking</strong>
         <small>确认课程及预约</small>
       </li>
     </ol>
-  </section>
-
-  <section class="course-essentials page-shell" aria-labelledby="essentials-title">
-    <header class="course-essentials__heading">
-      <p class="eyebrow">PLAN YOUR TRAINING</p>
-      <h2 id="essentials-title">Practical information</h2>
-      <p>培训方案与基本信息</p>
-    </header>
-
-    <div class="course-essentials__grid">
-      <a class="info-card info-card--link" href="/courses/pricing/">
-        <span class="info-card__label">PRICING &amp; PACKAGES · 课程价格</span>
-        <strong>Training options from {pricing.options[0].priceEn}</strong>
-        <small>View single classes, series, membership and private home coaching.<br />查看单节课、系列课、会员及上门培训。</small>
-        <span class="info-card__arrow" aria-hidden="true">→</span>
-      </a>
-
-      {site.classLocation.confirmed ? (
-        <a
-          class="info-card info-card--link info-card--location"
-          href={site.classLocation.mapUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span class="info-card__label">CLASS LOCATION · 上课地点</span>
-            <strong>{site.classLocation.addressEn}</strong>
-          <small>{site.classLocation.addressZh}<br />Open in Google Maps · 在地图中查看</small>
-          <span class="info-card__arrow" aria-hidden="true">↗</span>
-        </a>
-      ) : (
-        <div class="info-card">
-          <span class="info-card__label">CLASS LOCATION · 上课地点</span>
-          <strong>Please confirm the class location with us on WhatsApp.</strong>
-          <small>请通过 WhatsApp 与我们确认上课地点。</small>
-        </div>
-      )}
-    </div>
   </section>
 </BaseLayout>

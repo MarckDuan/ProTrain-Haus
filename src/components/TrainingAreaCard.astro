@@ -8,15 +8,16 @@ interface Props {
   categorySlug: string;
   area: TrainingArea;
   index: number;
+  showSummary?: boolean;
 }
 
-const { categorySlug, area, index } = Astro.props;
+const { categorySlug, area, index, showSummary = false } = Astro.props;
 const topicLabel = area.items.length === 1 ? 'topic' : 'topics';
 const imageAlt = [area.imageAltEn, area.imageAltZh].filter(Boolean).join(' / ');
 ---
 
 <a
-  class="training-area-card"
+  class:list={['training-area-card', { 'training-area-card--with-summary': showSummary }]}
   href={`/courses/${categorySlug}/${area.slug}/`}
   aria-label={`Explore ${area.titleEn} / 查看${area.titleZh}`}
   style={`--card-index: ${index}`}
@@ -36,9 +37,16 @@ const imageAlt = [area.imageAltEn, area.imageAltZh].filter(Boolean).join(' / ');
     <div>
       <h2>{area.titleEn}</h2>
       <p class="training-area-card__zh">{area.titleZh}</p>
-      <p class="training-area-card__meta">
-        {area.items.length > 0 ? `${area.items.length} ${topicLabel}` : 'Training area'}
-      </p>
+      {showSummary && area.cardSummaryEn && area.cardSummaryZh ? (
+        <p class="training-area-card__summary">
+          {area.cardSummaryEn}
+          <span lang="zh">{area.cardSummaryZh}</span>
+        </p>
+      ) : (
+        <p class="training-area-card__meta">
+          {area.items.length > 0 ? `${area.items.length} ${topicLabel}` : 'Training area'}
+        </p>
+      )}
     </div>
     <span class="training-area-card__arrow" aria-hidden="true">→</span>
   </div>

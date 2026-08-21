@@ -1,5 +1,11 @@
 ---
 import { site } from '../config/site';
+
+interface Props {
+  showAddress?: boolean;
+}
+
+const { showAddress = true } = Astro.props;
 ---
 
 <footer class="site-footer">
@@ -8,7 +14,7 @@ import { site } from '../config/site';
       <span class="footer-brand">{site.brandName}</span>
       <p>Where better homes begin. <small>美好家居，从这里开始</small></p>
     </div>
-    {site.classLocation.confirmed && (
+    {showAddress && site.classLocation.confirmed && (
       <a
         class="footer-address"
         href={site.classLocation.mapUrl}

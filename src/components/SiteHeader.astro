@@ -1,5 +1,8 @@
 ---
 import { site } from '../config/site';
+import { buildDefaultEnquiryMessage, buildWhatsAppHref } from '../utils/whatsapp';
+
+const whatsappHref = buildWhatsAppHref(buildDefaultEnquiryMessage());
 ---
 
 <header class="site-header">
@@ -13,5 +16,37 @@ import { site } from '../config/site';
         height="1074"
       />
     </a>
+
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a class="site-nav__item" href="/courses/#training-categories">
+        <strong>TRAINING AREAS</strong>
+        <span lang="zh">培训类别</span>
+      </a>
+      <a class="site-nav__item" href="/courses/pricing/">
+        <strong>PRICING</strong>
+        <span lang="zh">课程价格</span>
+      </a>
+      {whatsappHref ? (
+        <a
+          class="site-nav__item site-nav__item--whatsapp"
+          href={whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          data-whatsapp-link
+        >
+          <strong>WHATSAPP ENQUIRY</strong>
+          <span lang="zh">WHATSAPP咨询</span>
+        </a>
+      ) : (
+        <span
+          class="site-nav__item site-nav__item--whatsapp site-nav__item--disabled"
+          aria-disabled="true"
+          title="WhatsApp number is awaiting confirmation"
+        >
+          <strong>WHATSAPP ENQUIRY</strong>
+          <span lang="zh">号码待确认</span>
+        </span>
+      )}
+    </nav>
   </div>
 </header>

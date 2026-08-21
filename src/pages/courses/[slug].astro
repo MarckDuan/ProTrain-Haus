@@ -20,6 +20,7 @@ export async function getStaticPaths() {
 
 const { category } = Astro.props;
 const content = category.data;
+const hasLandingIntro = Boolean(content.taglineEn && content.taglineZh && content.landingIntroEn && content.landingIntroZh);
 ---
 
 <BaseLayout
@@ -29,19 +30,53 @@ const content = category.data;
 >
   <section class="program-section training-area-directory">
     <div class="page-shell">
-      <header class="program-section__heading">
+      <header class:list={['program-section__heading', { 'program-section__heading--featured': hasLandingIntro }]}
+      >
         <p class="eyebrow">TRAINING AREAS</p>
-        <h1>Explore {content.titleEn}</h1>
-        <p>查看{content.titleZh}方向</p>
+        <h1>{hasLandingIntro ? content.titleEn : `Explore ${content.titleEn}`}</h1>
+        <p>{hasLandingIntro ? content.titleZh : `查看${content.titleZh}方向`}</p>
       </header>
+
+      {hasLandingIntro && (
+        <section class="category-landing-hero" aria-label={`${content.titleEn} introduction`}>
+          <div class="category-landing-hero__image">
+            <img
+              src={content.image}
+              alt={`${content.imageAltEn} / ${content.imageAltZh}`}
+              width="960"
+              height="640"
+              loading="eager"
+            />
+          </div>
+          <div class="category-landing-hero__copy">
+            <h2>{content.taglineEn}</h2>
+            <p class="category-landing-hero__tagline-zh" lang="zh">{content.taglineZh}</p>
+            <p>{content.landingIntroEn}</p>
+            <p lang="zh">{content.landingIntroZh}</p>
+          </div>
+        </section>
+      )}
 
       <div class="training-area-grid">
         {content.sections.map((section, index) => (
-          <TrainingAreaCard categorySlug={content.slug} area={section} index={index} />
+          <TrainingAreaCard
+            categorySlug={content.slug}
+            area={section}
+            index={index}
+            showSummary={hasLandingIntro}
+          />
         ))}
       </div>
     </div>
   </section>
 
-  <RecommendationEnquiry trainingAreaEn={content.titleEn} trainingAreaZh={content.titleZh} />
+  <RecommendationEnquiry
+    trainingAreaEn={content.titleEn}
+    trainingAreaZh={content.titleZh}
+    headingEn={content.enquiry?.headingEn}
+    headingZh={content.enquiry?.headingZh}
+    copyEn={content.enquiry?.copyEn}
+    copyZh={content.enquiry?.copyZh}
+    message={content.enquiry?.message}
+  />
 </BaseLayout>

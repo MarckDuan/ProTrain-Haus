@@ -1,0 +1,104 @@
+{
+  "slug": "home-beauty-wellness",
+  "titleEn": "Home Beauty & Wellness",
+  "titleZh": "居家美容与舒缓护理",
+  "summaryEn": "Practical at-home beauty, grooming and relaxation skills for domestic helpers, taught with safety, hygiene and household preferences in mind.",
+  "summaryZh": "为女佣提供实用的居家美容、仪容与舒缓护理培训，重视安全、卫生，并根据雇主的习惯与家庭需要进行安排。",
+  "image": "/images/categories/01-home-beauty-wellness-hero.png",
+  "imageAltEn": "Warm home care setting with clean towels, grooming tools, hair brush and approved care oils",
+  "imageAltZh": "温暖居家护理场景中摆放整洁毛巾、仪容工具、发梳和护理用油",
+  "taglineEn": "Small comforts, professionally taught.",
+  "taglineZh": "把日常照顾，做得更细致。",
+  "landingIntroEn": "Help your helper learn safe, hygienic and non-invasive care routines that can be adapted to your preferences, products and household needs.",
+  "landingIntroZh": "帮助女佣掌握安全、卫生、非侵入式的居家护理流程，并根据雇主的习惯、确认使用的产品及家庭需要进行调整。",
+  "enquiry": {
+    "headingEn": "Not sure which care course is suitable?",
+    "headingZh": "不确定哪一项护理培训更适合？",
+    "copyEn": "Tell us which care skills your employer would like your helper to learn. We will recommend a suitable training arrangement.",
+    "copyZh": "告诉我们雇主希望女佣学习哪些护理技能，我们会根据需要推荐合适的培训安排。",
+    "message": "Hi, I would like a recommendation for Home Beauty & Wellness training.\n\nHelper's experience:\nAreas of interest:\n[ ] Hand, Foot & Nail Care\n[ ] Scalp Massage & Hair Treatment\n[ ] Facial Bojin & Beauty Care\n[ ] Body Massage & Relaxation\n\nEmployer's preferences or concerns:"
+  },
+  "sections": [
+    {
+      "slug": "hand-foot-nail-care",
+      "titleEn": "Hand, Foot & Nail Care",
+      "titleZh": "手足与基础美甲护理",
+      "cardSummaryEn": "Simple grooming and care routines for neat hands, feet and natural nails at home.",
+      "cardSummaryZh": "学习手足清洁、基础护甲、美甲及舒缓护理。",
+      "summaryEn": "Help your helper learn neat, hygienic routines for everyday hand, foot and natural nail care at home.",
+      "summaryZh": "帮助女佣掌握整洁、卫生的日常手足及自然甲护理流程，让简单的居家美甲与护理做得更细致。",
+      "image": "/images/categories/02-hand-foot-nail-care.png",
+      "imageAltEn": "Natural nail shaping and hand care performed in a clean home setting",
+      "imageAltZh": "整洁居家环境中进行自然甲修形与手部护理",
+      "coverage": [
+        { "titleEn": "Hand and foot cleansing and preparation", "titleZh": "手足清洁与护理前准备" },
+        { "titleEn": "Natural nail shaping, filing and basic polish", "titleZh": "自然甲修形、打磨与基础指甲油涂抹" },
+        { "titleEn": "Hand and foot moisturising", "titleZh": "护手、足部保湿与护理产品使用" },
+        { "titleEn": "Gentle hand and foot relaxation", "titleZh": "轻柔手足舒缓护理" },
+        { "titleEn": "Cleaning and hygienic storage of tools", "titleZh": "工具清洁与卫生存放" }
+      ],
+      "items": []
+    },
+    {
+      "slug": "scalp-massage-hair-treatment",
+      "titleEn": "Scalp Massage & Hair Treatment",
+      "titleZh": "头皮按摩、头发焗油与护理",
+      "cardSummaryEn": "Gentle scalp care, oil application and deep-conditioning hair routines.",
+      "cardSummaryZh": "学习头皮按摩、精油涂抹、发膜及加热焗油护理。",
+      "summaryEn": "Teach your helper to follow a safe, orderly routine for scalp care, oil application and deep-conditioning hair treatment at home.",
+      "summaryZh": "帮助女佣掌握安全、有顺序的头皮护理、精油涂抹及头发深层护理流程。",
+      "image": "/images/categories/03-scalp-massage-hair-treatment.png",
+      "imageAltEn": "Helper applying an employer-approved hair care product to sectioned hair at home",
+      "imageAltZh": "女佣在家为分区头发涂抹雇主确认使用的护理产品",
+      "coverage": [
+        { "titleEn": "Hair brushing, sectioning and preparation", "titleZh": "梳发、分区及护理前准备" },
+        { "titleEn": "Application of employer-approved oils", "titleZh": "涂抹雇主确认使用的头皮或护发精油" },
+        { "titleEn": "Gentle scalp massage techniques", "titleZh": "轻柔头皮按摩手法" },
+        { "titleEn": "Hair masks and deep-conditioning care", "titleZh": "发膜与头发深层护理" },
+        { "titleEn": "Safe equipment use and aftercare", "titleZh": "设备安全使用与护理后整理" }
+      ],
+      "items": []
+    },
+    {
+      "slug": "facial-bojin-beauty-care",
+      "titleEn": "Facial Bojin & Beauty Care",
+      "titleZh": "面部拨筋与美容护理",
+      "cardSummaryEn": "Gentle facial Bojin, relaxation massage and basic skincare routines.",
+      "cardSummaryZh": "学习轻柔面部拨筋、舒缓按摩及基础护肤流程。",
+      "summaryEn": "Learn gentle facial Bojin techniques, relaxation massage and basic skincare routines for safe at-home care.",
+      "summaryZh": "学习轻柔的面部拨筋、舒缓按摩及基础护肤流程，为雇主提供安全、细致的居家面部护理。",
+      "image": "/images/categories/04-facial-bojin-beauty-care.png",
+      "imageAltEn": "Gentle facial relaxation care performed in a warm home setting without visible redness",
+      "imageAltZh": "温暖居家环境中的轻柔面部舒缓护理，皮肤无明显红痕",
+      "coverage": [
+        { "titleEn": "Hygienic preparation and basic cleansing", "titleZh": "卫生准备与基础面部清洁" },
+        { "titleEn": "Employer-approved skincare product order", "titleZh": "雇主确认使用的护肤品与涂抹顺序" },
+        { "titleEn": "Gentle facial Bojin techniques", "titleZh": "轻柔面部拨筋手法" },
+        { "titleEn": "Facial relaxation and basic aftercare", "titleZh": "面部舒缓与基础收尾护理" },
+        { "titleEn": "Hygiene and when to stop", "titleZh": "工具卫生与不适时停止原则" }
+      ],
+      "items": []
+    },
+    {
+      "slug": "body-massage-relaxation",
+      "titleEn": "Body Massage & Relaxation",
+      "titleZh": "身体按摩与舒缓护理",
+      "cardSummaryEn": "Basic shoulder, back, arm, leg and foot relaxation techniques.",
+      "cardSummaryZh": "学习肩颈、背部、手臂、小腿及足部的基础舒缓按摩。",
+      "summaryEn": "Teach your helper simple, respectful relaxation techniques for common areas of tension, with clear communication and boundaries.",
+      "summaryZh": "帮助女佣掌握简单、得体的身体舒缓手法，并在操作过程中重视沟通、力度与身体界限。",
+      "image": "/images/categories/05-body-massage-relaxation.png",
+      "imageAltEn": "Fully clothed employer receiving gentle shoulder relaxation care at home",
+      "imageAltZh": "穿着完整的雇主在家接受轻柔肩颈舒缓护理",
+      "coverage": [
+        { "titleEn": "Shoulder, neck and upper-back relaxation", "titleZh": "肩颈与上背部舒缓" },
+        { "titleEn": "Arm, hand, lower-leg and foot care", "titleZh": "手臂、手部、小腿与足部护理" },
+        { "titleEn": "Employer-approved oil and correct amounts", "titleZh": "雇主确认使用的按摩油与正确用量" },
+        { "titleEn": "Checking pressure and comfort", "titleZh": "操作过程中确认力度与舒适度" },
+        { "titleEn": "Privacy, consent and respectful boundaries", "titleZh": "隐私、双方同意与身体界限" }
+      ],
+      "items": []
+    }
+  ],
+  "order": 4
+}
