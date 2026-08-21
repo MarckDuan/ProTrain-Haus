@@ -18,7 +18,11 @@ const categories = (await getCollection('categories'))
     <header class="directory-heading">
       <p class="eyebrow">PRACTICAL HOME TRAINING</p>
       <h1 id="directory-title">Choose a training area</h1>
-      <p>选择培训类别</p>
+      <p class="directory-heading__zh">选择培训类别</p>
+      <p class="directory-heading__intro">
+        Practical skills training for domestic helpers, designed around the needs and standards of modern Singapore homes.
+        <span lang="zh">为女佣提供贴合新加坡现代家庭需求与标准的实操培训。</span>
+      </p>
     </header>
 
     <div class="category-grid">
@@ -32,15 +36,45 @@ const categories = (await getCollection('categories'))
     </aside>
   </section>
 
-  <div class="trust-strip">
-    <p class="page-shell">
-      <span>Trusted training</span>
-      <i aria-hidden="true"></i>
-      <span>Practical skills</span>
-      <i aria-hidden="true"></i>
-      <span>Confident futures</span>
-    </p>
+  <div class="trust-strip" aria-label="Training approach">
+    <ul class="trust-strip__list page-shell">
+      <li><strong>Practical hands-on training</strong><span>实操型培训</span></li>
+      <li><strong>Designed for Singapore households</strong><span>贴合新加坡家庭</span></li>
+      <li><strong>Individual and small-group options</strong><span>个人及小组培训</span></li>
+      <li><strong>Recommendation based on household needs</strong><span>根据家庭需要推荐</span></li>
+    </ul>
   </div>
+
+  <section class="training-process page-shell" aria-labelledby="process-title">
+    <header class="training-process__heading">
+      <p class="eyebrow">HOW IT WORKS</p>
+      <h2 id="process-title">A simple consultation process</h2>
+      <p>简单清晰的咨询流程</p>
+    </header>
+
+    <ol class="training-process__steps">
+      <li>
+        <span>01</span>
+        <strong>Choose a training area</strong>
+        <small>选择培训方向</small>
+      </li>
+      <li>
+        <span>02</span>
+        <strong>Tell us about your helper and household needs</strong>
+        <small>告诉我们女佣情况及家庭需求</small>
+      </li>
+      <li>
+        <span>03</span>
+        <strong>Receive a recommended training plan</strong>
+        <small>获得合适的培训建议</small>
+      </li>
+      <li>
+        <span>04</span>
+        <strong>Confirm the course and booking</strong>
+        <small>确认课程及预约</small>
+      </li>
+    </ol>
+  </section>
 
   <section class="course-essentials page-shell" aria-labelledby="essentials-title">
     <header class="course-essentials__heading">

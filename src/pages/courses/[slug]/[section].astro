@@ -1,8 +1,8 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
+import RecommendationEnquiry from '../../../components/RecommendationEnquiry.astro';
 import SubCourseCard from '../../../components/SubCourseCard.astro';
-import WhatsAppButton from '../../../components/WhatsAppButton.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 
 type Category = CollectionEntry<'categories'>;
@@ -61,23 +61,39 @@ const content = category.data;
             ))}
           </div>
         </div>
-      ) : (
-        <div class="topic-note">
-          <p>Training content is arranged around your household routines and priorities.</p>
-          <p>具体培训内容将根据您的家庭流程与需要沟通安排。</p>
+      ) : null}
+
+      <section class="training-brief" aria-labelledby="training-brief-title">
+        <div class="training-brief__intro">
+          <p class="eyebrow">COURSE OVERVIEW</p>
+          <h2 id="training-brief-title">What this training helps with <span lang="zh">课程说明</span></h2>
+          <p>{area.summaryEn}</p>
+          <p lang="zh">{area.summaryZh}</p>
         </div>
-      )}
+
+        <div class="training-brief__coverage">
+          <h3>Training may cover <span lang="zh">培训可包括</span></h3>
+          <ul>
+            {area.coverage.map((item) => (
+              <li>
+                <span aria-hidden="true">✓</span>
+                <p><strong>{item.titleEn}</strong><small lang="zh">{item.titleZh}</small></p>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <aside class="training-brief__consultation">
+          <h3>When enquiring, please share <span lang="zh">咨询时请提供</span></h3>
+          <ul>
+            <li>Helper’s experience <span lang="zh">女佣的相关经验</span></li>
+            <li>Household routines and needs <span lang="zh">家庭流程与实际需要</span></li>
+            <li>Skills you would like her to improve <span lang="zh">希望重点提升的技能</span></li>
+          </ul>
+        </aside>
+      </section>
     </div>
   </section>
 
-  <section class="category-enquiry page-shell">
-    <div>
-      <p class="eyebrow eyebrow--light">WHATSAPP ENQUIRY</p>
-      <h2>Need help choosing?</h2>
-      <p class="category-enquiry__zh">告诉我们您的需求</p>
-    </div>
-    <div class="category-enquiry__actions">
-      <WhatsAppButton categoryTitleEn={area.titleEn} categoryTitleZh={area.titleZh} emphasis />
-    </div>
-  </section>
+  <RecommendationEnquiry trainingAreaEn={area.titleEn} trainingAreaZh={area.titleZh} />
 </BaseLayout>

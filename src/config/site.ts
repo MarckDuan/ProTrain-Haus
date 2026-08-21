@@ -16,7 +16,7 @@ export const site = {
     description: 'Explore practical Cooking, Home Care and Infant Care training from ProTrain Haus.',
   },
   defaultEnquiryMessage: {
-    en: 'Hi, I would like to enquire about ProTrain Haus training.',
-    zh: '您好，我想咨询 ProTrain Haus 的培训服务。',
+    en: 'Hi, I would like a training recommendation for my helper.',
+    zh: '您好，我想为我的女佣获取合适的培训建议。',
   },
 } as const;

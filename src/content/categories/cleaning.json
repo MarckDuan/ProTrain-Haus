@@ -12,11 +12,17 @@
       "slug": "cleaning-laundry-care",
       "titleEn": "Cleaning & Laundry Care",
       "titleZh": "家居清洁与衣物护理",
-      "summaryEn": "Practical methods for everyday cleaning, laundry routines and garment care.",
-      "summaryZh": "学习日常清洁、洗衣流程与衣物护理方法。",
+      "summaryEn": "Helps helpers establish a more systematic cleaning order, correct tool use and garment-care standards. Training can be arranged around the home's layout, equipment, daily routines and employer requirements.",
+      "summaryZh": "帮助女佣建立更系统的清洁顺序、工具使用方法和衣物护理标准。培训可根据家庭户型、设备、日常流程及雇主要求进行安排。",
       "image": "/images/categories/homecare-cleaning-laundry.webp",
       "imageAltEn": "Bright laundry room with a washing machine, ironing board, folded towels and cleaning supplies",
       "imageAltZh": "明亮洗衣房内摆有洗衣机、熨衣板、折叠毛巾和清洁用品",
+      "coverage": [
+        { "titleEn": "Daily and deep-cleaning routines", "titleZh": "日常及深度清洁" },
+        { "titleEn": "Correct use of tools and products", "titleZh": "清洁工具与清洁剂使用" },
+        { "titleEn": "Laundry, ironing and fabric care", "titleZh": "洗衣、熨烫与面料护理" },
+        { "titleEn": "Household hygiene and safety", "titleZh": "家庭卫生与安全" }
+      ],
       "items": []
     },
     {
@@ -28,6 +34,12 @@
       "image": "/images/categories/homecare-home-organisation.webp",
       "imageAltEn": "Organised walk-in wardrobe with neatly hung clothing, folded towels, shelving and woven baskets",
       "imageAltZh": "整洁的衣帽间内有分类悬挂的衣物、折叠毛巾、置物架和藤编篮",
+      "coverage": [
+        { "titleEn": "Sorting and category-based storage", "titleZh": "分类整理与分区收纳" },
+        { "titleEn": "Wardrobe, kitchen and household organisation", "titleZh": "衣柜、厨房与家庭物品整理" },
+        { "titleEn": "Labelling, restocking and item placement", "titleZh": "标签、补货与物品定位" },
+        { "titleEn": "Simple routines that keep spaces organised", "titleZh": "易于长期维持的整理流程" }
+      ],
       "items": []
     },
     {
@@ -39,6 +51,12 @@
       "image": "/images/categories/homecare-pet-care.webp",
       "imageAltEn": "Golden dog resting in a pet bed with food bowls, leash, grooming brush and toys nearby",
       "imageAltZh": "金色犬只卧在宠物床上，旁边摆有食盆、牵引绳、梳子和玩具",
+      "coverage": [
+        { "titleEn": "Feeding, water and daily routines", "titleZh": "喂食、饮水与日常流程" },
+        { "titleEn": "Cleaning pet areas and household hygiene", "titleZh": "宠物区域清洁与家庭卫生" },
+        { "titleEn": "Walking, handling and basic grooming", "titleZh": "遛宠、日常互动与基础梳理" },
+        { "titleEn": "Safe care according to household instructions", "titleZh": "按照家庭要求进行安全照护" }
+      ],
       "items": []
     }
   ],

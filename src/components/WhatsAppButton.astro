@@ -30,8 +30,8 @@ const message = customMessage ?? (hasCategory
   ? buildTrainingEnquiryMessage(categoryTitleEn!, categoryTitleZh!)
   : buildDefaultEnquiryMessage());
 const href = buildWhatsAppHref(message);
-const labelEn = customLabelEn ?? (hasCategory ? `Ask about ${categoryTitleEn}` : 'Chat with us on WhatsApp');
-const labelZh = customLabelZh ?? (hasCategory ? `WhatsApp 咨询${categoryTitleZh}培训` : '通过 WhatsApp 咨询');
+const labelEn = customLabelEn ?? 'Get a training recommendation';
+const labelZh = customLabelZh ?? '获取培训建议';
 ---
 
 {hasNumber ? (

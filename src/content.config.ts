@@ -22,6 +22,10 @@ const categories = defineCollection({
       image: z.string().min(1).optional(),
       imageAltEn: z.string().min(1).optional(),
       imageAltZh: z.string().min(1).optional(),
+      coverage: z.array(z.object({
+        titleEn: z.string().min(1),
+        titleZh: z.string().min(1),
+      })).min(3).max(5),
       items: z.array(z.object({
         titleEn: z.string().min(1),
         titleZh: z.string().min(1),

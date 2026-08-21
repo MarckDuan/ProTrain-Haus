@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 import TrainingAreaCard from '../../components/TrainingAreaCard.astro';
-import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import RecommendationEnquiry from '../../components/RecommendationEnquiry.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 interface Props {
@@ -43,14 +43,5 @@ const content = category.data;
     </div>
   </section>
 
-  <section class="category-enquiry page-shell">
-    <div>
-      <p class="eyebrow eyebrow--light">WHATSAPP ENQUIRY</p>
-      <h2>Need help choosing?</h2>
-      <p class="category-enquiry__zh">告诉我们您的需求</p>
-    </div>
-    <div class="category-enquiry__actions">
-      <WhatsAppButton categoryTitleEn={content.titleEn} categoryTitleZh={content.titleZh} emphasis />
-    </div>
-  </section>
+  <RecommendationEnquiry trainingAreaEn={content.titleEn} trainingAreaZh={content.titleZh} />
 </BaseLayout>

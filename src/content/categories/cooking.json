@@ -12,35 +12,38 @@
       "slug": "chinese-family-cooking",
       "titleEn": "Chinese Family Cooking",
       "titleZh": "家庭中餐",
-      "summaryEn": "Everyday family dishes, core Chinese techniques and ingredient-led cooking.",
-      "summaryZh": "涵盖家常菜、中餐技法与食材主题训练。",
+      "summaryEn": "Helps helpers prepare reliable everyday Chinese meals with clearer kitchen routines, core techniques and seasoning standards shaped around the household's preferences.",
+      "summaryZh": "帮助女佣建立更稳定的家庭中餐准备流程，掌握基础技法与调味，并根据家庭口味和日常需要进行安排。",
       "image": "/images/categories/cooking-chinese-family.webp",
       "imageAltEn": "Chinese family meal with rice, soup, vegetables and stir-fried dishes on a wooden dining table",
       "imageAltZh": "木质餐桌上的家庭中餐，包括米饭、汤、蔬菜和炒菜",
+      "coverage": [
+        { "titleEn": "Everyday family dishes and meal planning", "titleZh": "日常家常菜与餐食安排" },
+        { "titleEn": "Steaming, stir-frying, braising and pan-frying", "titleZh": "蒸、炒、焖、煎等中餐技法" },
+        { "titleEn": "Ingredient preparation and seasoning", "titleZh": "食材处理与调味" },
+        { "titleEn": "Efficient kitchen workflow and hygiene", "titleZh": "高效厨房流程与卫生习惯" }
+      ],
       "items": [
         {
           "titleEn": "Regular Home Chinese Cooking",
           "titleZh": "常规家庭中餐",
           "image": "/images/courses/topics/regular-home-chinese-cooking.webp",
           "imageAltEn": "Everyday Chinese family meal with rice, soup, vegetables and home-style dishes",
-          "imageAltZh": "包含米饭、汤、蔬菜和家常菜的日常家庭中餐",
-          "whatsappMessage": "Hi, I'm interested in the Regular Home Chinese Cooking course. I'd like to know more."
+          "imageAltZh": "包含米饭、汤、蔬菜和家常菜的日常家庭中餐"
         },
         {
           "titleEn": "Chinese Cooking Techniques",
           "titleZh": "中餐技法课",
           "image": "/images/courses/chinese-cooking-techniques.webp",
           "imageAltEn": "Chinese home kitchen showing steaming, stir-frying, pan-frying and braising techniques",
-          "imageAltZh": "家庭中式厨房中展示蒸、炒、煎与炖等烹饪技法",
-          "whatsappMessage": "Hi, I'm interested in the Chinese Cooking Techniques course. I'd like to know more."
+          "imageAltZh": "家庭中式厨房中展示蒸、炒、煎与炖等烹饪技法"
         },
         {
           "titleEn": "Main Ingredient Themed Cooking",
           "titleZh": "主食材主题课",
           "image": "/images/courses/main-ingredient-themed-cooking.webp",
           "imageAltEn": "One main ingredient prepared as a braise, stir-fry and pan-seared family dishes",
-          "imageAltZh": "同一种主食材通过炖、炒和煎等方式制作成不同家庭菜肴",
-          "whatsappMessage": "Hi, I'm interested in the Main Ingredient Themed Cooking course. I'd like to know more."
+          "imageAltZh": "同一种主食材通过炖、炒和煎等方式制作成不同家庭菜肴"
         }
       ]
     },
@@ -48,11 +51,18 @@
       "slug": "international-specialty",
       "titleEn": "International & Specialty Cuisine",
       "titleZh": "国际与专项料理",
-      "summaryEn": "Quick breakfasts, Chinese pastry, regional flavours, Japanese cuisine and Western home cooking basics.",
-      "summaryZh": "涵盖快手早餐、中式面点、川湘料理、日式料理与家常西餐基础技法。",
+      "summaryEn": "Helps helpers broaden the household menu with practical breakfasts, regional Chinese dishes and approachable Japanese and Western home cooking.",
+      "summaryZh": "帮助女佣扩展家庭日常菜单，学习快手早餐、地方风味中餐，以及易于在家复现的日式和西式料理。",
       "image": "/images/categories/cooking-international-specialty.webp",
       "imageAltEn": "International Asian cuisine spread with dim sum, spicy dishes, rice balls, rolled egg, noodles, soup and side dishes",
       "imageAltZh": "摆有点心、香辣料理、饭团、玉子烧、面食、汤品和配菜的国际亚洲料理餐桌",
+      "coverage": [
+        { "titleEn": "Quick, balanced breakfast preparation", "titleZh": "快速均衡的早餐准备" },
+        { "titleEn": "Chinese pastry and regional Chinese flavours", "titleZh": "中式面点与地方风味中餐" },
+        { "titleEn": "Japanese home-style dishes", "titleZh": "日式家常料理" },
+        { "titleEn": "Western home cooking fundamentals", "titleZh": "家常西餐基础技法" },
+        { "titleEn": "Menu variety and efficient preparation", "titleZh": "菜单变化与高效备餐" }
+      ],
       "items": [
         {
           "titleEn": "Quick Breakfasts",
@@ -95,11 +105,17 @@
       "slug": "healthy-family-meals",
       "titleEn": "Healthy Family Meals",
       "titleZh": "健康家庭膳食",
-      "summaryEn": "Nourishing soups, balanced plate planning and lighter Mediterranean meals.",
-      "summaryZh": "涵盖养生汤、健康餐盘与地中海轻盈膳食。",
+      "summaryEn": "Helps helpers plan more balanced family meals with practical portioning, nourishing soups and lighter everyday cooking adapted to household preferences.",
+      "summaryZh": "帮助女佣根据家庭需要安排更均衡的餐食，掌握分量规划、滋养汤品与清爽日常料理。",
       "image": "/images/categories/cooking-healthy-family-meals.webp",
       "imageAltEn": "Balanced healthy meal spread combining Chinese nourishing soup and herbs with a modern vegetable, protein and grain plate",
       "imageAltZh": "结合中式滋养汤与养生食材，以及现代蔬菜、蛋白质和谷物均衡餐盘的健康膳食",
+      "coverage": [
+        { "titleEn": "Nourishing soups and ingredient pairing", "titleZh": "滋养汤品与食材搭配" },
+        { "titleEn": "2:1:1 plate planning and portions", "titleZh": "211餐盘规划与分量安排" },
+        { "titleEn": "Lighter Mediterranean-style meals", "titleZh": "清爽地中海风格餐食" },
+        { "titleEn": "Balanced weekly meal preparation", "titleZh": "均衡的一周餐食准备" }
+      ],
       "items": [
         {
           "titleEn": "Yin-Yang Nourishing Soups",
@@ -128,11 +144,18 @@
       "slug": "baking",
       "titleEn": "Baking",
       "titleZh": "烘焙",
-      "summaryEn": "Bread, cakes and biscuits taught through practical, repeatable methods.",
-      "summaryZh": "通过实用且易于复现的方法学习面包、蛋糕与饼干。",
+      "summaryEn": "Helps helpers build repeatable baking routines, understand basic ingredients and equipment, and produce reliable breads, cakes and biscuits at home.",
+      "summaryZh": "帮助女佣建立可复现的家庭烘焙流程，认识基础原料与设备，并稳定制作面包、蛋糕和饼干。",
       "image": "/images/categories/cooking-baking.webp",
       "imageAltEn": "Warm baking table with pastries, cake, batter, flour, rolling pin, eggs and artisan bread",
       "imageAltZh": "温暖的烘焙台上摆有糕点、蛋糕、面糊、面粉、擀面杖、鸡蛋和面包",
+      "coverage": [
+        { "titleEn": "Bread dough mixing, proofing and baking", "titleZh": "面团搅拌、发酵与烘烤" },
+        { "titleEn": "Basic cake mixing and finishing", "titleZh": "基础蛋糕搅拌与装饰" },
+        { "titleEn": "Biscuits and cookies", "titleZh": "饼干与曲奇制作" },
+        { "titleEn": "Ingredient measuring and equipment use", "titleZh": "原料称量与设备使用" },
+        { "titleEn": "Storage and kitchen workflow", "titleZh": "保存方式与厨房流程" }
+      ],
       "items": [
         {
           "titleEn": "Bread Baking",

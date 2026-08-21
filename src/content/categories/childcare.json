@@ -17,6 +17,12 @@
       "image": "/images/categories/infantcare-newborn.webp",
       "imageAltEn": "Caregiver gently dressing a newborn on a softly padded changing surface",
       "imageAltZh": "照护者在柔软护理台上轻柔地为新生儿整理衣物",
+      "coverage": [
+        { "titleEn": "Safe handling and everyday care routines", "titleZh": "安全抱护与日常照护流程" },
+        { "titleEn": "Diapering, bathing and hygiene", "titleZh": "换尿布、洗澡与卫生护理" },
+        { "titleEn": "Feeding preparation and burping routines", "titleZh": "喂养准备与拍嗝流程" },
+        { "titleEn": "Sleep-area setup and household instructions", "titleZh": "睡眠区域准备与家庭要求" }
+      ],
       "items": []
     },
     {
@@ -28,6 +34,12 @@
       "image": "/images/categories/infantcare-postpartum-meals.webp",
       "imageAltEn": "Chinese postpartum meal with rice, chicken soup, steamed fish, greens, fruit and tea",
       "imageAltZh": "包含米饭、鸡汤、蒸鱼、青菜、水果和茶的中式月子餐",
+      "coverage": [
+        { "titleEn": "Nourishing soups and home-style dishes", "titleZh": "滋养汤品与家常月子菜" },
+        { "titleEn": "Ingredient preparation and portion planning", "titleZh": "食材准备与分量安排" },
+        { "titleEn": "Meal planning around family preferences", "titleZh": "根据家庭偏好安排餐食" },
+        { "titleEn": "Kitchen hygiene and efficient preparation", "titleZh": "厨房卫生与高效备餐" }
+      ],
       "items": []
     },
     {
@@ -39,6 +51,12 @@
       "image": "/images/categories/infantcare-complementary-foods.webp",
       "imageAltEn": "Baby seated in a high chair with puree, rice, broccoli, carrots, banana and blueberries",
       "imageAltZh": "宝宝坐在餐椅中，面前摆有果蔬泥、米饭、西兰花、胡萝卜、香蕉和蓝莓",
+      "coverage": [
+        { "titleEn": "Age-aware textures and food preparation", "titleZh": "符合年龄阶段的质地与准备方法" },
+        { "titleEn": "Balanced ingredient combinations", "titleZh": "均衡食材搭配" },
+        { "titleEn": "Hygiene, storage and reheating routines", "titleZh": "卫生、储存与加热流程" },
+        { "titleEn": "Practical meal and batch preparation", "titleZh": "日常餐食与批量备餐" }
+      ],
       "items": []
     },
     {
@@ -50,6 +68,13 @@
       "image": "/images/categories/infantcare-infant-toddler-care.webp",
       "imageAltEn": "Toddler seated on a soft rug playing with wooden blocks beside a wooden push toy",
       "imageAltZh": "幼儿坐在柔软地毯上玩木质积木，旁边摆有木制推行玩具",
+      "coverage": [
+        { "titleEn": "Daily routines and attentive supervision", "titleZh": "日常流程与细致看护" },
+        { "titleEn": "Bathing, hygiene and changing", "titleZh": "洗澡、卫生与更换衣物" },
+        { "titleEn": "Meals and snacks under family guidance", "titleZh": "按照家庭要求准备餐食与点心" },
+        { "titleEn": "Age-appropriate play and engagement", "titleZh": "符合年龄的游戏与互动" },
+        { "titleEn": "Home safety and care-area organisation", "titleZh": "居家安全与照护区域整理" }
+      ],
       "items": []
     }
   ],

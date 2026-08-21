@@ -1,0 +1,32 @@
+---
+import WhatsAppButton from './WhatsAppButton.astro';
+
+interface Props {
+  trainingAreaEn?: string;
+  trainingAreaZh?: string;
+}
+
+const { trainingAreaEn, trainingAreaZh } = Astro.props;
+---
+
+<section class="category-enquiry page-shell">
+  <div>
+    <p class="eyebrow eyebrow--light">TRAINING RECOMMENDATION</p>
+    <h2>Not sure which course is suitable?</h2>
+    <p class="category-enquiry__copy">
+      Tell us about your helper and household needs. We’ll recommend the right training.
+    </p>
+    <p class="category-enquiry__zh">
+      不确定应该选择哪门课？告诉我们女佣的经验和家庭需要，我们会为您推荐合适的培训。
+    </p>
+  </div>
+  <div class="category-enquiry__actions">
+    <WhatsAppButton
+      categoryTitleEn={trainingAreaEn}
+      categoryTitleZh={trainingAreaZh}
+      labelEn="Get a training recommendation"
+      labelZh="获取培训建议"
+      emphasis
+    />
+  </div>
+</section>
