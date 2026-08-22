@@ -4,9 +4,9 @@
   "titleZh": "料理培训",
   "summaryEn": "Practical, household-focused training across everyday Chinese cooking, international cuisine, healthy meals and baking.",
   "summaryZh": "从家庭中餐、国际料理到健康膳食与烘焙，围绕真实家庭需要开展实用培训。",
-  "image": "/images/categories/cooking-training.webp",
-  "imageAltEn": "Sunlit home kitchen with chopped vegetables on a board and a stir-fry cooking in a wok",
-  "imageAltZh": "阳光明亮的家庭厨房中，砧板上备有切好的蔬菜，炒锅正在烹制菜肴",
+  "image": "/images/categories/homepage-cooking.webp",
+  "imageAltEn": "Vegetables cooking in a wok beside prepared ingredients in a modern home kitchen",
+  "imageAltZh": "现代家居厨房中，炒锅内烹调蔬菜，旁边摆放已准备好的食材",
   "sections": [
     {
       "slug": "chinese-family-cooking",
