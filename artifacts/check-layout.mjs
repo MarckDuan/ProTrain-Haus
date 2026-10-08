@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 
-const targetUrl = process.argv[2] ?? 'http://127.0.0.1:4321/courses/';
+const targetUrl = process.argv[2] ?? 'http://127.0.0.1:4321/';
 const viewportWidth = Number(process.argv[3] ?? 360);
 const viewportHeight = Number(process.argv[4] ?? 800);
 const screenshotPath = process.argv[5] && process.argv[5] !== '-' ? process.argv[5] : undefined;

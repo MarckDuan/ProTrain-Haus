@@ -45,20 +45,20 @@
 
 ## 当前路由
 
-- `/` — 当前通过零延迟静态 HTML meta refresh 跳转到 `/courses/`
-- `/courses/` — 培训目录首页
+- `/` — 直接显示培训目录首页，无 redirect
+- `/courses/` — 旧目录首页已删除，不生成该页面
 - `/courses/cooking/` — Cooking 服务介绍
 - `/courses/homecare/` — Home Care 服务介绍
 - `/courses/infantcare/` — Infant Care 服务介绍
 - `/courses/[slug]/[section]/` — 二级培训方向及其具体课程分支
 
-保持 `/courses/` 作为稳定的课程目录路径。
+培训目录首页使用 `/`；分类、二级培训方向和价格页面继续使用现有 `/courses/.../` 路径。
 
-未来完整公司官网制作完成后，只替换 `src/pages/index.astro`，不要把课程页面移动到 `/`。
+首页由 `src/pages/index.astro` 直接渲染，不设置根路径跳转。
 
 Header 中的 ProTrain Haus 品牌文字应继续链接到 `/`。
 
-目前访问 `/` 会通过根路径跳转返回 `/courses/`。
+目前访问 `/` 直接显示培训目录，地址栏保持根路径。
 
 ## 技术基线
 
@@ -86,8 +86,7 @@ Header 中的 ProTrain Haus 品牌文字应继续链接到 `/`。
 
 ## 重要文件
 
-- `src/pages/index.astro` — 临时根路径跳转
-- `src/pages/courses/index.astro` — Courses 首页
+- `src/pages/index.astro` — 培训目录首页
 - `src/pages/courses/[slug].astro` — 三个培训分类共用模板
 - `src/pages/courses/[slug]/[section].astro` — 二级培训方向共用模板
 - `src/content/categories/*.json` — 双语培训分类数据
@@ -217,7 +216,7 @@ WhatsApp 是当前网站主要的咨询入口。
 - Mobile / Tablet / Desktop 响应式布局
 - 三张当前培训图片已转换为优化后的 WebP
 - Category-specific 双语 WhatsApp 咨询链接
-- `/` 静态跳转至 `/courses/`
+- `/` 直接展示培训目录首页
 - 公共 Header 和 Footer
 - Astro type checking
 - 静态 production build
@@ -299,9 +298,8 @@ npm.cmd run build
 
 修改后至少检查：
 
-- `/` 会立即跳转到 `/courses/`
-- `/courses/` 不会反向跳转到 `/`
-- `/courses/` 可以正常构建和打开
+- `/` 直接展示培训目录首页，没有 meta refresh 或其他跳转
+- 不生成旧 `/courses/` 目录首页
 - `/courses/cooking/` 可以正常构建和打开
 - `/courses/homecare/` 可以正常构建和打开
 - `/courses/infantcare/` 可以正常构建和打开
