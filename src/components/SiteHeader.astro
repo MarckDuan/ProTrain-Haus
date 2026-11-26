@@ -19,28 +19,6 @@ import { site } from '../config/site';
         <strong>PRICING</strong>
         <span lang="zh">课程价格</span>
       </a>
-      {site.classLocation.confirmed ? (
-        <a
-          class="site-nav__item"
-          href={site.classLocation.mapUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open ${site.classLocation.addressEn} in Google Maps`}
-          title={site.classLocation.addressEn}
-        >
-          <strong>ADDRESS</strong>
-          <span lang="zh">地址</span>
-        </a>
-      ) : (
-        <span
-          class="site-nav__item site-nav__item--disabled"
-          aria-disabled="true"
-          title="Address is awaiting confirmation"
-        >
-          <strong>ADDRESS</strong>
-          <span lang="zh">地址待确认</span>
-        </span>
-      )}
     </nav>
   </div>
 </header>

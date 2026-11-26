@@ -60,7 +60,7 @@ The production-ready static output is generated in `dist/`.
 ## Project structure
 
 - `src/content/categories/` — bilingual category, secondary-area and topic content
-- `src/config/site.ts` — brand, SEO, address and WhatsApp configuration
+- `src/config/site.ts` — brand, SEO and WhatsApp configuration
 - `src/config/pricing.ts` — approved training options, prices and programme terms
 - `src/pages/index.astro` — training directory homepage
 - `src/pages/courses/` — pricing page and shared detail routes
