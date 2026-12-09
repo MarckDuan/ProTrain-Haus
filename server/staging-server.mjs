@@ -1,0 +1,34 @@
+// Local development only. Never expose this server to the public internet.
+import { createServer } from 'node:http';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { openBookingStore, BookingError } from './booking-store.mjs';
+const token=process.env.PROTRAIN_STAGING_STAFF_TOKEN;
+if(!token||token.length<24)throw new Error('Set a local-only PROTRAIN_STAGING_STAFF_TOKEN (at least 24 characters).');
+const dbFile=resolve(process.env.PROTRAIN_STAGING_DB||'.staging/booking.sqlite');
+mkdirSync(dirname(dbFile),{recursive:true});
+const store=openBookingStore(dbFile);
+const rows=JSON.parse(readFileSync(new URL('../src/data/planned-sessions-2027.json',import.meta.url),'utf8'));
+store.importPlannedSessions(rows);
+function staff(req){const raw=req.headers.authorization||'';const wanted='Bearer '+token;const a=Buffer.from(raw),b=Buffer.from(wanted);if(a.length!==b.length||!timingSafeEqual(a,b))throw new BookingError('unauthorized','Staff authorization required',401);}
+async function json(req){let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)throw new BookingError('too_large','Request too large',413);chunks.push(chunk);}try{const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!data||Array.isArray(data)||typeof data!=='object')throw new Error();return data;}catch{throw new BookingError('invalid_json','Expected a JSON object');}}
+function reply(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
+function guestView(b){return {id:b.id,session_id:b.session_id,status:b.status,version:b.version};}
+const server=createServer(async(req,res)=>{
+ try{
+  const url=new URL(req.url,'http://127.0.0.1');const p=url.pathname.split('/').filter(Boolean);
+  if(p[0]!=='api'||p[1]!=='staging')throw new BookingError('not_found','Not found',404);
+  if(req.method==='GET'&&p[2]==='sessions'&&p.length===3)return reply(res,200,{sessions:store.listSessions()});
+  if(req.method==='GET'&&p[2]==='sessions'&&p.length===4)return reply(res,200,store.getSession(decodeURIComponent(p[3])));
+  if(req.method==='POST'&&p[2]==='bookings'&&p.length===3){const data=await json(req);if(typeof data.learnerId!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(data.learnerId))throw new BookingError('demo_only','Only synthetic demo learner IDs are accepted');const r=store.reserve(data);return reply(res,r.replayed?200:201,{...r,booking:guestView(r.booking)});}
+  if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);staff(req);
+  if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity));}
+  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4]))});
+  if(p[3]==='sessions'&&p[4]&&p[5]==='audit'&&req.method==='GET')return reply(res,200,{audit:store.listAudit(decodeURIComponent(p[4]))});
+  if(p[3]==='bookings'&&p[4]&&req.method==='PATCH'){const data=await json(req);if(p[5]==='status')return reply(res,200,store.changeStatus(decodeURIComponent(p[4]),data.status,data.version));if(p[5]==='payment')return reply(res,200,store.changePayment(decodeURIComponent(p[4]),data.paymentStatus,data.version));}
+  throw new BookingError('not_found','Not found',404);
+ }catch(error){if(error instanceof BookingError)return reply(res,error.status,{error:error.code,message:error.message});console.error('Staging server internal error',error.name);return reply(res,500,{error:'internal_error'});}
+});
+server.listen(Number(process.env.PORT||3456),'127.0.0.1',()=>console.log('Local-only staging booking service is listening on 127.0.0.1:'+server.address().port));
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>{store.close();process.exit(0);}));

@@ -6,3 +6,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Local staging booking data
+.staging/
