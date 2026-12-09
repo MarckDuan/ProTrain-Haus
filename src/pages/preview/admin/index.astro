@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import sessions from '../../../data/planned-sessions-2027.json';
+import '../../../styles/digital.css';
+---
+<BaseLayout title="Operations demo | ProTrain Haus" description="Development-only operations interface; no real customer data.">
+ <div class="digital-page page-shell">
+ <p class="digital-preview">INTERNAL DEMO · 管理端演示（仅测试，非真实后台；无客户资料、无权限系统）</p>
+ <header class="directory-heading digital-intro"><p class="eyebrow">OPERATIONS PREVIEW</p><h1>Manage classes</h1><p class="directory-heading__zh">培训中心运营管理演示</p><p class="directory-heading__intro">Review planned sessions and practice booking workflow with simulated requests. <span lang="zh">查看计划排期和本浏览器的模拟预约，演练确认与出勤。</span></p></header>
+ <div class="digital-actions"><a class="digital-secondary" href="/calendar/">Customer calendar 客户预约端</a><button id="admin-refresh" class="digital-secondary">Refresh demo 刷新模拟记录</button></div>
+ <section class="digital-admin-metrics" aria-label="Demo summary"><div class="digital-panel"><p class="digital-zh">Planned sessions 计划场次</p><strong>{sessions.length}</strong></div><div class="digital-panel"><p class="digital-zh">Demo requests 模拟预约</p><strong id="admin-total">0</strong></div><div class="digital-panel"><p class="digital-zh">Confirmed 已确认</p><strong id="admin-confirmed">0</strong></div><div class="digital-panel"><p class="digital-zh">Attended 已出勤</p><strong id="admin-attended">0</strong></div></section>
+ <section class="digital-panel"><h2>Demo booking records <span class="digital-zh">模拟报名记录</span></h2><p class="digital-zh">Test-only records are created when you confirm a demo booking in the course calendar in this tab. No actual capacity or payments are shown.</p><div id="admin-records" class="digital-admin-records" aria-live="polite"></div></section>
+ <p class="digital-note">Production operations require a secured backend, staff access, confirmed capacities, actual booking and payment data. 正式后台仍需数据库、员工权限、正式名额和报名／付款数据。</p>
+ </div>
+ <script is:inline type="application/json" id="admin-sessions" set:html={JSON.stringify(sessions).replace(/</g,'\\u003c')}></script>
+ <script>import '../../../utils/admin-preview';</script>
+</BaseLayout>

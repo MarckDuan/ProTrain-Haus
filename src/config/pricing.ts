@@ -26,8 +26,8 @@ export const pricing = {
       titleEn: '4-CLASS SERIES',
       titleZh: '四节系列课程',
       priceEn: 'S$568',
-      descriptionEn: 'For completing a structured four-class learning series.',
-      descriptionZh: '适合按照明确主题与学习顺序，完成一套四节系列课程。',
+      descriptionEn: 'Four class credits, shareable with friends, subject to programme terms.',
+      descriptionZh: '四节课时，可与朋友共享，具体使用规则以课程条款为准。',
     },
     {
       id: 'annual-membership',
@@ -35,8 +35,8 @@ export const pricing = {
       titleZh: '年度家庭培训会员',
       priceEn: 'S$998／12 MONTHS',
       priceZh: 'S$998／12个月',
-      descriptionEn: 'One designated member training session each month.',
-      descriptionZh: '每月一次指定会员培训，帮助女佣全年持续学习。',
+      descriptionEn: 'One designated member training session each month for the registered member only; non-transferable.',
+      descriptionZh: '每月一次指定会员培训，仅限登记会员本人使用，不可转让。',
     },
     {
       id: 'private-home-coaching',
