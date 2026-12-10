@@ -2,16 +2,14 @@
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, statSync, realpathSync } from 'node:fs';
 import { dirname, resolve, extname, sep } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
+import { createStaffAuth } from './staff-auth.mjs';
 import { openBookingStore, BookingError } from './booking-store.mjs';
-const token=process.env.PROTRAIN_STAGING_STAFF_TOKEN;
-if(!token||token.length<24)throw new Error('Set a local-only PROTRAIN_STAGING_STAFF_TOKEN (at least 24 characters).');
+const auth=createStaffAuth({legacyToken:process.env.PROTRAIN_STAGING_STAFF_TOKEN,accountsJson:process.env.PROTRAIN_STAGING_STAFF_ACCOUNTS});
 const dbFile=resolve(process.env.PROTRAIN_STAGING_DB||'.staging/booking.sqlite');
 mkdirSync(dirname(dbFile),{recursive:true});
 const store=openBookingStore(dbFile);
 const rows=JSON.parse(readFileSync(new URL('../src/data/planned-sessions-2027.json',import.meta.url),'utf8'));
 store.importPlannedSessions(rows);
-function staff(req){const raw=req.headers.authorization||'';const wanted='Bearer '+token;const a=Buffer.from(raw),b=Buffer.from(wanted);if(a.length!==b.length||!timingSafeEqual(a,b))throw new BookingError('unauthorized','Staff authorization required',401);}
 async function json(req){let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)throw new BookingError('too_large','Request too large',413);chunks.push(chunk);}try{const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!data||Array.isArray(data)||typeof data!=='object')throw new Error();return data;}catch{throw new BookingError('invalid_json','Expected a JSON object');}}
 function reply(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
 function guestView(b){return {id:b.id,session_id:b.session_id,status:b.status,version:b.version};}
@@ -51,10 +49,22 @@ const server=createServer(async(req,res)=>{
     const r=store.guestReserveCredit(header.startsWith('Bearer ')?header.slice(7):'',data);
     return reply(res,r.replayed?200:201,{booking:guestView(r.booking),session:r.session,replayed:r.replayed});
   }
-  if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);staff(req);
+  if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);
+  if(p[3]==='auth-mode'&&p.length===4&&req.method==='GET')return reply(res,200,{mode:auth.mode});
+  if(p[3]==='login'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,200,auth.login(data.username,data.password));}
+  const raw=req.headers.authorization||'',identity=auth.authenticate(raw),actor=identity.username;
+  if(p[3]==='me'&&p.length===4&&req.method==='GET')return reply(res,200,identity);
+  if(p[3]==='logout'&&p.length===4&&req.method==='POST')return reply(res,200,auth.logout(raw));
+  const forbidden=()=>{throw new BookingError('forbidden','This staff role cannot perform this operation',403);};
+  // Instructor access is deliberately narrow: class roster, attendance only.
+  if(identity.role==='instructor'){
+    if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&p.length===6&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({id:b.id,session_id:b.session_id,learner_id:b.learner_id,status:b.status,version:b.version}))});
+    if(p[3]==='bookings'&&p[4]&&p[5]==='status'&&p.length===6&&req.method==='PATCH'){const data=await json(req);if(!['attended','no_show'].includes(data.status))forbidden();const updated=store.changeStatus(decodeURIComponent(p[4]),data.status,data.version,actor);return reply(res,200,{booking:guestView(updated.booking),session:updated.session});}
+    forbidden();
+  }
   if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
   if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}
-  if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity));}
+  if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity,actor));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id)}))});
   const synthetic=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Only synthetic demo IDs are accepted');return value;};
   if(p[3]==='entitlements'&&p.length===4&&req.method==='GET')return reply(res,200,{entitlements:store.listEntitlements()});
@@ -62,11 +72,11 @@ const server=createServer(async(req,res)=>{
   if(p[3]==='entitlements'&&p[4]&&p.length===5&&req.method==='GET')return reply(res,200,store.entitlementSummary(decodeURIComponent(p[4])));
   if(p[3]==='entitlements'&&p[4]&&p[5]==='learners'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.authorizeLearner(decodeURIComponent(p[4]),synthetic(data.learnerId)));}
   if(p[3]==='entitlements'&&p[4]&&p[5]==='history'&&req.method==='GET')return reply(res,200,{history:store.listEntitlementHistory(decodeURIComponent(p[4]))});
-  if(p[3]==='sessions'&&p[4]&&p[5]==='eligibility'&&req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setSessionEligibility(decodeURIComponent(p[4]),data.product,data.eligible));}
-  if(p[3]==='bookings'&&p[4]&&p[5]==='entitlement'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.attachEntitlement(decodeURIComponent(p[4]),data.entitlementId,data.version));}
+  if(p[3]==='sessions'&&p[4]&&p[5]==='eligibility'&&req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setSessionEligibility(decodeURIComponent(p[4]),data.product,data.eligible,actor));}
+  if(p[3]==='bookings'&&p[4]&&p[5]==='entitlement'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.attachEntitlement(decodeURIComponent(p[4]),data.entitlementId,data.version,actor));}
   if(p[3]==='bookings'&&p[4]&&p[5]==='no-show-credit'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.resolveNoShowCredit(decodeURIComponent(p[4]),data.decision,data.version));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='audit'&&req.method==='GET')return reply(res,200,{audit:store.listAudit(decodeURIComponent(p[4]))});
-  if(p[3]==='bookings'&&p[4]&&req.method==='PATCH'){const data=await json(req);if(p[5]==='status')return reply(res,200,store.changeStatus(decodeURIComponent(p[4]),data.status,data.version));if(p[5]==='payment')return reply(res,200,store.changePayment(decodeURIComponent(p[4]),data.paymentStatus,data.version));}
+  if(p[3]==='bookings'&&p[4]&&req.method==='PATCH'){const data=await json(req);if(p[5]==='status')return reply(res,200,store.changeStatus(decodeURIComponent(p[4]),data.status,data.version,actor));if(p[5]==='payment')return reply(res,200,store.changePayment(decodeURIComponent(p[4]),data.paymentStatus,data.version,actor));}
   throw new BookingError('not_found','Not found',404);
  }catch(error){if(error instanceof BookingError)return reply(res,error.status,{error:error.code,message:error.message});console.error('Staging server internal error',error.name);return reply(res,500,{error:'internal_error'});}
 });
