@@ -97,6 +97,15 @@ export function openBookingStore(filename = ':memory:') {
       entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
       PRIMARY KEY(learner_id,request_key)
     );
+    CREATE TABLE IF NOT EXISTS certificate_eligible_sessions (
+      session_id TEXT PRIMARY KEY REFERENCES sessions(id)
+    );
+    CREATE TABLE IF NOT EXISTS test_certificates (
+      code TEXT PRIMARY KEY, booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id),
+      state TEXT NOT NULL CHECK(state IN ('issued','revoked')),
+      issued_by TEXT NOT NULL, issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      revoked_by TEXT, revoked_at TEXT
+    );
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -104,6 +113,7 @@ export function openBookingStore(filename = ':memory:') {
   const booking = id => { const row=db.prepare('SELECT * FROM bookings WHERE id=?').get(id); if(!row) throw new BookingError('not_found','Booking not found',404); return row; };
   const counts = id => {const row = db.prepare("SELECT count(*) AS occupied FROM bookings WHERE session_id=? AND status IN ('requested','confirmed','attended','no_show')").get(id); return row.occupied;};
   const audit = (sessionId,bookingId,action,from,to,actor) => db.prepare('INSERT INTO audit(session_id,booking_id,action,from_status,to_status,actor) VALUES(?,?,?,?,?,?)').run(sessionId,bookingId,action,from,to,actor);
+  const certificateEnabled=id=>!!db.prepare('SELECT 1 FROM certificate_eligible_sessions WHERE session_id=?').get(id);
   const memberOnly=id=>!!db.prepare('SELECT 1 FROM member_event_sessions WHERE session_id=?').get(id);
   const summary = id => {const s=session(id);const occupied=counts(id);const waiting=db.prepare("SELECT count(*) AS n FROM bookings WHERE session_id=? AND status='waitlisted'").get(id).n;
     return {...s,member_only:memberOnly(id),occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
@@ -276,7 +286,7 @@ export function openBookingStore(filename = ':memory:') {
     return tx(()=>{const s=session(sessionId);if(memberOnly(sessionId)===enabled)return summary(sessionId);
       if(s.programme!=='special-events')throw new BookingError('not_special_event','Only designated special programme sessions can be member activities',409);
       if(db.prepare('SELECT 1 FROM bookings WHERE session_id=?').get(sessionId))throw new BookingError('booking_exists','Cannot change member-only status after a booking exists',409);
-      if(enabled&&(db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=?').get(sessionId)||getTestFee(sessionId).enabled))throw new BookingError('product_conflict','Remove course-credit and payment eligibility before designation',409);
+      if(enabled&&(db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=?').get(sessionId)||getTestFee(sessionId).enabled||certificateEnabled(sessionId)))throw new BookingError('product_conflict','Remove course-credit, payment and certificate eligibility before designation',409);
       if(enabled)db.prepare('INSERT INTO member_event_sessions(session_id) VALUES(?)').run(sessionId);
       else db.prepare('DELETE FROM member_event_sessions WHERE session_id=?').run(sessionId);
       audit(s.id,null,'member_event_designation',String(!enabled),String(enabled),actor);return summary(sessionId);
@@ -303,11 +313,46 @@ export function openBookingStore(filename = ':memory:') {
       audit(s.id,id,'member_event_reserve',null,'requested','verified_guest');return {booking:booking(id),session:summary(s.id),replayed:false};
     });
   }
+  function setCertificateEligibility(sessionId,enabled,actor='staff'){
+    if(typeof enabled!=='boolean')throw new BookingError('invalid_input','Choose test certificate eligibility');
+    return tx(()=>{const s=session(sessionId);if(enabled&&memberOnly(s.id))throw new BookingError('member_event','Member activities cannot issue training attendance records',409);
+      if(enabled)db.prepare('INSERT OR IGNORE INTO certificate_eligible_sessions(session_id) VALUES(?)').run(s.id);
+      else db.prepare('DELETE FROM certificate_eligible_sessions WHERE session_id=?').run(s.id);
+      audit(s.id,null,'certificate_eligibility',null,String(enabled),actor);return {enabled};
+    });
+  }
+  function certificateView(bookingId){
+    const b=booking(bookingId),row=db.prepare('SELECT code,state,issued_at,revoked_at FROM test_certificates WHERE booking_id=?').get(b.id);
+    return row||null;
+  }
+  function issueTestCertificate(bookingId,reviewed,actor='staff'){
+    if(reviewed!==true)throw new BookingError('review_required','Explicit review of attendance is required');
+    return tx(()=>{const b=booking(bookingId),s=session(b.session_id);
+      const prior=certificateView(b.id);if(prior)return prior;
+      if(b.status!=='attended'||!certificateEnabled(s.id)||memberOnly(s.id))throw new BookingError('not_eligible','Only reviewed attended bookings in designated training sessions qualify',409);
+      const code='PTH-TEST-'+randomBytes(12).toString('hex').toUpperCase();
+      db.prepare("INSERT INTO test_certificates(code,booking_id,state,issued_by) VALUES(?,?,'issued',?)").run(code,b.id,actor);
+      audit(s.id,b.id,'test_certificate_issued',null,'issued',actor);return certificateView(b.id);
+    });
+  }
+  function revokeTestCertificate(bookingId,actor='staff'){
+    return tx(()=>{const b=booking(bookingId),prior=certificateView(b.id);if(!prior)throw new BookingError('not_found','Test certificate not found',404);
+      if(prior.state==='issued'){db.prepare("UPDATE test_certificates SET state='revoked',revoked_by=?,revoked_at=CURRENT_TIMESTAMP WHERE booking_id=?").run(actor,b.id);audit(b.session_id,b.id,'test_certificate_revoked','issued','revoked',actor);}
+      return certificateView(b.id);
+    });
+  }
+  function verifyTestCertificate(code){
+    if(typeof code!=='string'||!/^PTH-TEST-[0-9A-F]{24}$/.test(code.trim().toUpperCase()))return {status:'not_found'};
+    const row=db.prepare('SELECT c.state,c.issued_at,s.title_en,s.title_zh,s.date FROM test_certificates c JOIN bookings b ON b.id=c.booking_id JOIN sessions s ON s.id=b.session_id WHERE c.code=?').get(code.trim().toUpperCase());
+    if(!row)return {status:'not_found'};
+    if(row.state==='revoked')return {status:'revoked'};
+    return {status:'verified',record_type:'test_attendance_only',title_en:row.title_en,title_zh:row.title_zh,course_date:row.date,issued_at:row.issued_at};
+  }
   function guestAccount(code,now=Date.now()){
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
     const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
       const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
-      return {...b,member_event:memberOnly(b.session_id),credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
+      return {...b,certificate:certificateView(b.id),member_event:memberOnly(b.session_id),credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
     });
     const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
       const e=entitlementSummary(r.entitlement_id);
@@ -385,6 +430,7 @@ export function openBookingStore(filename = ':memory:') {
     setTestFee,getTestFee,simulateGuestPayment,getTestPayment:id=>testPaymentView(booking(id)),
     listNotificationPreviews,prepareReminderPreviews,
     setMemberEvent,guestMemberEvents,guestReserveMemberEvent,
+    setCertificateEligibility,getCertificateEligibility:id=>{session(id);return {enabled:certificateEnabled(id)};},certificateView,issueTestCertificate,revokeTestCertificate,verifyTestCertificate,
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},

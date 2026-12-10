@@ -58,6 +58,7 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET')return reply(res,200,store.guestMemberEvents(code));
     if(req.method==='POST'){const r=store.guestReserveMemberEvent(code,await json(req));return reply(res,r.replayed?200:201,{booking:guestView(r.booking),session:r.session,replayed:r.replayed});}
   }
+  if(p[2]==='certificates'&&p[3]==='verify'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,200,store.verifyTestCertificate(data.code));}
   if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);
   if(p[3]==='auth-mode'&&p.length===4&&req.method==='GET')return reply(res,200,{mode:auth.mode});
   if(p[3]==='login'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,200,auth.login(data.username,data.password));}
@@ -74,10 +75,13 @@ const server=createServer(async(req,res)=>{
   if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
   if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity,actor));}
+  if(p[3]==='sessions'&&p[4]&&p[5]==='certificate-eligibility'&&p.length===6){const id=decodeURIComponent(p[4]);if(req.method==='GET')return reply(res,200,store.getCertificateEligibility(id));if(req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setCertificateEligibility(id,data.enabled,actor));}}
+  if(p[3]==='bookings'&&p[4]&&p[5]==='certificate'&&p.length===6&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueTestCertificate(decodeURIComponent(p[4]),data.reviewed,actor));}
+  if(p[3]==='bookings'&&p[4]&&p[5]==='certificate'&&p[6]==='revoke'&&p.length===7&&req.method==='POST')return reply(res,200,store.revokeTestCertificate(decodeURIComponent(p[4]),actor));
   if(p[3]==='sessions'&&p[4]&&p[5]==='member-event'&&p.length===6&&req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setMemberEvent(decodeURIComponent(p[4]),data.enabled,actor));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='notification-previews'&&p.length===6){const id=decodeURIComponent(p[4]);if(req.method==='GET')return reply(res,200,{previews:store.listNotificationPreviews(id)});if(req.method==='POST'){const data=await json(req);return reply(res,200,store.prepareReminderPreviews(id,data.referenceSgt,actor));}}
   if(p[3]==='sessions'&&p[4]&&p[5]==='test-fee'&&p.length===6){const id=decodeURIComponent(p[4]);if(req.method==='GET')return reply(res,200,store.getTestFee(id));if(req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setTestFee(id,data.enabled,actor));}}
-  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id),test_payment:store.getTestPayment(b.id)}))});
+  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id),test_payment:store.getTestPayment(b.id),certificate:store.certificateView(b.id)}))});
   const synthetic=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Only synthetic demo IDs are accepted');return value;};
   if(p[3]==='entitlements'&&p.length===4&&req.method==='GET')return reply(res,200,{entitlements:store.listEntitlements()});
   if(p[3]==='entitlements'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueEntitlement({...data,ownerId:synthetic(data.ownerId),reference:synthetic(data.reference)}));}

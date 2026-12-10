@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     manager.locator('#staff-refresh').click();row=manager.locator('#staff-bookings .digital-admin-row').filter(has_text='demo-role-learner')
     row.get_by_role('button',name='Confirm 确认',exact=True).click();row.get_by_text('Confirmed 已确认',exact=True).wait_for()
     login(instructor,accounts[1]);assert instructor.locator('#staff-identity').inner_text().startswith('demo-instructor')
-    for id in ['staff-open-form','staff-test-fee','staff-member-event-config','staff-membership-section','staff-guest-section','staff-reminder-section','staff-audit-section']:assert not instructor.locator('#'+id).is_visible()
+    for id in ['staff-open-form','staff-test-fee','staff-member-event-config','staff-certificate-config','staff-membership-section','staff-guest-section','staff-reminder-section','staff-audit-section']:assert not instructor.locator('#'+id).is_visible()
     roster=instructor.locator('#staff-bookings .digital-admin-row').filter(has_text='demo-role-learner')
     roster.get_by_text('Confirmed 已确认',exact=True).wait_for();assert not roster.get_by_text('Unpaid 未付款',exact=True).count();assert not roster.get_by_role('button',name='Cancel 取消',exact=True).count()
     out=os.getenv('QA_SHOTS')

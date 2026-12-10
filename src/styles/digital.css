@@ -65,3 +65,4 @@
 #staff-test-fee[hidden]{display:none!important}#guest-bookings .digital-actions{align-items:center;flex-wrap:wrap}#guest-bookings .digital-actions p{width:100%}
 #staff-reminder-section[hidden]{display:none!important}#staff-reminder-form{margin-top:1rem;align-items:end}#staff-reminder-form input{min-width:0;max-width:100%}
 #staff-member-event-config[hidden]{display:none!important}#guest-member-events .digital-primary{max-width:100%;white-space:normal}#guest-member-feedback{overflow-wrap:anywhere}
+#staff-certificate-config[hidden],#certificate-connected[hidden],#certificate-result[hidden]{display:none!important}.certificate-code{font-family:monospace;overflow-wrap:anywhere}#certificate-form{margin-top:1rem;align-items:end}#certificate-form input{min-width:0;max-width:100%}@media(max-width:719px){#certificate-form{grid-template-columns:minmax(0,1fr)}#certificate-form label,#certificate-form button{grid-column:1/-1;width:100%}}

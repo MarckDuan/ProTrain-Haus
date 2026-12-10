@@ -36,6 +36,8 @@ test('staff account HTTP roles: instructor sees roster and can check in but cann
   assert.equal(roster.status,200);assert.equal(roster.data.bookings.length,1);assert.deepEqual(Object.keys(roster.data.bookings[0]).sort(),['id','learner_id','session_id','status','version']);
   // Verify the expected role boundary through normal application routes.
   assert.equal((await req('/staff/entitlements','GET',undefined,instructor)).status,403);
+  assert.equal((await req('/staff/sessions/'+id+'/certificate-eligibility','PATCH',{enabled:true},instructor)).status,403);
+  assert.equal((await req('/staff/bookings/'+booking.id+'/certificate','POST',{reviewed:true},instructor)).status,403);
   assert.equal((await req('/staff/sessions/'+id+'/open','POST',{capacity:3},instructor)).status,403);
   assert.equal((await req('/staff/bookings/'+booking.id+'/payment','PATCH',{paymentStatus:'refunded',version:3},instructor)).status,403);
   assert.equal((await req('/staff/bookings/'+booking.id+'/status','PATCH',{status:'cancelled',version:3},instructor)).status,403);
