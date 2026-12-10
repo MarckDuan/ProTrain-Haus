@@ -36,6 +36,30 @@ export function openBookingStore(filename = ':memory:') {
       at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS bookings_session_status ON bookings(session_id,status);
+    CREATE TABLE IF NOT EXISTS entitlements (
+      id TEXT PRIMARY KEY, product TEXT NOT NULL CHECK(product IN ('four_class','annual')),
+      owner_id TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT,
+      reference TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS entitlement_learners (
+      entitlement_id TEXT NOT NULL REFERENCES entitlements(id), learner_id TEXT NOT NULL,
+      PRIMARY KEY(entitlement_id,learner_id)
+    );
+    CREATE TABLE IF NOT EXISTS entitlement_eligible_sessions (
+      session_id TEXT NOT NULL REFERENCES sessions(id), product TEXT NOT NULL CHECK(product IN ('four_class','annual')),
+      PRIMARY KEY(session_id,product)
+    );
+    CREATE TABLE IF NOT EXISTS entitlement_uses (
+      booking_id TEXT PRIMARY KEY REFERENCES bookings(id), entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
+      period INTEGER NOT NULL, state TEXT NOT NULL CHECK(state IN ('held','redeemed','released','review')),
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS entitlement_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
+      booking_id TEXT REFERENCES bookings(id), action TEXT NOT NULL, detail TEXT NOT NULL,
+      at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
   const session = id => { const row=db.prepare('SELECT * FROM sessions WHERE id=?').get(id); if(!row) throw new BookingError('not_found','Session not found',404); return row; };
@@ -44,6 +68,44 @@ export function openBookingStore(filename = ':memory:') {
   const audit = (sessionId,bookingId,action,from,to,actor) => db.prepare('INSERT INTO audit(session_id,booking_id,action,from_status,to_status,actor) VALUES(?,?,?,?,?,?)').run(sessionId,bookingId,action,from,to,actor);
   const summary = id => {const s=session(id);const occupied=counts(id);const waiting=db.prepare("SELECT count(*) AS n FROM bookings WHERE session_id=? AND status='waitlisted'").get(id).n;
     return {...s,occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
+  const rules={four_class:{credits:4,priceCents:56800},annual:{credits:12,priceCents:99800}};
+  const dateCheck=(value,label)=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new BookingError('invalid_date',label+' is invalid');const d=new Date(value+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw new BookingError('invalid_date',label+' is invalid');return value;};
+  const plusMonths=(date,n)=>{const [y,m,d]=date.split('-').map(Number);const first=new Date(Date.UTC(y,m-1+n,1));const max=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();first.setUTCDate(Math.min(d,max));return first.toISOString().slice(0,10);};
+  const entitlement=id=>{const row=db.prepare('SELECT * FROM entitlements WHERE id=?').get(id);if(!row)throw new BookingError('not_found','Entitlement not found',404);return row;};
+  const history=(id,bookingId,action,detail)=>db.prepare('INSERT INTO entitlement_history(entitlement_id,booking_id,action,detail) VALUES(?,?,?,?)').run(id,bookingId,action,detail);
+  function issueEntitlement({product,ownerId,startDate,endDate=null,reference}){
+    if(!Object.hasOwn(rules,product))throw new BookingError('invalid_product','Unknown product');
+    ownerId=validId(ownerId,'owner id');reference=validId(reference,'payment reference');startDate=dateCheck(startDate,'start date');
+    if(product==='annual'){if(endDate!==null&&endDate!==plusMonths(startDate,12))throw new BookingError('invalid_date','Annual membership lasts 12 months');endDate=plusMonths(startDate,12);}
+    else if(endDate!==null){endDate=dateCheck(endDate,'end date');if(endDate<=startDate)throw new BookingError('invalid_date','End date must follow start date');}
+    return tx(()=>{const prior=db.prepare('SELECT * FROM entitlements WHERE reference=?').get(reference);if(prior){if(prior.product!==product||prior.owner_id!==ownerId||prior.start_date!==startDate||prior.end_date!==endDate)throw new BookingError('reference_conflict','Reference used by another entitlement',409);return entitlementSummary(prior.id);}
+      const id=randomUUID();db.prepare('INSERT INTO entitlements(id,product,owner_id,start_date,end_date,reference) VALUES(?,?,?,?,?,?)').run(id,product,ownerId,startDate,endDate,reference);
+      db.prepare('INSERT INTO entitlement_learners(entitlement_id,learner_id) VALUES(?,?)').run(id,ownerId);history(id,null,'issued','Manual test entitlement issued');return entitlementSummary(id);});
+  }
+  function authorizeLearner(id,learnerId){learnerId=validId(learnerId,'learner id');return tx(()=>{const e=entitlement(id);if(e.product!=='four_class'&&learnerId!==e.owner_id)throw new BookingError('non_transferable','Annual membership is non-transferable',409);const r=db.prepare('INSERT OR IGNORE INTO entitlement_learners(entitlement_id,learner_id) VALUES(?,?)').run(id,learnerId);if(r.changes)history(id,null,'learner_authorized',learnerId);return entitlementSummary(id);});}
+  function setSessionEligibility(id,product,eligible){if(!Object.hasOwn(rules,product)||typeof eligible!=='boolean')throw new BookingError('invalid_input','Product and eligibility required');return tx(()=>{session(id);
+    if(!eligible&&db.prepare("SELECT 1 FROM entitlement_uses u JOIN entitlements e ON e.id=u.entitlement_id JOIN bookings b ON b.id=u.booking_id WHERE b.session_id=? AND e.product=? AND u.state IN ('held','review') LIMIT 1").get(id,product))throw new BookingError('eligibility_conflict','Existing credit holds require review',409);
+    if(eligible)db.prepare('INSERT OR IGNORE INTO entitlement_eligible_sessions(session_id,product) VALUES(?,?)').run(id,product);else db.prepare('DELETE FROM entitlement_eligible_sessions WHERE session_id=? AND product=?').run(id,product);audit(id,null,'entitlement_eligibility',product,String(eligible),'staff');return {sessionId:id,product,eligible};});}
+  function periodFor(e,date){if(date<e.start_date||(e.end_date&&date>=e.end_date))throw new BookingError('outside_validity','Class outside entitlement validity',409);if(e.product==='four_class')return 0;for(let i=0;i<12;i++)if(date<plusMonths(e.start_date,i+1))return i+1;throw new BookingError('outside_validity','Class outside membership validity',409);}
+  function usage(id,period){return db.prepare("SELECT state,count(*) AS n FROM entitlement_uses WHERE entitlement_id=? AND period=? AND state IN ('held','redeemed','review') GROUP BY state").all(id,period).reduce((o,r)=>({...o,[r.state]:r.n}),{held:0,redeemed:0,review:0});}
+  function entitlementSummary(id){const e=entitlement(id);const periods=Array.from({length:e.product==='four_class'?1:12},(_,i)=>{const period=e.product==='four_class'?0:i+1,limit=e.product==='four_class'?4:1,u=usage(id,period);return {period,limit,...u,available:limit-u.held-u.redeemed-u.review,start:e.product==='annual'?plusMonths(e.start_date,i):e.start_date,end:e.product==='annual'?plusMonths(e.start_date,i+1):e.end_date};});return {...e,price_cents:rules[e.product].priceCents,authorized_learners:db.prepare('SELECT learner_id FROM entitlement_learners WHERE entitlement_id=? ORDER BY learner_id').all(id).map(r=>r.learner_id),periods,available:periods.reduce((v,p)=>v+p.available,0)};}
+  function attachEntitlement(bookingId,entitlementId,expectedVersion){if(!Number.isInteger(expectedVersion))throw new BookingError('invalid_version','Expected booking version is required');
+    return tx(()=>{const b=booking(bookingId),e=entitlement(entitlementId),s=session(b.session_id);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);
+      if(!['requested','confirmed'].includes(b.status))throw new BookingError('invalid_booking_state','Only active seat reservations can hold a credit',409);
+      if(b.payment_status!=='unpaid')throw new BookingError('payment_conflict','Booking already has a payment record',409);
+      if(db.prepare('SELECT 1 FROM entitlement_uses WHERE booking_id=?').get(bookingId))throw new BookingError('already_attached','Entitlement already attached',409);
+      if(!db.prepare('SELECT 1 FROM entitlement_learners WHERE entitlement_id=? AND learner_id=?').get(entitlementId,b.learner_id))throw new BookingError('learner_not_authorized','Learner not eligible for this entitlement',409);
+      if(!db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=? AND product=?').get(s.id,e.product))throw new BookingError('session_not_eligible','Session has not been designated for this product',409);
+      const period=periodFor(e,s.date),u=usage(e.id,period),limit=e.product==='four_class'?4:1;if(u.held+u.redeemed+u.review>=limit)throw new BookingError('credit_unavailable','No available credit for this period',409);
+      db.prepare("INSERT INTO entitlement_uses(booking_id,entitlement_id,period,state) VALUES(?,?,?,'held')").run(b.id,e.id,period);db.prepare("UPDATE bookings SET version=version+1 WHERE id=?").run(b.id);
+      history(e.id,b.id,'credit_held',String(period));audit(s.id,b.id,'entitlement_hold',null,'held','staff');return {booking:booking(b.id),entitlement:entitlementSummary(e.id)};});
+  }
+  function updateCreditForStatus(b,target){const use=db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(b.id);if(!use||use.state!=='held')return;
+    const next=target==='attended'?'redeemed':target==='cancelled'?'released':target==='no_show'?'review':null;if(!next)return;
+    db.prepare('UPDATE entitlement_uses SET state=?,updated_at=CURRENT_TIMESTAMP WHERE booking_id=?').run(next,b.id);history(use.entitlement_id,b.id,'credit_'+next,String(use.period));}
+  function resolveNoShowCredit(bookingId,decision,expectedVersion){if(!['redeemed','released'].includes(decision)||!Number.isInteger(expectedVersion))throw new BookingError('invalid_input','Explicit resolution and version required');
+    return tx(()=>{const b=booking(bookingId),u=db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);if(b.status!=='no_show'||u?.state!=='review')throw new BookingError('invalid_state','No unresolved no-show credit',409);db.prepare('UPDATE entitlement_uses SET state=?,updated_at=CURRENT_TIMESTAMP WHERE booking_id=?').run(decision,b.id);db.prepare('UPDATE bookings SET version=version+1 WHERE id=?').run(b.id);history(u.entitlement_id,b.id,'no_show_'+decision,String(u.period));return entitlementSummary(u.entitlement_id);});
+  }
   function importPlannedSessions(rows) {
     return tx(()=>{const insert=db.prepare('INSERT OR IGNORE INTO sessions(id,date,start,end,programme,title_en,title_zh,status) VALUES(?,?,?,?,?,?,?,\'planned\')');
       for(const r of rows)insert.run(r.id,r.date,r.start,r.end,r.programme,r.titleEn,r.titleZh);
@@ -84,6 +146,7 @@ export function openBookingStore(filename = ':memory:') {
     return tx(()=>{const b=booking(id);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);
       if(!allowed[b.status].includes(target))throw new BookingError('invalid_transition','Cannot change '+b.status+' to '+target,409);
       db.prepare('UPDATE bookings SET status=?,version=version+1 WHERE id=?').run(target,id);
+      updateCreditForStatus(b,target);
       audit(b.session_id,id,'change_status',b.status,target,actor);
       const promoted=target==='cancelled'?promote(b.session_id,actor):[];
       return {booking:booking(id),session:summary(b.session_id),promoted};
@@ -93,6 +156,7 @@ export function openBookingStore(filename = ':memory:') {
     validId(id,'booking id');if(!Number.isInteger(expectedVersion))throw new BookingError('invalid_version','Expected booking version is required');
     const allowed={unpaid:['paid','not_required'],paid:['refunded'],refunded:[],not_required:[]};
     return tx(()=>{const b=booking(id);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);
+      if(db.prepare("SELECT 1 FROM entitlement_uses WHERE booking_id=? AND state IN ('held','redeemed','review')").get(b.id))throw new BookingError('entitlement_payment_conflict','Booking uses an entitlement; separate payment not permitted',409);
       if(!allowed[b.payment_status].includes(target))throw new BookingError('invalid_payment_transition','Invalid payment status transition',409);
       db.prepare('UPDATE bookings SET payment_status=?,version=version+1 WHERE id=?').run(target,id);
       audit(b.session_id,id,'change_payment',b.payment_status,target,actor);
@@ -100,6 +164,10 @@ export function openBookingStore(filename = ':memory:') {
   }
   return {
     importPlannedSessions,setCapacityAndOpen,reserve,changeStatus,changePayment,
+    issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
+    listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
+    listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
+    getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},
     getSession:summary,getBooking:booking,
     listSessions:()=>db.prepare('SELECT id FROM sessions ORDER BY date,start').all().map(r=>summary(r.id)),
     listBookings:sessionId=>{session(sessionId);return db.prepare('SELECT * FROM bookings WHERE session_id=? ORDER BY created_at,rowid').all(sessionId);},

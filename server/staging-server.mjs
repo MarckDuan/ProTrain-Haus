@@ -41,7 +41,16 @@ const server=createServer(async(req,res)=>{
   if(req.method==='POST'&&p[2]==='bookings'&&p.length===3){const data=await json(req);if(typeof data.learnerId!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(data.learnerId))throw new BookingError('demo_only','Only synthetic demo learner IDs are accepted');const r=store.reserve(data);return reply(res,r.replayed?200:201,{...r,booking:guestView(r.booking)});}
   if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);staff(req);
   if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity));}
-  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4]))});
+  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id)}))});
+  const synthetic=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Only synthetic demo IDs are accepted');return value;};
+  if(p[3]==='entitlements'&&p.length===4&&req.method==='GET')return reply(res,200,{entitlements:store.listEntitlements()});
+  if(p[3]==='entitlements'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueEntitlement({...data,ownerId:synthetic(data.ownerId),reference:synthetic(data.reference)}));}
+  if(p[3]==='entitlements'&&p[4]&&p.length===5&&req.method==='GET')return reply(res,200,store.entitlementSummary(decodeURIComponent(p[4])));
+  if(p[3]==='entitlements'&&p[4]&&p[5]==='learners'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.authorizeLearner(decodeURIComponent(p[4]),synthetic(data.learnerId)));}
+  if(p[3]==='entitlements'&&p[4]&&p[5]==='history'&&req.method==='GET')return reply(res,200,{history:store.listEntitlementHistory(decodeURIComponent(p[4]))});
+  if(p[3]==='sessions'&&p[4]&&p[5]==='eligibility'&&req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setSessionEligibility(decodeURIComponent(p[4]),data.product,data.eligible));}
+  if(p[3]==='bookings'&&p[4]&&p[5]==='entitlement'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.attachEntitlement(decodeURIComponent(p[4]),data.entitlementId,data.version));}
+  if(p[3]==='bookings'&&p[4]&&p[5]==='no-show-credit'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.resolveNoShowCredit(decodeURIComponent(p[4]),data.decision,data.version));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='audit'&&req.method==='GET')return reply(res,200,{audit:store.listAudit(decodeURIComponent(p[4]))});
   if(p[3]==='bookings'&&p[4]&&req.method==='PATCH'){const data=await json(req);if(p[5]==='status')return reply(res,200,store.changeStatus(decodeURIComponent(p[4]),data.status,data.version));if(p[5]==='payment')return reply(res,200,store.changePayment(decodeURIComponent(p[4]),data.paymentStatus,data.version));}
   throw new BookingError('not_found','Not found',404);
