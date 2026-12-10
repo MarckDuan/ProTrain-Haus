@@ -88,6 +88,15 @@ export function openBookingStore(filename = ':memory:') {
       reference_sgt TEXT, actor TEXT NOT NULL, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE(booking_id,kind)
     );
+    CREATE TABLE IF NOT EXISTS member_event_sessions (
+      session_id TEXT PRIMARY KEY REFERENCES sessions(id)
+    );
+    CREATE TABLE IF NOT EXISTS member_event_requests (
+      learner_id TEXT NOT NULL, request_key TEXT NOT NULL,
+      booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id),
+      entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
+      PRIMARY KEY(learner_id,request_key)
+    );
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -95,8 +104,9 @@ export function openBookingStore(filename = ':memory:') {
   const booking = id => { const row=db.prepare('SELECT * FROM bookings WHERE id=?').get(id); if(!row) throw new BookingError('not_found','Booking not found',404); return row; };
   const counts = id => {const row = db.prepare("SELECT count(*) AS occupied FROM bookings WHERE session_id=? AND status IN ('requested','confirmed','attended','no_show')").get(id); return row.occupied;};
   const audit = (sessionId,bookingId,action,from,to,actor) => db.prepare('INSERT INTO audit(session_id,booking_id,action,from_status,to_status,actor) VALUES(?,?,?,?,?,?)').run(sessionId,bookingId,action,from,to,actor);
+  const memberOnly=id=>!!db.prepare('SELECT 1 FROM member_event_sessions WHERE session_id=?').get(id);
   const summary = id => {const s=session(id);const occupied=counts(id);const waiting=db.prepare("SELECT count(*) AS n FROM bookings WHERE session_id=? AND status='waitlisted'").get(id).n;
-    return {...s,occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
+    return {...s,member_only:memberOnly(id),occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
   const rules={four_class:{credits:4,priceCents:56800},annual:{credits:12,priceCents:99800}};
   const dateCheck=(value,label)=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new BookingError('invalid_date',label+' is invalid');const d=new Date(value+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw new BookingError('invalid_date',label+' is invalid');return value;};
   const plusMonths=(date,n)=>{const [y,m,d]=date.split('-').map(Number);const first=new Date(Date.UTC(y,m-1+n,1));const max=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();first.setUTCDate(Math.min(d,max));return first.toISOString().slice(0,10);};
@@ -112,7 +122,7 @@ export function openBookingStore(filename = ':memory:') {
       db.prepare('INSERT INTO entitlement_learners(entitlement_id,learner_id) VALUES(?,?)').run(id,ownerId);history(id,null,'issued','Manual test entitlement issued');return entitlementSummary(id);});
   }
   function authorizeLearner(id,learnerId){learnerId=validId(learnerId,'learner id');return tx(()=>{const e=entitlement(id);if(e.product!=='four_class'&&learnerId!==e.owner_id)throw new BookingError('non_transferable','Annual membership is non-transferable',409);const r=db.prepare('INSERT OR IGNORE INTO entitlement_learners(entitlement_id,learner_id) VALUES(?,?)').run(id,learnerId);if(r.changes)history(id,null,'learner_authorized',learnerId);return entitlementSummary(id);});}
-  function setSessionEligibility(id,product,eligible,actor='staff'){if(!Object.hasOwn(rules,product)||typeof eligible!=='boolean')throw new BookingError('invalid_input','Product and eligibility required');return tx(()=>{session(id);
+  function setSessionEligibility(id,product,eligible,actor='staff'){if(!Object.hasOwn(rules,product)||typeof eligible!=='boolean')throw new BookingError('invalid_input','Product and eligibility required');return tx(()=>{session(id);if(eligible&&memberOnly(id))throw new BookingError('member_event','Member activities do not use course credits',409);
     if(!eligible&&db.prepare("SELECT 1 FROM entitlement_uses u JOIN entitlements e ON e.id=u.entitlement_id JOIN bookings b ON b.id=u.booking_id WHERE b.session_id=? AND e.product=? AND u.state IN ('held','review') LIMIT 1").get(id,product))throw new BookingError('eligibility_conflict','Existing credit holds require review',409);
     if(eligible)db.prepare('INSERT OR IGNORE INTO entitlement_eligible_sessions(session_id,product) VALUES(?,?)').run(id,product);else db.prepare('DELETE FROM entitlement_eligible_sessions WHERE session_id=? AND product=?').run(id,product);audit(id,null,'entitlement_eligibility',product,String(eligible),actor);return {sessionId:id,product,eligible};});}
   function periodFor(e,date){if(date<e.start_date||(e.end_date&&date>=e.end_date))throw new BookingError('outside_validity','Class outside entitlement validity',409);if(e.product==='four_class')return 0;for(let i=0;i<12;i++)if(date<plusMonths(e.start_date,i+1))return i+1;throw new BookingError('outside_validity','Class outside membership validity',409);}
@@ -188,6 +198,7 @@ export function openBookingStore(filename = ':memory:') {
       const previous=db.prepare('SELECT * FROM guest_credit_requests WHERE learner_id=? AND request_key=?').get(learnerId,requestKey);
       if(previous){const b=booking(previous.booking_id);if(b.session_id!==sessionId||previous.entitlement_id!==e.id)throw new BookingError('idempotency_conflict','Request already used for another booking',409);return {booking:b,session:summary(sessionId),replayed:true};}
       const s=session(sessionId);if(s.status!=='open')throw new BookingError('not_open','Registration is not open',409);
+      if(memberOnly(s.id))throw new BookingError('member_event','Use verified member activity registration',409);
       if(db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId))throw new BookingError('duplicate_booking','You already have an active booking',409);
       if(counts(s.id)>=s.capacity)throw new BookingError('class_full','Class is full; no seat or credit was reserved',409);
       creditPeriodFor(e,s,learnerId);
@@ -201,7 +212,7 @@ export function openBookingStore(filename = ':memory:') {
   }
   function setTestFee(sessionId,enabled,actor='staff'){
     if(typeof enabled!=='boolean')throw new BookingError('invalid_input','Select whether to enable test payment');
-    return tx(()=>{session(sessionId);
+    return tx(()=>{session(sessionId);if(enabled&&memberOnly(sessionId))throw new BookingError('member_event','Member activities use no test payment',409);
       if(enabled)db.prepare('INSERT OR IGNORE INTO test_fee_sessions(session_id,amount_cents) VALUES(?,15800)').run(sessionId);
       else db.prepare('DELETE FROM test_fee_sessions WHERE session_id=?').run(sessionId);
       audit(sessionId,null,'test_fee_configuration',null,enabled?'SGD 158 test':'disabled',actor);
@@ -260,11 +271,43 @@ export function openBookingStore(filename = ':memory:') {
       return {created,reference_sgt:referenceSgt,within_window:s.status==='open'&&start>at&&start-at<=24*60*60*1000};
     });
   }
+  function setMemberEvent(sessionId,enabled,actor='staff'){
+    if(typeof enabled!=='boolean')throw new BookingError('invalid_input','Choose member activity status');
+    return tx(()=>{const s=session(sessionId);if(memberOnly(sessionId)===enabled)return summary(sessionId);
+      if(s.programme!=='special-events')throw new BookingError('not_special_event','Only designated special programme sessions can be member activities',409);
+      if(db.prepare('SELECT 1 FROM bookings WHERE session_id=?').get(sessionId))throw new BookingError('booking_exists','Cannot change member-only status after a booking exists',409);
+      if(enabled&&(db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=?').get(sessionId)||getTestFee(sessionId).enabled))throw new BookingError('product_conflict','Remove course-credit and payment eligibility before designation',409);
+      if(enabled)db.prepare('INSERT INTO member_event_sessions(session_id) VALUES(?)').run(sessionId);
+      else db.prepare('DELETE FROM member_event_sessions WHERE session_id=?').run(sessionId);
+      audit(s.id,null,'member_event_designation',String(!enabled),String(enabled),actor);return summary(sessionId);
+    });
+  }
+  const memberEntitlement=(learnerId,date)=>db.prepare("SELECT id FROM entitlements WHERE owner_id=? AND product='annual' AND start_date<=? AND end_date>? ORDER BY created_at,rowid LIMIT 1").get(learnerId,date,date);
+  function guestMemberEvents(code,now=Date.now()){
+    const learnerId=guestIdentity(code,now).learner_id;
+    const items=db.prepare("SELECT s.* FROM sessions s JOIN member_event_sessions e ON e.session_id=s.id WHERE s.status='open' ORDER BY s.date,s.start,s.id").all();
+    return {events:items.filter(s=>memberEntitlement(learnerId,s.date)&&!db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId)).map(s=>({session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,remaining:Math.max(0,s.capacity-counts(s.id))}))};
+  }
+  function guestReserveMemberEvent(code,{sessionId,requestKey},now=Date.now()){
+    sessionId=validId(sessionId,'session id');requestKey=validId(requestKey,'request key');
+    return tx(()=>{const learnerId=guestIdentity(code,now).learner_id;
+      const previous=db.prepare('SELECT * FROM member_event_requests WHERE learner_id=? AND request_key=?').get(learnerId,requestKey);
+      if(previous){const b=booking(previous.booking_id);if(b.session_id!==sessionId)throw new BookingError('idempotency_conflict','Request already used for another activity',409);return {booking:b,session:summary(sessionId),replayed:true};}
+      const s=session(sessionId);if(!memberOnly(s.id)||s.status!=='open')throw new BookingError('not_open','Member activity is not open',409);
+      const e=memberEntitlement(learnerId,s.date);if(!e)throw new BookingError('member_required','An annual membership valid on the activity date is required',409);
+      if(db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId))throw new BookingError('duplicate_booking','You already have an active registration',409);
+      if(counts(s.id)>=s.capacity)throw new BookingError('class_full','Activity is full; no seat was reserved',409);
+      const id=randomUUID();
+      db.prepare("INSERT INTO bookings(id,session_id,learner_id,request_key,status,payment_status) VALUES(?,?,?,?,'requested','not_required')").run(id,s.id,learnerId,randomUUID());
+      db.prepare('INSERT INTO member_event_requests(learner_id,request_key,booking_id,entitlement_id) VALUES(?,?,?,?)').run(learnerId,requestKey,id,e.id);
+      audit(s.id,id,'member_event_reserve',null,'requested','verified_guest');return {booking:booking(id),session:summary(s.id),replayed:false};
+    });
+  }
   function guestAccount(code,now=Date.now()){
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
     const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
       const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
-      return {...b,credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
+      return {...b,member_event:memberOnly(b.session_id),credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
     });
     const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
       const e=entitlementSummary(r.entitlement_id);
@@ -298,6 +341,7 @@ export function openBookingStore(filename = ':memory:') {
       const previous=db.prepare('SELECT * FROM bookings WHERE request_key=?').get(requestKey);
       if(previous){if(previous.session_id!==sessionId||previous.learner_id!==learnerId)throw new BookingError('idempotency_conflict','Request key was used for another booking',409);return {booking:previous,session:summary(sessionId),replayed:true};}
       const s=session(sessionId);if(s.status!=='open')throw new BookingError('not_open','Registration is not open',409);
+      if(memberOnly(s.id))throw new BookingError('member_event','Use verified member activity registration',409);
       const duplicate=db.prepare("SELECT id FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(sessionId,learnerId);
       if(duplicate)throw new BookingError('duplicate_booking','Learner already has an active booking',409);
       const state=counts(sessionId)<s.capacity?'requested':'waitlisted';const id=randomUUID();
@@ -340,6 +384,7 @@ export function openBookingStore(filename = ':memory:') {
     issueGuestAccess,revokeGuestAccess,guestAccount,guestCreditOptions,guestReserveCredit,
     setTestFee,getTestFee,simulateGuestPayment,getTestPayment:id=>testPaymentView(booking(id)),
     listNotificationPreviews,prepareReminderPreviews,
+    setMemberEvent,guestMemberEvents,guestReserveMemberEvent,
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},

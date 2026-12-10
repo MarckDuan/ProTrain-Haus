@@ -29,6 +29,7 @@ function render(){
   if(p?.image){const im=node('img','digital-session-image');im.src=p.image;im.alt='';im.loading='lazy';card.append(im);}
   const body=node('div','digital-session-body');body.append(node('p','eyebrow',p?.titleEn||''),node('h3','',s.titleEn),node('p','digital-zh',s.titleZh),node('p','digital-session-time',s.start+'–'+s.end+' · Singapore time'));card.append(body);
   const actions=node('div','digital-session-action');const live=liveSessions.get(s.id);
+  if(connectedStaging&&liveReady&&live?.member_only){actions.append(node('p','digital-zh',live.status==='open'?(live.remaining?'Annual members only · 年度会员专属':'Annual members only · Full 已满'):'Member activity not open · 会员活动尚未开放'));const link=node('a','digital-primary','Member access 会员报名');link.href='/preview/account/';actions.append(link);const detail=node('a','digital-link','Programme 课程详情 →');detail.href='/programmes/'+s.programme+'/';actions.append(detail);card.append(actions);results.append(card);continue;}
   const state=connectedStaging?(liveReady?(live?.status==='open'?(live.remaining===0?'Full · 候补开放':live.remaining+' seats · 剩余名额'):live?.status==='cancelled'?'Cancelled 已取消':'Not open · 尚未开放'):'Loading status · 读取中'):'Planned · 计划排期';
   actions.append(node('p','digital-zh',state));
   const btn=node('button','digital-primary',connectedStaging?(receipts.has(s.id)?'View receipt 查看回执':live?.status==='open'&&live.remaining===0?'Join waitlist 加入候补':'Book 预约'):plannedBookings.has(s.id)?'View demo 模拟记录':'Preview booking 预约演示');btn.type='button';
