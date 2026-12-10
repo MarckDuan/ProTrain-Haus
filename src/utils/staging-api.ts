@@ -1,7 +1,8 @@
 // Only the loopback staging server injects this marker. Netlify and offline reviews remain demos.
 export const connectedStaging = ['127.0.0.1','localhost'].includes(location.hostname)
   && document.querySelector('meta[name="protrain-local-staging"][content="enabled"]')!==null;
-export interface ServerSession { id:string; date:string; start:string; end:string; programme:string;title_en:string;title_zh:string;status:'planned'|'open'|'cancelled';capacity:number|null;member_only:boolean;occupied:number;waiting:number;remaining:number|null }
+export interface TestCentre {id:string;name_en:string;name_zh:string}
+export interface ServerSession { id:string; date:string; start:string; end:string; programme:string;title_en:string;title_zh:string;status:'planned'|'open'|'cancelled';capacity:number|null;centre:TestCentre;member_only:boolean;occupied:number;waiting:number;remaining:number|null }
 export type ServerBookingStatus='requested'|'confirmed'|'waitlisted'|'cancelled'|'attended'|'no_show';
 export type PaymentStatus='unpaid'|'paid'|'refunded'|'not_required';
 export type Product='four_class'|'annual';

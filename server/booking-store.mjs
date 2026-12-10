@@ -106,6 +106,15 @@ export function openBookingStore(filename = ':memory:') {
       issued_by TEXT NOT NULL, issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       revoked_by TEXT, revoked_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS centres (
+      id TEXT PRIMARY KEY, name_en TEXT NOT NULL, name_zh TEXT NOT NULL
+    );
+    INSERT OR IGNORE INTO centres(id,name_en,name_zh) VALUES('demo-main','Main test centre','总部测试中心'),('demo-branch','Branch test centre','分中心测试中心');
+    CREATE TABLE IF NOT EXISTS session_centres (
+      session_id TEXT PRIMARY KEY REFERENCES sessions(id),
+      centre_id TEXT NOT NULL REFERENCES centres(id)
+    );
+    INSERT OR IGNORE INTO session_centres(session_id,centre_id) SELECT id,'demo-main' FROM sessions;
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -115,8 +124,20 @@ export function openBookingStore(filename = ':memory:') {
   const audit = (sessionId,bookingId,action,from,to,actor) => db.prepare('INSERT INTO audit(session_id,booking_id,action,from_status,to_status,actor) VALUES(?,?,?,?,?,?)').run(sessionId,bookingId,action,from,to,actor);
   const certificateEnabled=id=>!!db.prepare('SELECT 1 FROM certificate_eligible_sessions WHERE session_id=?').get(id);
   const memberOnly=id=>!!db.prepare('SELECT 1 FROM member_event_sessions WHERE session_id=?').get(id);
+  function centreFor(id){session(id);const row=db.prepare('SELECT c.id,c.name_en,c.name_zh FROM session_centres sc JOIN centres c ON c.id=sc.centre_id WHERE sc.session_id=?').get(id);if(!row)throw new BookingError('centre_unassigned','Session has no assigned test centre',409);return row;}
+  function listCentres(){return db.prepare('SELECT * FROM centres ORDER BY id').all();}
+  function assignSessionCentre(sessionId,centreId,actor='staff'){
+    centreId=validId(centreId,'centre id');
+    return tx(()=>{const s=session(sessionId),previous=centreFor(s.id);
+      if(!db.prepare('SELECT 1 FROM centres WHERE id=?').get(centreId))throw new BookingError('not_found','Test centre not found',404);
+      if(previous.id===centreId)return summary(s.id);
+      if(s.status!=='planned'||db.prepare('SELECT 1 FROM bookings WHERE session_id=?').get(s.id))throw new BookingError('centre_locked','Only unopened sessions without bookings may change centre',409);
+      db.prepare('UPDATE session_centres SET centre_id=? WHERE session_id=?').run(centreId,s.id);
+      audit(s.id,null,'centre_assignment',previous.id,centreId,actor);return summary(s.id);
+    });
+  }
   const summary = id => {const s=session(id);const occupied=counts(id);const waiting=db.prepare("SELECT count(*) AS n FROM bookings WHERE session_id=? AND status='waitlisted'").get(id).n;
-    return {...s,member_only:memberOnly(id),occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
+    return {...s,centre:centreFor(id),member_only:memberOnly(id),occupied,waiting,remaining:s.status==='open'?Math.max(0,s.capacity-occupied):null};};
   const rules={four_class:{credits:4,priceCents:56800},annual:{credits:12,priceCents:99800}};
   const dateCheck=(value,label)=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new BookingError('invalid_date',label+' is invalid');const d=new Date(value+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw new BookingError('invalid_date',label+' is invalid');return value;};
   const plusMonths=(date,n)=>{const [y,m,d]=date.split('-').map(Number);const first=new Date(Date.UTC(y,m-1+n,1));const max=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();first.setUTCDate(Math.min(d,max));return first.toISOString().slice(0,10);};
@@ -194,7 +215,7 @@ export function openBookingStore(filename = ':memory:') {
       if(db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId))continue;
       let period;try{period=creditPeriodFor(e,s,learnerId);}catch(error){if(error instanceof BookingError)continue;throw error;}
       const remaining=Math.max(0,s.capacity-counts(s.id));
-      options.push({selection:guestSelection(code,e.id),product:e.product,relationship:e.owner_id===learnerId?'owner':'shared',period,start_date:e.start_date,session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,remaining});
+      options.push({selection:guestSelection(code,e.id),product:e.product,relationship:e.owner_id===learnerId?'owner':'shared',period,start_date:e.start_date,session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,centre:centreFor(s.id),remaining});
     }
     return {options};
   }
@@ -296,7 +317,7 @@ export function openBookingStore(filename = ':memory:') {
   function guestMemberEvents(code,now=Date.now()){
     const learnerId=guestIdentity(code,now).learner_id;
     const items=db.prepare("SELECT s.* FROM sessions s JOIN member_event_sessions e ON e.session_id=s.id WHERE s.status='open' ORDER BY s.date,s.start,s.id").all();
-    return {events:items.filter(s=>memberEntitlement(learnerId,s.date)&&!db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId)).map(s=>({session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,remaining:Math.max(0,s.capacity-counts(s.id))}))};
+    return {events:items.filter(s=>memberEntitlement(learnerId,s.date)&&!db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId)).map(s=>({session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,centre:centreFor(s.id),remaining:Math.max(0,s.capacity-counts(s.id))}))};
   }
   function guestReserveMemberEvent(code,{sessionId,requestKey},now=Date.now()){
     sessionId=validId(sessionId,'session id');requestKey=validId(requestKey,'request key');
@@ -352,7 +373,7 @@ export function openBookingStore(filename = ':memory:') {
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
     const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
       const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
-      return {...b,certificate:certificateView(b.id),member_event:memberOnly(b.session_id),credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
+      return {...b,centre:centreFor(b.session_id),certificate:certificateView(b.id),member_event:memberOnly(b.session_id),credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
     });
     const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
       const e=entitlementSummary(r.entitlement_id);
@@ -363,6 +384,7 @@ export function openBookingStore(filename = ':memory:') {
   function importPlannedSessions(rows) {
     return tx(()=>{const insert=db.prepare('INSERT OR IGNORE INTO sessions(id,date,start,end,programme,title_en,title_zh,status) VALUES(?,?,?,?,?,?,?,\'planned\')');
       for(const r of rows)insert.run(r.id,r.date,r.start,r.end,r.programme,r.titleEn,r.titleZh);
+      db.exec("INSERT OR IGNORE INTO session_centres(session_id,centre_id) SELECT id,'demo-main' FROM sessions");
       return db.prepare('SELECT count(*) AS n FROM sessions').get().n;});
   }
   function setCapacityAndOpen(id,capacity,actor='staff') {
@@ -425,6 +447,7 @@ export function openBookingStore(filename = ':memory:') {
   }
   return {
     importPlannedSessions,setCapacityAndOpen,reserve,changeStatus,changePayment,
+    listCentres,assignSessionCentre,centreFor,
     issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
     issueGuestAccess,revokeGuestAccess,guestAccount,guestCreditOptions,guestReserveCredit,
     setTestFee,getTestFee,simulateGuestPayment,getTestPayment:id=>testPaymentView(booking(id)),

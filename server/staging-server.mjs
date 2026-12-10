@@ -66,12 +66,17 @@ const server=createServer(async(req,res)=>{
   if(p[3]==='me'&&p.length===4&&req.method==='GET')return reply(res,200,identity);
   if(p[3]==='logout'&&p.length===4&&req.method==='POST')return reply(res,200,auth.logout(raw));
   const forbidden=()=>{throw new BookingError('forbidden','This staff role cannot perform this operation',403);};
+  const allowedCentre=id=>identity.role==='manager'||identity.centreIds.includes(id);
+  const requireCentre=sessionId=>{if(!allowedCentre(store.centreFor(sessionId).id))forbidden();};
+  if(p[3]==='centres'&&p.length===4&&req.method==='GET')return reply(res,200,{centres:store.listCentres().filter(c=>allowedCentre(c.id))});
+  if(p[3]==='sessions'&&p.length===4&&req.method==='GET')return reply(res,200,{sessions:store.listSessions().filter(s=>allowedCentre(s.centre.id))});
   // Instructor access is deliberately narrow: class roster, attendance only.
   if(identity.role==='instructor'){
-    if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&p.length===6&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({id:b.id,session_id:b.session_id,learner_id:b.learner_id,status:b.status,version:b.version}))});
-    if(p[3]==='bookings'&&p[4]&&p[5]==='status'&&p.length===6&&req.method==='PATCH'){const data=await json(req);if(!['attended','no_show'].includes(data.status))forbidden();const updated=store.changeStatus(decodeURIComponent(p[4]),data.status,data.version,actor);return reply(res,200,{booking:guestView(updated.booking),session:updated.session});}
+    if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&p.length===6&&req.method==='GET'){requireCentre(decodeURIComponent(p[4]));return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({id:b.id,session_id:b.session_id,learner_id:b.learner_id,status:b.status,version:b.version}))});}
+    if(p[3]==='bookings'&&p[4]&&p[5]==='status'&&p.length===6&&req.method==='PATCH'){const data=await json(req);if(!['attended','no_show'].includes(data.status))forbidden();requireCentre(store.getBooking(decodeURIComponent(p[4])).session_id);const updated=store.changeStatus(decodeURIComponent(p[4]),data.status,data.version,actor);return reply(res,200,{booking:guestView(updated.booking),session:updated.session});}
     forbidden();
   }
+  if(p[3]==='sessions'&&p[4]&&p[5]==='centre'&&p.length===6&&req.method==='PATCH'){const data=await json(req);return reply(res,200,store.assignSessionCentre(decodeURIComponent(p[4]),data.centreId,actor));}
   if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
   if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity,actor));}
