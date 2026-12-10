@@ -39,7 +39,13 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&p[2]==='sessions'&&p.length===3)return reply(res,200,{sessions:store.listSessions()});
   if(req.method==='GET'&&p[2]==='sessions'&&p.length===4)return reply(res,200,store.getSession(decodeURIComponent(p[3])));
   if(req.method==='POST'&&p[2]==='bookings'&&p.length===3){const data=await json(req);if(typeof data.learnerId!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(data.learnerId))throw new BookingError('demo_only','Only synthetic demo learner IDs are accepted');const r=store.reserve(data);return reply(res,r.replayed?200:201,{...r,booking:guestView(r.booking)});}
+  if(p[2]==='guest'&&p[3]==='account'&&p.length===4&&req.method==='GET'){
+    const header=req.headers.authorization||'';
+    return reply(res,200,store.guestAccount(header.startsWith('Bearer ')?header.slice(7):''));
+  }
   if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);staff(req);
+  if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
+  if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id)}))});
   const synthetic=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Only synthetic demo IDs are accepted');return value;};

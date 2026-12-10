@@ -20,6 +20,13 @@ test('staging HTTP service: authorized staff, 20 concurrent requests, no oversel
   assert(all.every(r=>!('learner_id'in r.data.booking)&&!('request_key'in r.data.booking)));const snapshot=await req('/sessions/'+id);assert.equal(snapshot.data.occupied,4);assert.equal(snapshot.data.remaining,0);assert.equal(snapshot.data.waiting,16);
   assert.equal((await req('/bookings','POST',{sessionId:decodeURIComponent(id),learnerId:'real-person',requestKey:'x'})).status,400);
   const staffList=await req('/staff/sessions/'+id+'/bookings','GET',undefined,true);assert.equal(staffList.data.bookings.length,20);
+  const access=await req('/staff/guest-access','POST',{learnerId:'demo-learner-0'},true);
+  assert.equal(access.status,201);assert.equal(access.data.code.length,32);
+  const account=await fetch(base+'/guest/account',{headers:{Authorization:'Bearer '+access.data.code}});
+  assert.equal(account.status,200);assert.equal(account.headers.get('cache-control'),'no-store');
+  const accountBody=await account.json();assert.equal(accountBody.bookings.length,1);assert.equal(accountBody.bookings[0].id,all[0].data.booking.id);
+  assert.equal((await req('/staff/guest-access/revoke','POST',{learnerId:'demo-learner-0'},true)).status,200);
+  assert.equal((await fetch(base+'/guest/account',{headers:{Authorization:'Bearer '+access.data.code}})).status,401);
   const first=staffList.data.bookings.find(b=>b.status==='requested');
   const cancelled=await req('/staff/bookings/'+first.id+'/status','PATCH',{status:'cancelled',version:first.version},true);
   assert.equal(cancelled.status,200);assert.equal(cancelled.data.promoted.length,1);assert.equal(cancelled.data.session.occupied,4);assert.equal(cancelled.data.session.waiting,15);

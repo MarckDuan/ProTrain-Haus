@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 
 export class BookingError extends Error {
   constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
@@ -59,6 +59,10 @@ export function openBookingStore(filename = ':memory:') {
       booking_id TEXT REFERENCES bookings(id), action TEXT NOT NULL, detail TEXT NOT NULL,
       at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS guest_access (
+      learner_id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -105,6 +109,38 @@ export function openBookingStore(filename = ':memory:') {
     db.prepare('UPDATE entitlement_uses SET state=?,updated_at=CURRENT_TIMESTAMP WHERE booking_id=?').run(next,b.id);history(use.entitlement_id,b.id,'credit_'+next,String(use.period));}
   function resolveNoShowCredit(bookingId,decision,expectedVersion){if(!['redeemed','released'].includes(decision)||!Number.isInteger(expectedVersion))throw new BookingError('invalid_input','Explicit resolution and version required');
     return tx(()=>{const b=booking(bookingId),u=db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);if(b.status!=='no_show'||u?.state!=='review')throw new BookingError('invalid_state','No unresolved no-show credit',409);db.prepare('UPDATE entitlement_uses SET state=?,updated_at=CURRENT_TIMESTAMP WHERE booking_id=?').run(decision,b.id);db.prepare('UPDATE bookings SET version=version+1 WHERE id=?').run(b.id);history(u.entitlement_id,b.id,'no_show_'+decision,String(u.period));return entitlementSummary(u.entitlement_id);});
+  }
+  // Local test credential: staff verifies the synthetic learner out of band.
+  const demoLearner=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Use a synthetic demo learner ID');return value;};
+  const accessHash=code=>createHash('sha256').update(code).digest('hex');
+  function issueGuestAccess(learnerId,now=Date.now()){
+    learnerId=demoLearner(learnerId);
+    return tx(()=>{
+      const exists=db.prepare('SELECT 1 FROM bookings WHERE learner_id=? UNION SELECT 1 FROM entitlement_learners WHERE learner_id=? LIMIT 1').get(learnerId,learnerId);
+      if(!exists)throw new BookingError('unknown_learner','No test booking or entitlement for this learner',404);
+      const code=randomBytes(24).toString('base64url'),expiresAt=now+30*60*1000;
+      db.prepare('INSERT INTO guest_access(learner_id,token_hash,expires_at) VALUES(?,?,?) ON CONFLICT(learner_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at').run(learnerId,accessHash(code),expiresAt);
+      return {code,expiresAt};
+    });
+  }
+  function revokeGuestAccess(learnerId){learnerId=demoLearner(learnerId);db.prepare('DELETE FROM guest_access WHERE learner_id=?').run(learnerId);return {revoked:true};}
+  function guestIdentity(code,now=Date.now()){
+    if(typeof code!=='string'||!(/^[A-Za-z0-9_-]{32}$/).test(code))throw new BookingError('guest_access_required','Valid guest access code required',401);
+    const row=db.prepare('SELECT learner_id,expires_at FROM guest_access WHERE token_hash=?').get(accessHash(code));
+    if(!row||row.expires_at<=now)throw new BookingError('guest_access_required','Access code invalid or expired',401);
+    return row;
+  }
+  function guestAccount(code,now=Date.now()){
+    const identity=guestIdentity(code,now),learnerId=identity.learner_id;
+    const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
+      const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
+      return {...b,credit:use||null};
+    });
+    const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
+      const e=entitlementSummary(r.entitlement_id);
+      return {product:e.product,relationship:e.owner_id===learnerId?'owner':'shared',start_date:e.start_date,end_date:e.end_date,periods:e.periods,available:e.available};
+    });
+    return {bookings,entitlements,expiresAt:identity.expires_at};
   }
   function importPlannedSessions(rows) {
     return tx(()=>{const insert=db.prepare('INSERT OR IGNORE INTO sessions(id,date,start,end,programme,title_en,title_zh,status) VALUES(?,?,?,?,?,?,?,\'planned\')');
@@ -165,6 +201,7 @@ export function openBookingStore(filename = ':memory:') {
   return {
     importPlannedSessions,setCapacityAndOpen,reserve,changeStatus,changePayment,
     issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
+    issueGuestAccess,revokeGuestAccess,guestAccount,
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},

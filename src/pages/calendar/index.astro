@@ -9,6 +9,7 @@ const scheduled=programmes.filter(p=>p.format==='scheduled');
  <div class="digital-page page-shell">
  <p id="calendar-mode-note" class="digital-preview">Development preview · 2027计划排期，非正式预约；名额和付款尚未开放</p>
  <header class="directory-heading digital-intro"><p class="eyebrow">2027 COURSE CALENDAR</p><h1>Find your next class</h1><p class="directory-heading__zh">查找及预约课程</p><p class="directory-heading__intro">Explore upcoming programmes and find a date that suits you.<span lang="zh">按课程类别、关键词或日期查找。</span></p></header>
+ <div class="digital-actions"><a class="digital-secondary" href="/preview/account/">My classes &amp; credits 我的课程与课时</a></div>
  <section class="digital-filters" aria-label="Filter classes">
  <label>Search 关键词<input id="course-search" type="search" placeholder="e.g. Steam, 面点"/></label>
  <label>Programme 课程系列<select id="course-programme"><option value="">All programmes 全部</option>{scheduled.map(p=><option value={p.slug}>{p.titleEn} · {p.titleZh}</option>)}</select></label>

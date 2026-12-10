@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/digital.css';
+---
+<BaseLayout title="My classes | ProTrain Haus" description="Private course and membership review in the isolated test environment.">
+ <div class="digital-page page-shell">
+  <p class="digital-preview">DEVELOPMENT PREVIEW · 客户查询测试，非正式服务</p>
+  <header class="directory-heading digital-intro"><p class="eyebrow">YOUR TRAINING JOURNEY</p><h1>My classes & credits</h1><p class="directory-heading__zh">我的课程与课时</p><p class="directory-heading__intro">See your bookings and course credits in one place. <span lang="zh">无需下载应用或注册账户。</span></p></header>
+  <p id="guest-static" class="digital-note">Private records are available only in connected local testing. This preview does not collect customer information. 此静态页面不收集客户资料，也不会显示真实记录。</p>
+  <section id="guest-connected" hidden>
+   <div class="digital-panel">
+    <h2>Private access <span class="digital-zh">安全查询</span></h2>
+    <p class="digital-zh">Enter the temporary test access code provided by staff (valid for 30 minutes). 请使用员工发放的临时测试访问码，30分钟有效。</p>
+    <form id="guest-login" class="digital-filters"><label>Test access code 测试访问码<input id="guest-code" type="password" autocomplete="off" required /></label><button type="submit" class="digital-primary">View my records 查看记录</button></form>
+    <div id="guest-actions" class="digital-actions" hidden><button id="guest-refresh" class="digital-secondary">Refresh 刷新</button><button id="guest-logout" class="digital-secondary">Close private view 退出查询</button></div>
+    <p id="guest-feedback" class="digital-zh" role="status"></p>
+   </div>
+   <div id="guest-records" hidden>
+    <section class="digital-panel"><h2>My bookings <span class="digital-zh">我的报名</span></h2><div id="guest-bookings" class="digital-admin-records"></div></section>
+    <section class="digital-panel"><h2>My course credits <span class="digital-zh">我的课时</span></h2><div id="guest-entitlements" class="digital-admin-records"></div><p class="digital-zh">Credit availability is subject to validity dates, designated classes and seat availability. 年度权益按各会员月展示，不能视为当前可一次性使用的课时。</p></section>
+   </div>
+  </section>
+  <div class="digital-actions"><a class="digital-secondary" href="/calendar/">Back to course calendar 返回课程日历</a></div>
+ </div>
+ <script>import '../../../utils/guest-account';</script>
+</BaseLayout>
