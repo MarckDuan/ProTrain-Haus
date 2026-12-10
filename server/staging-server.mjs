@@ -43,6 +43,14 @@ const server=createServer(async(req,res)=>{
     const header=req.headers.authorization||'';
     return reply(res,200,store.guestAccount(header.startsWith('Bearer ')?header.slice(7):''));
   }
+  if(p[2]==='guest'&&p[3]==='credit-options'&&p.length===4&&req.method==='GET'){
+    const header=req.headers.authorization||'';return reply(res,200,store.guestCreditOptions(header.startsWith('Bearer ')?header.slice(7):''));
+  }
+  if(p[2]==='guest'&&p[3]==='credit-bookings'&&p.length===4&&req.method==='POST'){
+    const header=req.headers.authorization||'',data=await json(req);
+    const r=store.guestReserveCredit(header.startsWith('Bearer ')?header.slice(7):'',data);
+    return reply(res,r.replayed?200:201,{booking:guestView(r.booking),session:r.session,replayed:r.replayed});
+  }
   if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);staff(req);
   if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
   if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}

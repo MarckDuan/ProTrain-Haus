@@ -63,6 +63,12 @@ export function openBookingStore(filename = ':memory:') {
       learner_id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS guest_credit_requests (
+      learner_id TEXT NOT NULL, request_key TEXT NOT NULL,
+      booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id),
+      entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
+      PRIMARY KEY(learner_id,request_key)
+    );
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -93,16 +99,25 @@ export function openBookingStore(filename = ':memory:') {
   function periodFor(e,date){if(date<e.start_date||(e.end_date&&date>=e.end_date))throw new BookingError('outside_validity','Class outside entitlement validity',409);if(e.product==='four_class')return 0;for(let i=0;i<12;i++)if(date<plusMonths(e.start_date,i+1))return i+1;throw new BookingError('outside_validity','Class outside membership validity',409);}
   function usage(id,period){return db.prepare("SELECT state,count(*) AS n FROM entitlement_uses WHERE entitlement_id=? AND period=? AND state IN ('held','redeemed','review') GROUP BY state").all(id,period).reduce((o,r)=>({...o,[r.state]:r.n}),{held:0,redeemed:0,review:0});}
   function entitlementSummary(id){const e=entitlement(id);const periods=Array.from({length:e.product==='four_class'?1:12},(_,i)=>{const period=e.product==='four_class'?0:i+1,limit=e.product==='four_class'?4:1,u=usage(id,period);return {period,limit,...u,available:limit-u.held-u.redeemed-u.review,start:e.product==='annual'?plusMonths(e.start_date,i):e.start_date,end:e.product==='annual'?plusMonths(e.start_date,i+1):e.end_date};});return {...e,price_cents:rules[e.product].priceCents,authorized_learners:db.prepare('SELECT learner_id FROM entitlement_learners WHERE entitlement_id=? ORDER BY learner_id').all(id).map(r=>r.learner_id),periods,available:periods.reduce((v,p)=>v+p.available,0)};}
+  function creditPeriodFor(e,s,learnerId){
+    if(!db.prepare('SELECT 1 FROM entitlement_learners WHERE entitlement_id=? AND learner_id=?').get(e.id,learnerId))throw new BookingError('learner_not_authorized','Learner not eligible for this entitlement',409);
+    if(!db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=? AND product=?').get(s.id,e.product))throw new BookingError('session_not_eligible','Session has not been designated for this product',409);
+    const period=periodFor(e,s.date),u=usage(e.id,period),limit=e.product==='four_class'?4:1;
+    if(u.held+u.redeemed+u.review>=limit)throw new BookingError('credit_unavailable','No available credit for this period',409);
+    return period;
+  }
+  function holdCredit(b,e,s,actor){
+    const period=creditPeriodFor(e,s,b.learner_id);
+    db.prepare("INSERT INTO entitlement_uses(booking_id,entitlement_id,period,state) VALUES(?,?,?,'held')").run(b.id,e.id,period);
+    db.prepare("UPDATE bookings SET version=version+1 WHERE id=?").run(b.id);
+    history(e.id,b.id,'credit_held',String(period));audit(s.id,b.id,'entitlement_hold',null,'held',actor);
+  }
   function attachEntitlement(bookingId,entitlementId,expectedVersion){if(!Number.isInteger(expectedVersion))throw new BookingError('invalid_version','Expected booking version is required');
     return tx(()=>{const b=booking(bookingId),e=entitlement(entitlementId),s=session(b.session_id);if(b.version!==expectedVersion)throw new BookingError('stale_version','Booking changed; refresh first',409);
       if(!['requested','confirmed'].includes(b.status))throw new BookingError('invalid_booking_state','Only active seat reservations can hold a credit',409);
       if(b.payment_status!=='unpaid')throw new BookingError('payment_conflict','Booking already has a payment record',409);
       if(db.prepare('SELECT 1 FROM entitlement_uses WHERE booking_id=?').get(bookingId))throw new BookingError('already_attached','Entitlement already attached',409);
-      if(!db.prepare('SELECT 1 FROM entitlement_learners WHERE entitlement_id=? AND learner_id=?').get(entitlementId,b.learner_id))throw new BookingError('learner_not_authorized','Learner not eligible for this entitlement',409);
-      if(!db.prepare('SELECT 1 FROM entitlement_eligible_sessions WHERE session_id=? AND product=?').get(s.id,e.product))throw new BookingError('session_not_eligible','Session has not been designated for this product',409);
-      const period=periodFor(e,s.date),u=usage(e.id,period),limit=e.product==='four_class'?4:1;if(u.held+u.redeemed+u.review>=limit)throw new BookingError('credit_unavailable','No available credit for this period',409);
-      db.prepare("INSERT INTO entitlement_uses(booking_id,entitlement_id,period,state) VALUES(?,?,?,'held')").run(b.id,e.id,period);db.prepare("UPDATE bookings SET version=version+1 WHERE id=?").run(b.id);
-      history(e.id,b.id,'credit_held',String(period));audit(s.id,b.id,'entitlement_hold',null,'held','staff');return {booking:booking(b.id),entitlement:entitlementSummary(e.id)};});
+      holdCredit(b,e,s,'staff');return {booking:booking(b.id),entitlement:entitlementSummary(e.id)};});
   }
   function updateCreditForStatus(b,target){const use=db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(b.id);if(!use||use.state!=='held')return;
     const next=target==='attended'?'redeemed':target==='cancelled'?'released':target==='no_show'?'review':null;if(!next)return;
@@ -129,6 +144,41 @@ export function openBookingStore(filename = ':memory:') {
     const row=db.prepare('SELECT learner_id,expires_at FROM guest_access WHERE token_hash=?').get(accessHash(code));
     if(!row||row.expires_at<=now)throw new BookingError('guest_access_required','Access code invalid or expired',401);
     return row;
+  }
+  const guestSelection=(code,id)=>accessHash('credit-option:'+code+':'+id);
+  const learnerEntitlements=learnerId=>db.prepare('SELECT e.* FROM entitlements e JOIN entitlement_learners l ON e.id=l.entitlement_id WHERE l.learner_id=? ORDER BY e.created_at,e.rowid').all(learnerId);
+  function guestCreditOptions(code,now=Date.now()){
+    const learnerId=guestIdentity(code,now).learner_id;
+    const sessions=db.prepare("SELECT * FROM sessions WHERE status='open' ORDER BY date,start,id").all();
+    const options=[];
+    for(const e of learnerEntitlements(learnerId))for(const s of sessions){
+      if(db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId))continue;
+      let period;try{period=creditPeriodFor(e,s,learnerId);}catch(error){if(error instanceof BookingError)continue;throw error;}
+      const remaining=Math.max(0,s.capacity-counts(s.id));
+      options.push({selection:guestSelection(code,e.id),product:e.product,relationship:e.owner_id===learnerId?'owner':'shared',period,start_date:e.start_date,session_id:s.id,date:s.date,start:s.start,end:s.end,title_en:s.title_en,title_zh:s.title_zh,remaining});
+    }
+    return {options};
+  }
+  function guestReserveCredit(code,{sessionId,selection,requestKey},now=Date.now()){
+    sessionId=validId(sessionId,'session id');requestKey=validId(requestKey,'request key');
+    if(typeof selection!=='string'||!/^[a-f0-9]{64}$/.test(selection))throw new BookingError('invalid_selection','Select an available credit option');
+    return tx(()=>{
+      const learnerId=guestIdentity(code,now).learner_id;
+      const e=learnerEntitlements(learnerId).find(r=>guestSelection(code,r.id)===selection);
+      if(!e)throw new BookingError('invalid_selection','Select an available credit option',409);
+      const previous=db.prepare('SELECT * FROM guest_credit_requests WHERE learner_id=? AND request_key=?').get(learnerId,requestKey);
+      if(previous){const b=booking(previous.booking_id);if(b.session_id!==sessionId||previous.entitlement_id!==e.id)throw new BookingError('idempotency_conflict','Request already used for another booking',409);return {booking:b,session:summary(sessionId),replayed:true};}
+      const s=session(sessionId);if(s.status!=='open')throw new BookingError('not_open','Registration is not open',409);
+      if(db.prepare("SELECT 1 FROM bookings WHERE session_id=? AND learner_id=? AND status IN ('requested','confirmed','waitlisted','attended','no_show')").get(s.id,learnerId))throw new BookingError('duplicate_booking','You already have an active booking',409);
+      if(counts(s.id)>=s.capacity)throw new BookingError('class_full','Class is full; no seat or credit was reserved',409);
+      creditPeriodFor(e,s,learnerId);
+      const id=randomUUID();
+      db.prepare("INSERT INTO bookings(id,session_id,learner_id,request_key,status) VALUES(?,?,?,?,'requested')").run(id,s.id,learnerId,randomUUID());
+      audit(s.id,id,'reserve',null,'requested','verified_guest');
+      holdCredit(booking(id),e,s,'verified_guest');
+      db.prepare('INSERT INTO guest_credit_requests(learner_id,request_key,booking_id,entitlement_id) VALUES(?,?,?,?)').run(learnerId,requestKey,id,e.id);
+      return {booking:booking(id),session:summary(s.id),replayed:false};
+    });
   }
   function guestAccount(code,now=Date.now()){
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
@@ -201,7 +251,7 @@ export function openBookingStore(filename = ':memory:') {
   return {
     importPlannedSessions,setCapacityAndOpen,reserve,changeStatus,changePayment,
     issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
-    issueGuestAccess,revokeGuestAccess,guestAccount,
+    issueGuestAccess,revokeGuestAccess,guestAccount,guestCreditOptions,guestReserveCredit,
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},

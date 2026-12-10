@@ -20,13 +20,24 @@ with sync_playwright() as pw:
     guest.goto(url+'/calendar/');guest.wait_for_function("document.querySelector('#calendar-mode-note').textContent.includes('Connected local staging')")
     guest.locator('.digital-session button').first.click();guest.locator('#demo-learner-id').fill('demo-guest-owner');guest.get_by_role('button',name='Submit test booking 提交测试预约').click();guest.get_by_text('Requested 待确认',exact=True).wait_for()
     staff.locator('#entitlement-owner').fill('demo-guest-owner');staff.locator('#entitlement-ref').fill('demo-guest-payment');staff.locator('#entitlement-issue button').click();staff.locator('#entitlement-list').get_by_text('4 available 可用',exact=False).wait_for()
+    staff.locator('#staff-session').select_option(index=1);staff.wait_for_function("document.querySelector('#staff-capacity').value===''");
+    staff.locator('#staff-capacity').fill('2');staff.locator('#staff-open-form button').click();staff.wait_for_function("document.querySelector('#staff-remaining').textContent==='2'");
+    staff.locator('#eligible-four').click();staff.locator('#staff-feedback').get_by_text('Saved to test database',exact=False).wait_for()
     staff.locator('#guest-access-learner').fill('demo-guest-owner');staff.locator('#guest-access-form button[type=submit]').click();staff.locator('#guest-access-result').wait_for(state='visible');code=staff.locator('#guest-access-code').input_value();assert len(code)==32
     guest.goto(url+'/preview/account/');guest.locator('#guest-code').fill(code);guest.locator('#guest-login button').click();guest.locator('#guest-records').wait_for(state='visible');guest.locator('#guest-bookings').get_by_text('Requested 待确认',exact=True).wait_for();guest.locator('#guest-entitlements').get_by_text('4 of 4 available',exact=False).wait_for()
+    guest.locator('#guest-credit-form').wait_for(state='visible');assert guest.locator('#guest-credit-select option').count()==1
+    out=os.getenv('QA_SHOTS')
+    if out:guest.screenshot(path=str(Path(out)/f'guest-credit-before-{width}.png'),full_page=True,animations='disabled')
+    guest.locator('#guest-credit-submit').click();guest.locator('#guest-credit-feedback').get_by_text('Reservation requested',exact=False).wait_for()
+    guest.locator('#guest-entitlements').get_by_text('3 of 4 available',exact=False).wait_for();guest.locator('#guest-bookings').get_by_text('Course credit 课时：Held 已锁定',exact=True).wait_for()
+    staff.locator('#staff-refresh').click();staff.locator('#staff-bookings').get_by_text('Credit 课时：held',exact=True).wait_for();staff.locator('#staff-remaining').get_by_text('1',exact=True).wait_for();staff.locator('#entitlement-list').get_by_text('3 available 可用',exact=False).wait_for()
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth+1');assert staff.evaluate('document.documentElement.scrollWidth <= innerWidth+1');assert not errors,errors
     out=os.getenv('QA_SHOTS')
-    if out:guest.screenshot(path=str(Path(out)/f'guest-account-{width}.png'),full_page=True)
+    if out:guest.screenshot(path=str(Path(out)/f'guest-credit-after-{width}.png'),full_page=True)
+    staff.locator('#staff-bookings').get_by_role('button',name='Cancel 取消',exact=True).click();staff.locator('#entitlement-list').get_by_text('4 available 可用',exact=False).wait_for()
+    guest.locator('#guest-refresh').click();guest.locator('#guest-entitlements').get_by_text('4 of 4 available',exact=False).wait_for();guest.locator('#guest-bookings').get_by_text('Cancelled 已取消',exact=True).wait_for();guest.locator('#guest-credit-form').wait_for(state='visible')
     staff.locator('#guest-access-revoke').click();staff.locator('#guest-access-feedback').get_by_text('Access revoked',exact=False).wait_for();guest.locator('#guest-refresh').click();guest.locator('#guest-records').wait_for(state='hidden');assert guest.locator('#guest-bookings').inner_text()==''
-    print(f'{width}px: staff issue, separate guest browser, actual records and credits, revoke, no overflow PASS')
+    print(f'{width}px: staff issue, separate guest browser, actual records, credit booking and staff synchronization, revoke, no overflow PASS')
    finally:
     staffctx.close();guestctx.close();proc.terminate();proc.wait(timeout=10)
  browser.close()
