@@ -49,6 +49,11 @@ const server=createServer(async(req,res)=>{
     const r=store.guestReserveCredit(header.startsWith('Bearer ')?header.slice(7):'',data);
     return reply(res,r.replayed?200:201,{booking:guestView(r.booking),session:r.session,replayed:r.replayed});
   }
+  if(p[2]==='guest'&&p[3]==='test-payments'&&p.length===4&&req.method==='POST'){
+    const header=req.headers.authorization||'',data=await json(req);
+    const result=store.simulateGuestPayment(header.startsWith('Bearer ')?header.slice(7):'',data);
+    return reply(res,result.replayed?200:201,result);
+  }
   if(p[2]!=='staff')throw new BookingError('not_found','Not found',404);
   if(p[3]==='auth-mode'&&p.length===4&&req.method==='GET')return reply(res,200,{mode:auth.mode});
   if(p[3]==='login'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,200,auth.login(data.username,data.password));}
@@ -65,7 +70,8 @@ const server=createServer(async(req,res)=>{
   if(p[3]==='guest-access'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueGuestAccess(data.learnerId));}
   if(p[3]==='guest-access'&&p[4]==='revoke'&&p.length===5&&req.method==='POST'){const data=await json(req);return reply(res,200,store.revokeGuestAccess(data.learnerId));}
   if(p[3]==='sessions'&&p[4]&&p[5]==='open'&&req.method==='POST'){const data=await json(req);return reply(res,200,store.setCapacityAndOpen(decodeURIComponent(p[4]),data.capacity,actor));}
-  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id)}))});
+  if(p[3]==='sessions'&&p[4]&&p[5]==='test-fee'&&p.length===6){const id=decodeURIComponent(p[4]);if(req.method==='GET')return reply(res,200,store.getTestFee(id));if(req.method==='PATCH'){const data=await json(req);return reply(res,200,store.setTestFee(id,data.enabled,actor));}}
+  if(p[3]==='sessions'&&p[4]&&p[5]==='bookings'&&req.method==='GET')return reply(res,200,{bookings:store.listBookings(decodeURIComponent(p[4])).map(b=>({...b,entitlement:store.getBookingEntitlement(b.id),test_payment:store.getTestPayment(b.id)}))});
   const synthetic=value=>{if(typeof value!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(value))throw new BookingError('demo_only','Only synthetic demo IDs are accepted');return value;};
   if(p[3]==='entitlements'&&p.length===4&&req.method==='GET')return reply(res,200,{entitlements:store.listEntitlements()});
   if(p[3]==='entitlements'&&p.length===4&&req.method==='POST'){const data=await json(req);return reply(res,201,store.issueEntitlement({...data,ownerId:synthetic(data.ownerId),reference:synthetic(data.reference)}));}

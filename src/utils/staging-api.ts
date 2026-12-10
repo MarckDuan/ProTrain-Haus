@@ -7,7 +7,8 @@ export type PaymentStatus='unpaid'|'paid'|'refunded'|'not_required';
 export type Product='four_class'|'annual';
 export type CreditState='held'|'redeemed'|'released'|'review';
 export interface Entitlement {id:string;product:Product;owner_id:string;start_date:string;end_date:string|null;authorized_learners:string[];available:number;periods:{period:number;start:string;end:string|null;limit:number;held:number;redeemed:number;review:number;available:number}[]}
-export interface ServerBooking { id:string;session_id:string;learner_id:string;status:ServerBookingStatus;payment_status:PaymentStatus;version:number;entitlement?:{entitlement_id:string;period:number;state:CreditState}|null }
+export interface TestPayment {eligible:boolean;amount_cents:number|null;currency:'SGD';attempts:{id:string;amount_cents:number;outcome:'succeeded'|'failed';at:string}[]}
+export interface ServerBooking { id:string;session_id:string;learner_id:string;status:ServerBookingStatus;payment_status:PaymentStatus;version:number;test_payment?:TestPayment;entitlement?:{entitlement_id:string;period:number;state:CreditState}|null }
 export interface GuestReceipt {id:string;session_id:string;status:ServerBookingStatus;version:number}
 export const bookingLabels:Record<ServerBookingStatus,string>={requested:'Requested 待确认',confirmed:'Confirmed 已确认',waitlisted:'Waitlisted 候补',cancelled:'Cancelled 已取消',attended:'Attended 已出勤',no_show:'No show 缺席'};
 export const paymentLabels:Record<PaymentStatus,string>={unpaid:'Unpaid 未付款',paid:'Paid 已付款',refunded:'Refunded 已退款',not_required:'Not required 无需付款'};

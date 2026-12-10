@@ -69,6 +69,17 @@ export function openBookingStore(filename = ':memory:') {
       entitlement_id TEXT NOT NULL REFERENCES entitlements(id),
       PRIMARY KEY(learner_id,request_key)
     );
+    CREATE TABLE IF NOT EXISTS test_fee_sessions (
+      session_id TEXT PRIMARY KEY REFERENCES sessions(id), amount_cents INTEGER NOT NULL CHECK(amount_cents=15800)
+    );
+    CREATE TABLE IF NOT EXISTS test_payment_attempts (
+      id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id),
+      request_key TEXT NOT NULL, amount_cents INTEGER NOT NULL CHECK(amount_cents=15800),
+      outcome TEXT NOT NULL CHECK(outcome IN ('succeeded','failed')),
+      at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(booking_id,request_key)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS test_payment_one_success ON test_payment_attempts(booking_id) WHERE outcome='succeeded';
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -180,11 +191,43 @@ export function openBookingStore(filename = ':memory:') {
       return {booking:booking(id),session:summary(s.id),replayed:false};
     });
   }
+  function setTestFee(sessionId,enabled,actor='staff'){
+    if(typeof enabled!=='boolean')throw new BookingError('invalid_input','Select whether to enable test payment');
+    return tx(()=>{session(sessionId);
+      if(enabled)db.prepare('INSERT OR IGNORE INTO test_fee_sessions(session_id,amount_cents) VALUES(?,15800)').run(sessionId);
+      else db.prepare('DELETE FROM test_fee_sessions WHERE session_id=?').run(sessionId);
+      audit(sessionId,null,'test_fee_configuration',null,enabled?'SGD 158 test':'disabled',actor);
+      return getTestFee(sessionId);
+    });
+  }
+  function getTestFee(sessionId){session(sessionId);const fee=db.prepare('SELECT amount_cents FROM test_fee_sessions WHERE session_id=?').get(sessionId);return {enabled:!!fee,amount_cents:fee?.amount_cents??null,currency:'SGD'};}
+  function testPaymentView(b){
+    const fee=getTestFee(b.session_id);
+    const attempts=db.prepare('SELECT id,amount_cents,outcome,at FROM test_payment_attempts WHERE booking_id=? ORDER BY rowid DESC').all(b.id);
+    const credit=db.prepare("SELECT 1 FROM entitlement_uses WHERE booking_id=? AND state IN ('held','redeemed','review')").get(b.id);
+    return {eligible:fee.enabled&&session(b.session_id).status==='open'&&['requested','confirmed'].includes(b.status)&&b.payment_status==='unpaid'&&!credit,amount_cents:fee.amount_cents,currency:'SGD',attempts};
+  }
+  function simulateGuestPayment(code,{bookingId,requestKey,outcome},now=Date.now()){
+    bookingId=validId(bookingId,'booking id');requestKey=validId(requestKey,'request key');
+    if(!['succeeded','failed'].includes(outcome))throw new BookingError('invalid_outcome','Choose a simulated result');
+    return tx(()=>{const learnerId=guestIdentity(code,now).learner_id;
+      const b=db.prepare('SELECT * FROM bookings WHERE id=? AND learner_id=?').get(bookingId,learnerId);
+      if(!b)throw new BookingError('not_found','Booking not found',404);
+      const previous=db.prepare('SELECT id,amount_cents,outcome,at FROM test_payment_attempts WHERE booking_id=? AND request_key=?').get(b.id,requestKey);
+      if(previous){if(previous.outcome!==outcome)throw new BookingError('idempotency_conflict','Test request already used',409);return {attempt:previous,payment_status:b.payment_status,replayed:true};}
+      const view=testPaymentView(b);if(!view.eligible)throw new BookingError('payment_unavailable','Test payment not available for this booking',409);
+      const id='test-'+randomUUID();
+      db.prepare('INSERT INTO test_payment_attempts(id,booking_id,request_key,amount_cents,outcome) VALUES(?,?,?,?,?)').run(id,b.id,requestKey,view.amount_cents,outcome);
+      if(outcome==='succeeded'){db.prepare("UPDATE bookings SET payment_status='paid',version=version+1 WHERE id=?").run(b.id);}
+      audit(b.session_id,b.id,'simulated_payment',b.payment_status,outcome==='succeeded'?'paid':'failed','verified_guest');
+      return {attempt:db.prepare('SELECT id,amount_cents,outcome,at FROM test_payment_attempts WHERE id=?').get(id),payment_status:booking(b.id).payment_status,replayed:false};
+    });
+  }
   function guestAccount(code,now=Date.now()){
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
     const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
       const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
-      return {...b,credit:use||null};
+      return {...b,credit:use||null,test_payment:testPaymentView(b)};
     });
     const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
       const e=entitlementSummary(r.entitlement_id);
@@ -252,6 +295,7 @@ export function openBookingStore(filename = ':memory:') {
     importPlannedSessions,setCapacityAndOpen,reserve,changeStatus,changePayment,
     issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
     issueGuestAccess,revokeGuestAccess,guestAccount,guestCreditOptions,guestReserveCredit,
+    setTestFee,getTestFee,simulateGuestPayment,getTestPayment:id=>testPaymentView(booking(id)),
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},

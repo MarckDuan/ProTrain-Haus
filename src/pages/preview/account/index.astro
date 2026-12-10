@@ -17,7 +17,7 @@ import '../../../styles/digital.css';
    </div>
    <div id="guest-records" hidden>
     <section class="digital-panel"><h2>Book with a course credit <span class="digital-zh">使用课时预约</span></h2><p class="digital-zh">Choose an eligible class. A seat and one credit will be held together, pending staff confirmation; no payment is collected. 选择可用课程，系统同时锁定名额与1节课时，等待员工确认，不收取款项。</p><div id="guest-credit-empty" class="digital-note" hidden>No eligible test classes available. 暂无符合权益的测试课程，请联系培训中心。</div><form id="guest-credit-form" class="digital-filters" hidden><label>Eligible class 可预约课程<select id="guest-credit-select" required></select></label><button type="submit" class="digital-primary" id="guest-credit-submit">Reserve with credit 使用课时预约</button></form><p id="guest-credit-detail" class="digital-zh"></p><p id="guest-credit-feedback" class="digital-zh" role="status"></p></section>
-    <section class="digital-panel"><h2>My bookings <span class="digital-zh">我的报名</span></h2><div id="guest-bookings" class="digital-admin-records"></div></section>
+    <section class="digital-panel"><h2>My bookings <span class="digital-zh">我的报名</span></h2><p id="guest-payment-feedback" class="digital-zh" role="status" tabindex="-1"></p><div id="guest-bookings" class="digital-admin-records"></div></section>
     <section class="digital-panel"><h2>My course credits <span class="digital-zh">我的课时</span></h2><div id="guest-entitlements" class="digital-admin-records"></div><p class="digital-zh">Credit availability is subject to validity dates, designated classes and seat availability. 年度权益按各会员月展示，不能视为当前可一次性使用的课时。</p></section>
    </div>
   </section>
