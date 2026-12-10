@@ -1,7 +1,7 @@
 // Local development only. Never expose this server to the public internet.
 import { createServer } from 'node:http';
-import { readFileSync, mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, mkdirSync, statSync, realpathSync } from 'node:fs';
+import { dirname, resolve, extname, sep } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { openBookingStore, BookingError } from './booking-store.mjs';
 const token=process.env.PROTRAIN_STAGING_STAFF_TOKEN;
@@ -15,10 +15,27 @@ function staff(req){const raw=req.headers.authorization||'';const wanted='Bearer
 async function json(req){let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)throw new BookingError('too_large','Request too large',413);chunks.push(chunk);}try{const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!data||Array.isArray(data)||typeof data!=='object')throw new Error();return data;}catch{throw new BookingError('invalid_json','Expected a JSON object');}}
 function reply(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
 function guestView(b){return {id:b.id,session_id:b.session_id,status:b.status,version:b.version};}
+const staticRoot=resolve('dist');
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};
+function staticPage(req,res,url){
+  if(req.method!=='GET'&&req.method!=='HEAD')throw new BookingError('not_found','Not found',404);
+  let relative;try{relative=decodeURIComponent(url.pathname).replace(/^\/+/, '');}catch{throw new BookingError('not_found','Not found',404);}
+  if(relative.includes('\\')||relative.split('/').some(part=>part==='..'||part.startsWith('.')))throw new BookingError('not_found','Not found',404);
+  let filename=resolve(staticRoot,relative);if(filename!==staticRoot&&!filename.startsWith(staticRoot+sep))throw new BookingError('not_found','Not found',404);
+  try{if(statSync(filename).isDirectory())filename=resolve(filename,'index.html');const actual=realpathSync(filename),root=realpathSync(staticRoot);if(!actual.startsWith(root+sep)||!statSync(actual).isFile()||!mime[extname(actual)])throw new Error();
+    let data=readFileSync(actual);if(extname(actual)==='.html')data=Buffer.from(data.toString('utf8').replace('</head>','<meta name="protrain-local-staging" content="enabled"></head>'));
+    res.writeHead(200,{'Content-Type':mime[extname(actual)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'});res.end(req.method==='HEAD'?undefined:data);
+  }catch{throw new BookingError('not_found','Page not found; build the website first',404);}
+}
 const server=createServer(async(req,res)=>{
  try{
+  const host=req.headers.host||'';
+  if(!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host))throw new BookingError('local_only','Local test server only',403);
+  if(req.headers.origin&&req.headers.origin!=='http://'+host)throw new BookingError('local_only','Cross-origin requests are disabled',403);
+  if(['POST','PATCH'].includes(req.method)&&!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw new BookingError('invalid_content_type','JSON content type required',415);
   const url=new URL(req.url,'http://127.0.0.1');const p=url.pathname.split('/').filter(Boolean);
-  if(p[0]!=='api'||p[1]!=='staging')throw new BookingError('not_found','Not found',404);
+  if(p[0]!=='api')return staticPage(req,res,url);
+  if(p[1]!=='staging')throw new BookingError('not_found','Not found',404);
   if(req.method==='GET'&&p[2]==='sessions'&&p.length===3)return reply(res,200,{sessions:store.listSessions()});
   if(req.method==='GET'&&p[2]==='sessions'&&p.length===4)return reply(res,200,store.getSession(decodeURIComponent(p[3])));
   if(req.method==='POST'&&p[2]==='bookings'&&p.length===3){const data=await json(req);if(typeof data.learnerId!=='string'||!/^demo-[a-z0-9-]{1,60}$/.test(data.learnerId))throw new BookingError('demo_only','Only synthetic demo learner IDs are accepted');const r=store.reserve(data);return reply(res,r.replayed?200:201,{...r,booking:guestView(r.booking)});}

@@ -1,4 +1,6 @@
 import {readDemoBookings,writeDemoBooking,type DemoBooking} from './demo-bookings';
+import {connectedStaging} from './staging-api';
+import {initConnectedAdmin} from './connected-admin';
 type Session={id:string;date:string;start:string;end:string;titleEn:string;titleZh:string};
 const el=(id:string)=>document.getElementById(id)!;
 const sessions:Session[]=JSON.parse(el('admin-sessions').textContent||'[]');
@@ -11,4 +13,4 @@ function render(){const data=readDemoBookings().filter(b=>sessions.some(s=>s.id=
  const controls=make('div','digital-actions','');const next=b.status==='requested'?'confirmed':b.status==='confirmed'?'attended':null;const options:Array<[DemoBooking['status'],string]>=next?[[next,next==='confirmed'?'Confirm 确认':'Check in 签到'],['cancelled','Cancel 取消']]:[];
  for(const [status,label] of options){const btn=make('button',status==='cancelled'?'digital-secondary':'digital-primary',label);btn.onclick=()=>{writeDemoBooking({...b,status});render()};controls.append(btn);}row.append(controls);rows.append(row);}
 }
-el('admin-refresh').onclick=render;window.addEventListener('pageshow',render);render();
+if(connectedStaging){initConnectedAdmin();}else{el('admin-refresh').onclick=render;window.addEventListener('pageshow',render);render();}
