@@ -63,3 +63,4 @@
 #guest-credit-form[hidden],#guest-credit-empty[hidden]{display:none!important}#guest-credit-form select{min-width:0;max-width:100%}#guest-credit-form label{min-width:0}@media(max-width:719px){#guest-credit-form{grid-template-columns:minmax(0,1fr)}#guest-credit-form label,#guest-credit-form button{grid-column:1/-1;width:100%}}
 #staff-account-login[hidden],#staff-identity[hidden],#staff-open-form[hidden],#staff-membership-section[hidden],#staff-guest-section[hidden],#staff-audit-section[hidden]{display:none!important}#staff-account-login{margin-top:1rem;align-items:end}
 #staff-test-fee[hidden]{display:none!important}#guest-bookings .digital-actions{align-items:center;flex-wrap:wrap}#guest-bookings .digital-actions p{width:100%}
+#staff-reminder-section[hidden]{display:none!important}#staff-reminder-form{margin-top:1rem;align-items:end}#staff-reminder-form input{min-width:0;max-width:100%}

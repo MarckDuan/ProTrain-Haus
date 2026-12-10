@@ -7,6 +7,7 @@ export type PaymentStatus='unpaid'|'paid'|'refunded'|'not_required';
 export type Product='four_class'|'annual';
 export type CreditState='held'|'redeemed'|'released'|'review';
 export interface Entitlement {id:string;product:Product;owner_id:string;start_date:string;end_date:string|null;authorized_learners:string[];available:number;periods:{period:number;start:string;end:string|null;limit:number;held:number;redeemed:number;review:number;available:number}[]}
+export interface NotificationPreview {kind:'confirmation'|'class_reminder'|'cancellation';state:'prepared'|'withdrawn';subject_en:string;subject_zh:string;body_en:string;body_zh:string}
 export interface TestPayment {eligible:boolean;amount_cents:number|null;currency:'SGD';attempts:{id:string;amount_cents:number;outcome:'succeeded'|'failed';at:string}[]}
 export interface ServerBooking { id:string;session_id:string;learner_id:string;status:ServerBookingStatus;payment_status:PaymentStatus;version:number;test_payment?:TestPayment;entitlement?:{entitlement_id:string;period:number;state:CreditState}|null }
 export interface GuestReceipt {id:string;session_id:string;status:ServerBookingStatus;version:number}

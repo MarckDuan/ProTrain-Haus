@@ -80,6 +80,14 @@ export function openBookingStore(filename = ':memory:') {
       UNIQUE(booking_id,request_key)
     );
     CREATE UNIQUE INDEX IF NOT EXISTS test_payment_one_success ON test_payment_attempts(booking_id) WHERE outcome='succeeded';
+    CREATE TABLE IF NOT EXISTS notification_previews (
+      id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id),
+      kind TEXT NOT NULL CHECK(kind IN ('confirmation','class_reminder','cancellation')),
+      state TEXT NOT NULL CHECK(state IN ('prepared','withdrawn')),
+      subject_en TEXT NOT NULL, subject_zh TEXT NOT NULL, body_en TEXT NOT NULL, body_zh TEXT NOT NULL,
+      reference_sgt TEXT, actor TEXT NOT NULL, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(booking_id,kind)
+    );
     CREATE INDEX IF NOT EXISTS entitlement_use_index ON entitlement_uses(entitlement_id,period,state);
   `);
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT');return value; } catch(error) { db.exec('ROLLBACK');throw error; } };
@@ -223,11 +231,40 @@ export function openBookingStore(filename = ':memory:') {
       return {attempt:db.prepare('SELECT id,amount_cents,outcome,at FROM test_payment_attempts WHERE id=?').get(id),payment_status:booking(b.id).payment_status,replayed:false};
     });
   }
+  function previewMessage(b,kind,actor,referenceSgt=null){
+    const s=session(b.session_id),when=s.date+' '+s.start+'–'+s.end+' SGT',zh=s.date+' '+s.start+'–'+s.end+'（新加坡时间）';
+    const templates={
+      confirmation:['Booking confirmed','预约已确认','Your booking for '+s.title_en+' on '+when+' is confirmed.','您预约的'+s.title_zh+'（'+zh+'）已确认。'],
+      class_reminder:['Class reminder','上课提醒','Your confirmed class '+s.title_en+' is coming up on '+when+'.','您已确认的课程'+s.title_zh+'将于'+zh+'开始。'],
+      cancellation:['Booking cancelled','预约已取消','Your booking for '+s.title_en+' on '+when+' has been cancelled.','您预约的'+s.title_zh+'（'+zh+'）已取消。']
+    };
+    const [subjectEn,subjectZh,bodyEn,bodyZh]=templates[kind];
+    const r=db.prepare("INSERT OR IGNORE INTO notification_previews(id,booking_id,kind,state,subject_en,subject_zh,body_en,body_zh,reference_sgt,actor) VALUES(?,?,?,'prepared',?,?,?,?,?,?)").run(randomUUID(),b.id,kind,subjectEn,subjectZh,bodyEn,bodyZh,referenceSgt,actor);
+    return r.changes;
+  }
+  function singaporeTime(value){
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw new BookingError('invalid_time','Use a valid Singapore date and time');
+    dateCheck(value.slice(0,10),'reference date');
+    const [h,m]=value.slice(11).split(':').map(Number);
+    if(h>23||m>59)throw new BookingError('invalid_time','Use a valid Singapore date and time');
+    const ms=Date.parse(value+':00+08:00');if(!Number.isFinite(ms))throw new BookingError('invalid_time','Use a valid Singapore date and time');return ms;
+  }
+  function listNotificationPreviews(sessionId){
+    session(sessionId);return db.prepare('SELECT n.*,b.learner_id FROM notification_previews n JOIN bookings b ON n.booking_id=b.id WHERE b.session_id=? ORDER BY n.rowid DESC').all(sessionId);
+  }
+  function prepareReminderPreviews(sessionId,referenceSgt,actor='staff'){
+    const at=singaporeTime(referenceSgt);
+    return tx(()=>{const s=session(sessionId),start=singaporeTime(s.date+'T'+s.start);
+      let created=0;
+      if(s.status==='open'&&start>at&&start-at<=24*60*60*1000){for(const b of db.prepare("SELECT * FROM bookings WHERE session_id=? AND status='confirmed' ORDER BY rowid").all(s.id))created+=previewMessage(b,'class_reminder',actor,referenceSgt);}
+      return {created,reference_sgt:referenceSgt,within_window:s.status==='open'&&start>at&&start-at<=24*60*60*1000};
+    });
+  }
   function guestAccount(code,now=Date.now()){
     const identity=guestIdentity(code,now),learnerId=identity.learner_id;
     const bookings=db.prepare('SELECT b.id,b.status,b.payment_status,b.session_id,b.version,s.date,s.start,s.end,s.title_en,s.title_zh FROM bookings b JOIN sessions s ON s.id=b.session_id WHERE b.learner_id=? ORDER BY s.date,s.start,b.created_at').all(learnerId).map(b=>{
       const use=db.prepare('SELECT period,state FROM entitlement_uses WHERE booking_id=?').get(b.id);
-      return {...b,credit:use||null,test_payment:testPaymentView(b)};
+      return {...b,credit:use||null,test_payment:testPaymentView(b),notification_previews:db.prepare('SELECT kind,state,subject_en,subject_zh,body_en,body_zh FROM notification_previews WHERE booking_id=? ORDER BY rowid').all(b.id)};
     });
     const entitlements=db.prepare('SELECT entitlement_id FROM entitlement_learners WHERE learner_id=? ORDER BY entitlement_id').all(learnerId).map(r=>{
       const e=entitlementSummary(r.entitlement_id);
@@ -276,6 +313,12 @@ export function openBookingStore(filename = ':memory:') {
       if(!allowed[b.status].includes(target))throw new BookingError('invalid_transition','Cannot change '+b.status+' to '+target,409);
       db.prepare('UPDATE bookings SET status=?,version=version+1 WHERE id=?').run(target,id);
       updateCreditForStatus(b,target);
+      if(target==='confirmed')previewMessage(b,'confirmation',actor);
+      if(target==='cancelled'){
+        db.prepare("UPDATE notification_previews SET state='withdrawn' WHERE booking_id=? AND kind IN ('confirmation','class_reminder') AND state='prepared'").run(b.id);
+        previewMessage(b,'cancellation',actor);
+      }
+      if(['attended','no_show'].includes(target))db.prepare("UPDATE notification_previews SET state='withdrawn' WHERE booking_id=? AND kind='class_reminder' AND state='prepared'").run(b.id);
       audit(b.session_id,id,'change_status',b.status,target,actor);
       const promoted=target==='cancelled'?promote(b.session_id,actor):[];
       return {booking:booking(id),session:summary(b.session_id),promoted};
@@ -296,6 +339,7 @@ export function openBookingStore(filename = ':memory:') {
     issueEntitlement,authorizeLearner,setSessionEligibility,attachEntitlement,resolveNoShowCredit,entitlementSummary,
     issueGuestAccess,revokeGuestAccess,guestAccount,guestCreditOptions,guestReserveCredit,
     setTestFee,getTestFee,simulateGuestPayment,getTestPayment:id=>testPaymentView(booking(id)),
+    listNotificationPreviews,prepareReminderPreviews,
     listEntitlements:()=>db.prepare('SELECT id FROM entitlements ORDER BY created_at,rowid').all().map(r=>entitlementSummary(r.id)),
     listEntitlementHistory:id=>{entitlement(id);return db.prepare('SELECT * FROM entitlement_history WHERE entitlement_id=? ORDER BY id').all(id);},
     getBookingEntitlement:bookingId=>{booking(bookingId);return db.prepare('SELECT * FROM entitlement_uses WHERE booking_id=?').get(bookingId)||null;},
