@@ -16,3 +16,6 @@ Only synthetic centres and staff accounts. No real branch, franchise operation, 
 
 ## Next
 Integrated acceptance on the independent local connected build, document a repeatable fresh demo start/seed and reviewable user flows with images. Separately retain the company-controlled hosting, real identity/provider and business-rule prerequisites; do not use the original official deployment or bypass preview protection.
+
+## Integrated regression follow-up
+- During full browser regression, a rapid follow-up manager form action could be ignored while a preceding refresh was still completing. The connected staff workspace now uses a native disabled fieldset with aria-busy during outstanding mutations/refresh/sign-in; controls are visibly unavailable until the operation and refresh complete rather than silently accepting clicks. This preserves independent control disabled states. The failing credit/guest-access workflow was re-run successfully at 1440 and 390.
