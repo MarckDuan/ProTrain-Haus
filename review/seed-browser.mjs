@@ -10,11 +10,12 @@ export function seedBrowser(store){
   const completed=choose('2027-01-20-0930-chinese-techniques');
   const packageClass=choose('2027-01-22-0930-chinese-pastry');
   const annualClass=choose('2027-01-27-0930-chinese-techniques');
+  const walkthrough=choose('2027-01-29-0930-chinese-pastry');
   const february=choose('2027-02-17-0930-chinese-techniques');
   store.assignSessionCentre(branch,'demo-branch','demo-review-manager');
   store.assignSessionCentre(february,'demo-branch','demo-review-manager');
   store.setMemberEvent(event,true,'demo-review-manager');
-  for(const id of [event,branch,single,completed,packageClass,annualClass,february])store.setCapacityAndOpen(id,id===event?3:6,'demo-review-manager');
+  for(const id of [event,branch,single,completed,packageClass,annualClass,february,walkthrough])store.setCapacityAndOpen(id,id===event?3:6,'demo-review-manager');
   store.setTestFee(single,true,'demo-review-manager');
   store.setCertificateEligibility(completed,true,'demo-review-manager');
   for(const id of [completed,packageClass,february])store.setSessionEligibility(id,'four_class',true,'demo-review-manager');
@@ -22,7 +23,7 @@ export function seedBrowser(store){
   const learner='demo-review-family',friend='demo-review-friend',actor='demo-review-manager';
   const pack=store.issueEntitlement({product:'four_class',ownerId:learner,startDate:'2027-01-01',reference:'demo-review-package'});
   store.authorizeLearner(pack.id,friend);
-  const annual=store.issueEntitlement({product:'annual',ownerId:learner,startDate:'2027-01-01',reference:'demo-review-annual'});
+  store.issueEntitlement({product:'annual',ownerId:learner,startDate:'2027-01-01',reference:'demo-review-annual'});
   const guest=store.issueGuestAccess(learner),friendAccess=store.issueGuestAccess(friend);
   const book=(sessionId,learnerId,requestKey)=>store.reserve({sessionId,learnerId,requestKey}).booking;
   const old=book(completed,learner,'demo-review-completed');store.attachEntitlement(old.id,pack.id,1,actor);

@@ -68,3 +68,6 @@
 #staff-certificate-config[hidden],#certificate-connected[hidden],#certificate-result[hidden]{display:none!important}.certificate-code{font-family:monospace;overflow-wrap:anywhere}#certificate-form{margin-top:1rem;align-items:end}#certificate-form input{min-width:0;max-width:100%}@media(max-width:719px){#certificate-form{grid-template-columns:minmax(0,1fr)}#certificate-form label,#certificate-form button{grid-column:1/-1;width:100%}}
 #staff-centre-form[hidden]{display:none!important}#staff-centre-form{margin-top:1rem;align-items:end}#staff-centre-form p{grid-column:1/-1;margin:0}
 fieldset#staff-workspace{min-width:0;border:0;padding:0;margin:0}
+
+/* Customer balance first; annual details are expandable, not one large list. */
+.credit-balance{font-weight:600;color:var(--ink);font-size:1rem;line-height:1.5}.entitlement-detail summary{cursor:pointer}

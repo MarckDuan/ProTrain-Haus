@@ -30,7 +30,7 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'overflow {name} {width}'
             page.screenshot(path=f'/tmp/pth-{name}-{width}.png',animations='disabled')
         routes=list(Path(os.environ.get('REVIEW_DIST','../private-review-site/dist')).rglob('index.html'))
-        assert len(routes)==38,f'Expected 38 review routes, got {len(routes)}'
+        assert len(routes)==39,f'Expected 38 website routes plus one review start route, got {len(routes)}'
         for i in routes:
             rel=str(i.relative_to(Path(os.environ.get('REVIEW_DIST','../private-review-site/dist')))).removesuffix('index.html')
             assert page.goto(f'{base}/{rel}',wait_until='domcontentloaded').status==200,rel

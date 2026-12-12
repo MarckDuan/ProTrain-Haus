@@ -1,5 +1,5 @@
 // Test-only shim for the same store routines in the owner's browser.
-import {sha256} from '@noble/hashes/sha256';
+import {sha256} from '@noble/hashes/sha2';
 import {scrypt} from '@noble/hashes/scrypt';
 import {bytesToHex,utf8ToBytes} from '@noble/hashes/utils';
 export const randomUUID=()=>crypto.randomUUID();

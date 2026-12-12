@@ -16,7 +16,7 @@ function exactReplace(s,a,b){if(!s.includes(a))throw Error('Review compatibility
 try{
  for(const path of ['src','server','public','astro.config.mjs','package.json','tsconfig.json'])cpSync(join(root,path),join(tmp,path),{recursive:true});
  mkdirSync(join(tmp,'review'));
- for(const path of ['browser-sqlite.mjs','browser-crypto.mjs','browser-bridge.mjs','seed-browser.mjs','browser-routes.mjs','guide.css'])cpSync(join(root,'review',path),join(tmp,'review',path));
+ for(const path of ['browser-sqlite.mjs','browser-crypto.mjs','browser-bridge.mjs','seed-browser.mjs','browser-routes.mjs','guide.css','owner-start.html'])cpSync(join(root,'review',path),join(tmp,'review',path));
  symlinkSync(join(root,'node_modules'),join(tmp,'node_modules'),'dir');
  symlinkSync(join(root,'review','node_modules'),join(tmp,'review','node_modules'),'dir');
  patch('src/utils/staging-api.ts',s=>exactReplace(s,`export const connectedStaging = ['127.0.0.1','localhost'].includes(location.hostname)
@@ -42,6 +42,7 @@ try{
   }
  }
  if(count!==38)throw Error('Route count changed; review expected routes before packaging');
+ mkdirSync(join(dist,'review','start'),{recursive:true});cpSync(join(root,'review','owner-start.html'),join(dist,'review','start','index.html'));
  writeFileSync(join(assets,'release.json'),JSON.stringify({mode:'private-browser-only-synthetic-review',routes:count,bookingStoreSha256:createHash('sha256').update(readFileSync(join(root,'server/booking-store.mjs'))).digest('hex'),realCustomerData:false,actualPayments:false,externalNotifications:false},null,2)+'\n');
  cpSync(dist,out,{recursive:true});console.log('Private browser review built:',out);
 }finally{rmSync(tmp,{recursive:true,force:true});}
