@@ -27,3 +27,9 @@ The browser test uses separate 390px/1440px loopback-only contexts, never a host
 The guided review now shows simulated S$158 class checkout and S$568/S$998 package purchases, failed attempts, receipts, explicit manager refund, and a 24-hour Singapore-time reminder preview. No payment or message provider is invoked. Single-class checkout is limited to the two open sample classes and active unpaid ordinary reservations; package purchases are a fixed-date synthetic example and allow one active same-product entitlement per owner. Full refund is a test-only manager decision (cancelled single class or package with no held, redeemed or review credits); package credits become unavailable atomically. The reminder outbox has only prepared/withdrawn states, with no delivery job.
 
 Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-finance-ui.py` after the cloud build to reproduce the shared D1 customer/manager journey. See docs/CLOUD_STAGING_D1_PHASE5.md for verification and remaining policy gates.
+
+## Synthetic member activities and attendance records (increment 6)
+
+Manager may explicitly open the one-seat planned example special event as annual-member-only. It cannot be paid as an ordinary class or consume course credits; the effective annual entitlement must cover the event date. No waitlist in this test. Cancellation releases the seat; active/attended/no-show activity rights block simulated full refund, and a refunded entitlement cannot register. Managers may enable test attendance records for ordinary classes, explicitly issue after check-in and revoke; customer sees only own reference, with optional private minimal verification. This is not a professional certificate or proof of holder identity.
+
+Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-members-ui.py` after cloud build for the combined local D1 journey. See docs/CLOUD_STAGING_D1_PHASE6.md.

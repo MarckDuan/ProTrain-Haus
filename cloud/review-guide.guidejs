@@ -34,7 +34,7 @@ async function start(id,kind){
  await show();
  notify('Experience ready. 体验已准备好。');
 }
-function title(s){return s.title_en+' · '+s.date+' '+s.start.slice(0,5)+' · '+(s.centre_id==='demo-main'?'Main centre 主中心':'Branch centre 分中心');}
+function title(s){return (s.member_activity?'Member activity · 会员专属 · ':'')+s.title_en+' · '+s.date+' '+s.start.slice(0,5)+' · '+(s.centre_id==='demo-main'?'Main centre 主中心':'Branch centre 分中心');}
 function selected(){return sessions.find(s=>s.id===$('classes').value);}
 function describe(b){return statusNames[b.status]||'Status updated · 状态已更新';}
 async function show(){
@@ -66,35 +66,77 @@ async function render(){
   if(session){
    const existing=account.bookings.find(b=>b.session_id===session.id&&b.status!=='cancelled');
    if(existing)actions.append(node('p','Already booked · 已预约：'+describe(existing),'badge'));
+   else if(session.member_activity){
+    if(annual&&session.date>=annual.start_date&&session.date<annual.end_date)actions.append(button('Register member activity · 报名会员活动',()=>reserve(session,null)));
+    else actions.append(node('p','Annual members only · 仅有效年度会员可报名','muted'));
+    actions.append(node('p','No fee or monthly class credit. Limited seats, no waitlist in this test. 不收费、不扣课时，测试名额有限，无候补。','muted'));
+   }
    else if(credit&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use 1 class credit · 使用一次课时',()=>reserve(session,credit)));
    else if(annual&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use monthly credit · 使用月度课时',()=>reserve(session,annual)));
    else if(!credit)actions.append(button('Request booking · 预约课程',()=>reserve(session,null)));
    else actions.append(node('p','This example class is not included in your package. 该课程不在示例课包内。','muted'));
   }
-  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));const paid=account.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
+  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.member_activity)row.append(node('p','Member activity · 无需付费、不扣课时','muted'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));const paid=account.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
    if(paid)row.append(node('p','Test payment · '+payStatus(paid),'badge'));
-   else if(!b.credit_state&&['requested','confirmed'].includes(b.status)){
+   else if(!b.member_activity&&!b.credit_state&&['requested','confirmed'].includes(b.status)){
     row.append(button('Simulate S$158 payment · 模拟付款',()=>checkout('single','succeeded',b.id)));
     row.append(button('Test failed payment · 模拟失败',()=>checkout('single','failed',b.id),true));
    }
    records.append(row);}
  }else{
   $('records-heading').textContent='Class roster · 报名名单';
+  if(actor.role==='manager'&&!sessions.some(s=>s.member_activity)){
+   actions.append(button('Open example member activity · 开放示例会员活动',async()=>{
+    const r=await api('scoped/activities/open',{});await reload();$('classes').value=r.session.id;await render();notify('Member activity opened for testing. 会员活动已开放测试。');
+   }));
+  }
   if(session){
    const data=await api('scoped/roster?sessionId='+encodeURIComponent(session.id));
+   const certs=actor.role==='manager'?(await api('scoped/certificates?sessionId='+encodeURIComponent(session.id))).certificates:[];
    for(const b of data.bookings){
     const row=node('div','','row');row.append(node('strong',personNames[b.learner_id]||'Synthetic participant · 示例学员'),node('p',describe(b),'badge'));
     const change=target=>async()=>{await api('scoped/status',{bookingId:b.id,target,version:b.version});await render();notify('Booking updated. 预约状态已更新。');};
     if(actor.role==='manager'&&b.status==='requested')row.append(button('Confirm · 确认',change('confirmed')));
     if(b.status==='confirmed')row.append(button('Check in · 签到',change('attended')),button('Mark absent · 缺席',change('no_show'),true));
     if(actor.role==='manager'&&['requested','confirmed','waitlisted'].includes(b.status))row.append(button('Cancel · 取消',change('cancelled'),true));
+    if(actor.role==='manager'&&b.status==='attended'&&!session.member_activity){
+     const cert=certs.find(c=>c.booking_id===b.id);
+     if(cert){row.append(node('p',cert.status==='issued'?'Test attendance record issued · 已签发测试出勤记录':'Test record revoked · 已撤销','muted'));
+      if(cert.status==='issued')row.append(button('Revoke test record · 撤销测试记录',async()=>{await api('scoped/certificates/revoke',{bookingId:b.id,reviewed:true});await render();notify('Test attendance record revoked. 测试出勤记录已撤销。');},true));}
+     else if(session.certificate_enabled)row.append(button('Issue reviewed attendance record · 审核签发',async()=>{await api('scoped/certificates/issue',{bookingId:b.id,reviewed:true});await render();notify('Test attendance record issued. 已签发测试出勤记录。');},true));
+    }
     records.append(row);
    }
   }
  }
  if(!records.children.length)records.append(node('p','No records yet · 暂无记录','muted'));
+ await renderCertificates(session);
  await renderFinance(session);
 }
+async function renderCertificates(session){
+ const panel=$('certificates');panel.replaceChildren();panel.hidden=actor.role==='instructor';if(panel.hidden)return;
+ panel.append(node('h3','Attendance records · 出勤记录验证'),node('p','Synthetic attendance only. Not a professional qualification or proof of holder identity. 仅测试出勤记录，不代表职业资格或持有人身份。','muted'));
+ if(actor.role==='manager'&&session&&!session.member_activity){
+  panel.append(button(session.certificate_enabled?'Disable new issues · 停止新签发':'Enable test attendance records · 启用测试记录',async()=>{await api('scoped/certificates/configure',{sessionId:session.id,enabled:!session.certificate_enabled});await reload();notify('Eligibility updated. 测试记录资格已更新。');},true));
+  panel.append(node('p','Once enabled, review an attended booking in the roster before issuing. 启用后在报名名单审核已签到学员。','muted'));
+ }
+ if(actor.role==='guest'){
+  for(const c of account.certificates){
+   const row=node('div','','row');row.append(node('strong',c.title_en+' · '+c.date),node('p',c.status==='issued'?'Issued · 已签发':'Revoked · 已撤销','muted'),node('p',c.code,'certificate-code'));
+   row.append(button('Verify my test record · 验证我的记录',async()=>{await verify(c.code);},true));panel.append(row);
+  }
+ }
+ const label=node('label','Optional certificate lookup · 可选：输入证书编号');label.htmlFor='cert-lookup';
+ const input=document.createElement('input');input.id='cert-lookup';input.type='text';input.maxLength=41;input.autocomplete='off';input.placeholder='PTH-TEST-…';
+ const lookup=document.createElement('details');lookup.id='certificate-lookup';lookup.append(node('summary','Verify another test record · 验证其他测试记录'),label,input,button('Verify record · 查询验证',async()=>{await verify(input.value.trim().toUpperCase());},true));panel.append(lookup);
+ const result=node('p','','muted');result.id='cert-result';result.setAttribute('aria-live','polite');panel.append(result);
+}
+async function verify(code){
+ const r=await api('scoped/certificates/verify',{code});
+ $('cert-result').textContent=r.status==='verified'?'Verified synthetic attendance · 测试出勤有效：'+r.title_en+' · '+r.title_zh+' · '+r.date:r.status==='revoked'?'Revoked · 已撤销':'Not found · 未找到';
+ notify('Verification complete. 验证完成。');
+}
+
 const products={single:'Single class · 单节',four_class:'4-class package · 四课包',annual:'Annual membership · 年度会员'};
 const payStatus=p=>({succeeded:'Paid · 模拟已付',failed:'Failed · 模拟失败',refunded:'Refunded · 模拟已退'})[p.status];
 const outboxLabels={confirmation:'Confirmation · 确认通知',cancellation:'Cancellation · 取消通知',reminder:'Class reminder · 课程提醒'};
@@ -131,7 +173,7 @@ async function renderFinance(session){
   row.append(node('p','Recorded · 记录时间 '+new Intl.DateTimeFormat('en-SG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Singapore'}).format(new Date(p.at.replace(' ','T')+'Z'))+' SGT','muted'));
   if(actor.role==='manager'){
    row.append(node('p',personNames[p.learner_id]||'Synthetic participant · 示例学员','muted'));
-   if(p.status==='succeeded')row.append(button('Review full refund · 审核全额退款',async()=>{await api('scoped/refund',{paymentId:p.id});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or wholly unused package only · 仅已取消课程或未使用课包。','muted'));
+   if(p.status==='succeeded')row.append(button('Review full refund · 审核全额退款',async()=>{await api('scoped/refund',{paymentId:p.id});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or unused credits and activity rights only · 仅已取消课程或未使用课时及活动权益。','muted'));
   }
   panel.append(row);
  }
@@ -143,7 +185,7 @@ async function renderFinance(session){
 async function reserve(session,credit){
  const key=actor.id+':'+session.id;
  if(!pending.has(key))pending.set(key,crypto.randomUUID());
- await api(credit?'scoped/credits/reserve':'scoped/reserve',{sessionId:session.id,requestKey:pending.get(key),...(credit?{entitlementId:credit.id}:{})});
+ await api(session.member_activity?'scoped/activities/register':credit?'scoped/credits/reserve':'scoped/reserve',{sessionId:session.id,requestKey:pending.get(key),...(credit?{entitlementId:credit.id}:{})});
  pending.delete(key);await render();notify('Booking saved. Follow the status below. 预约已保存，请查看下方状态。');
 }
 document.querySelectorAll('[data-actor]').forEach(b=>b.addEventListener('click',()=>run(()=>start(b.dataset.actor,b.dataset.kind))));

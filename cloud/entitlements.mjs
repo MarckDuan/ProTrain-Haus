@@ -67,8 +67,9 @@ export function cloudEntitlements(db,session){
   await session(sessionId);
   const grant=crypto.randomUUID(),mutation=crypto.randomUUID();
   const result=await db.batch([
-   q('INSERT OR IGNORE INTO pth_cloud_entitlement_eligibility(id,session_id,product) VALUES(?,?,?)',grant,sessionId,product),
+   q('INSERT OR IGNORE INTO pth_cloud_entitlement_eligibility(id,session_id,product) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities WHERE session_id=?)',grant,sessionId,product,sessionId),
    q("INSERT INTO pth_cloud_entitlement_audit(mutation_id,session_id,action,detail,actor) SELECT ?,session_id,'designated',product,? FROM pth_cloud_entitlement_eligibility WHERE id=?",mutation,actor,grant)]);
+  if(!await first("SELECT 1 AS eligible FROM pth_cloud_entitlement_eligibility WHERE session_id=? AND product=?",sessionId,product))fail("member_activity","Member activity cannot use course credits",409);
   return {sessionId,product,eligible:true,replayed:!changed(result[0])};
  }
  async function reserve({sessionId,learnerId,entitlementId,requestKey},actor="demo-engineer"){
@@ -79,7 +80,7 @@ export function cloudEntitlements(db,session){
   const validPeriod=`SELECT p.id FROM pth_cloud_entitlement_periods p JOIN pth_cloud_entitlements e ON e.id=p.entitlement_id
     JOIN pth_cloud_entitlement_learners l ON l.entitlement_id=e.id AND l.learner_id=?
     JOIN pth_cloud_entitlement_eligibility g ON g.product=e.product AND g.session_id=s.id
-    WHERE e.id=? AND e.status='active' AND (e.product='four_class' OR e.owner_id=l.learner_id)
+    WHERE e.id=? AND e.status='active' AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AND (e.product='four_class' OR e.owner_id=l.learner_id)
       AND s.date>=p.start_date AND (p.end_date IS NULL OR s.date<p.end_date)
       AND (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state IN ${used})<p.credit_limit`;
   const result=await db.batch([

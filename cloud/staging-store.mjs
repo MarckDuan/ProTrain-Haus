@@ -3,6 +3,7 @@
 // occur in one serialized batch. The original Node SQLite store remains unchanged.
 import { cloudEntitlements, creditTransitionSteps } from "./entitlements.mjs";
 import {cloudFinance,outboxTransitionSteps} from "./staging-finance.mjs";
+import {cloudMembers} from "./staging-members.mjs";
 export class CloudBookingError extends Error{
  constructor(code,message,status=400){super(message);this.code=code;this.status=status;}
 }
@@ -36,18 +37,20 @@ export function cloudBookingStore(db){
      SELECT ?,s.id,?,?,CASE WHEN (SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ${occupied})<s.capacity
        THEN 'requested' ELSE 'waitlisted' END,?
      FROM pth_cloud_sessions s WHERE s.id=? AND s.status='open'
+       AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id)
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.request_key=?)
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.learner_id=? AND b.status IN ${active})`,id,learnerId,requestKey,mutation,sessionId,requestKey,learnerId),
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
        SELECT last_mutation,id,session_id,?,'reserve',NULL,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,actor,id,mutation),
-   q('SELECT b.*,u.entitlement_id FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.request_key=?',requestKey)
+   q('SELECT b.*,u.entitlement_id,a.entitlement_id AS activity_entitlement FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id LEFT JOIN pth_cloud_activity_registrations a ON b.id=a.booking_id WHERE b.request_key=?',requestKey)
   ]);
   const prior=rows(result[2])[0];
   if(prior){
-   if(prior.session_id!==sessionId||prior.learner_id!==learnerId||prior.entitlement_id!==null)fail('idempotency_conflict','Request key used for a different test booking',409);
+   if(prior.session_id!==sessionId||prior.learner_id!==learnerId||prior.entitlement_id!==null||prior.activity_entitlement!==null)fail('idempotency_conflict','Request key used for a different test booking',409);
    return {booking:prior,replayed:!changes(result[0]),session:await session(sessionId)};
   }
   const s=await session(sessionId);
+  if(await first('SELECT session_id FROM pth_cloud_member_activities WHERE session_id=?',sessionId))fail('member_activity','Use annual membership activity registration',409);
   if(s.status!=='open')fail('not_open','Registration is not open',409);
   fail('duplicate_booking','Learner already has an active booking',409);
  }
@@ -95,5 +98,5 @@ export function cloudBookingStore(db){
  async function overview(){
   return {sessions:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions')).count),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date"),bookings:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_bookings')).count),audit:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_audit')).count)};
  }
- return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session),finance:cloudFinance(db)};
+ return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session),finance:cloudFinance(db),members:cloudMembers(db,session)};
 }

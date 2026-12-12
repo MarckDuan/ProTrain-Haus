@@ -130,6 +130,7 @@ test('D1 additive migration preserves pre-existing booking and audit records',as
   await apply('0001_left_khan.sql');
   await apply('0002_vengeful_lethal_legion.sql');
   await apply('0003_wet_the_renegades.sql');
+  await apply('0004_perpetual_the_anarchist.sql');
   const old=(await api(mf,'/api/roster?sessionId=demo-old-session')).data;assert.equal(old.bookings.length,1);assert.equal(old.bookings[0].id,'demo-old-booking');
   assert.equal((await api(mf,'/api/overview')).data.audit,1);
   assert.equal((await api(mf,'/api/status',{bookingId:'demo-old-booking',target:'cancelled',version:1})).status,200);
@@ -255,5 +256,77 @@ test('D1 simulated checkout/refund and reminder outbox: atomic purchase, scope, 
   assert.equal(again.payments.filter(p=>p.status==='refunded').length,3);
   assert.equal(again.entitlements.filter(e=>e.status==='refunded').length,2);
   assert.equal(again.outbox.length,4);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
+
+test('D1 annual member activities and reviewed attendance certificates: atomic registration, refund, role and revocation',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-member-cert-'));let mf=start(folder);
+ try{
+  await migrate(mf);await api(mf,'/api/seed',{});
+  const login=async(actorId,kind)=>{const code=(await api(mf,'/api/review/issue',{actorId,kind})).data.code;return (await api(mf,'/api/review/redeem',{code})).cookie;};
+  const guest=await login('demo-event-guest','guest'),other=await login('demo-event-other','guest'),nonmember=await login('demo-event-nonmember','guest'),expired=await login('demo-event-expired','guest'),manager=await login('demo-manager','staff'),teacher=await login('demo-branch-instructor','staff');
+  const scoped=(cookie,path,data)=>api(mf,'/api/scoped/'+path,data,{headers:{Cookie:cookie}});
+  const event='2027-01-13-0930-special-events';
+  assert.equal((await scoped(teacher,'activities/open',{})).status,403);
+  assert.equal((await scoped(manager,'activities/open',{})).data.session.id,event);
+  assert.equal((await scoped(manager,'activities/open',{})).data.replayed,true);
+  assert.equal((await scoped(manager,'credits/designate',{sessionId:event,product:'annual'})).status,409);
+  assert.equal((await scoped(manager,'certificates/configure',{sessionId:event,enabled:true})).status,409);
+  const buy=async(cookie,key)=> (await scoped(cookie,'checkout',{product:'annual',outcome:'succeeded',requestKey:key})).data.payment;
+  const raceMember=await login('demo-event-race','guest'),racePayment=await buy(raceMember,'event-race-pay');
+  const race=await Promise.all([scoped(manager,'refund',{paymentId:racePayment.id}),scoped(raceMember,'activities/register',{sessionId:event,requestKey:'event-race-reg'})]);
+  assert.equal(race.filter(r=>r.status===200).length,1);assert.equal(race.filter(r=>r.status===409).length,1);
+  if(race[1].status===200){await scoped(manager,'status',{bookingId:race[1].data.booking.id,target:'cancelled',version:1});assert.equal((await scoped(manager,'refund',{paymentId:racePayment.id})).status,200);}
+  const a=await buy(guest,'event-annual-a'),b=await buy(other,'event-annual-b');
+  await scoped(manager,'credits/issue',{product:'annual',ownerId:'demo-event-expired',reference:'demo-event-expired',startDate:'2025-01-01'});
+  const reg=(cookie,key)=>scoped(cookie,'activities/register',{sessionId:event,requestKey:key});
+  assert.equal((await reg(nonmember,'event-no-member')).status,409);
+  assert.equal((await reg(expired,'event-expired')).status,409);
+  const four=(await scoped(nonmember,'checkout',{product:'four_class',outcome:'succeeded',requestKey:'event-four'})).data.payment;
+  assert.equal((await reg(nonmember,'event-four-no')).status,409);
+  assert.equal((await scoped(nonmember,'reserve',{sessionId:event,requestKey:'event-ordinary'})).status,409);
+  assert.equal((await scoped(guest,'credits/reserve',{sessionId:event,entitlementId:a.entitlement_id,requestKey:'event-credit'})).status,409);
+  const pair=await Promise.all([reg(guest,'event-a'),reg(other,'event-b')]);assert.equal(pair.filter(r=>r.status===200).length,1);assert.equal(pair.filter(r=>r.status===409).length,1);
+  const winner=pair[0].status===200?guest:other,loser=winner===guest?other:guest,payment=winner===guest?a:b,key=winner===guest?'event-a':'event-b',booking=pair.find(r=>r.status===200).data.booking;
+  assert.equal((await reg(winner,key)).data.replayed,true);
+  assert.equal((await scoped(winner,'reserve',{sessionId:event,requestKey:key})).status,409);
+  assert.equal((await scoped(winner,'account')).data.entitlements[0].available,12);
+  assert.equal((await scoped(winner,'account')).data.bookings[0].member_activity,true);
+  assert.equal((await scoped(winner,'checkout',{product:'single',bookingId:booking.id,outcome:'succeeded',requestKey:'event-pay'})).status,409);
+  assert.equal((await scoped(manager,'refund',{paymentId:payment.id})).status,409);
+  assert.equal((await scoped(teacher,'roster?sessionId='+event)).status,403);
+  await scoped(manager,'status',{bookingId:booking.id,target:'cancelled',version:1});
+  assert.equal((await scoped(manager,'refund',{paymentId:payment.id})).status,200);
+  assert.equal((await reg(winner,'event-refunded')).status,409);
+  const next=(await reg(loser,'event-next')).data.booking;
+  assert(next);await scoped(manager,'status',{bookingId:next.id,target:'confirmed',version:1});await scoped(manager,'status',{bookingId:next.id,target:'attended',version:2});
+  assert.equal((await scoped(manager,'certificates/issue',{bookingId:next.id,reviewed:true})).status,409);
+  assert.equal((await scoped(manager,'refund',{paymentId:(loser===guest?a:b).id})).status,409);
+  // Ordinary attendance cannot issue until eligible and explicitly reviewed.
+  const ordinary=(await scoped(nonmember,'reserve',{sessionId:classId,requestKey:'cert-regular'})).data.booking;
+  assert.equal((await scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true})).status,409);
+  assert.equal((await scoped(teacher,'certificates/configure',{sessionId:classId,enabled:true})).status,403);
+  assert.equal((await scoped(manager,'certificates/configure',{sessionId:classId,enabled:true})).status,200);
+  await scoped(manager,'status',{bookingId:ordinary.id,target:'confirmed',version:1});
+  assert.equal((await scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true})).status,409);
+  await scoped(manager,'status',{bookingId:ordinary.id,target:'attended',version:2});
+  assert.equal((await scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:false})).status,400);
+  assert.equal((await scoped(teacher,'certificates/issue',{bookingId:ordinary.id,reviewed:true})).status,403);
+  const issues=await Promise.all([scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true}),scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true})]);
+  assert(issues.every(r=>r.status===200));const cert=issues[0].data.certificate;assert.equal(cert.code,issues[1].data.certificate.code);
+  assert.equal((await scoped(guest,'account')).data.certificates.length,0);
+  assert.equal((await scoped(nonmember,'account')).data.certificates[0].code,cert.code);
+  const verify=code=>scoped(other,'certificates/verify',{code});
+  const valid=await verify(cert.code);assert.equal(valid.data.status,'verified');assert.deepEqual(Object.keys(valid.data).sort(),['date','issued_at','record_type','status','title_en','title_zh'].sort());
+  assert.deepEqual((await verify('PTH-TEST-'+'A'.repeat(32))).data,{status:'not_found'});
+  assert.equal((await scoped(manager,'certificates/configure',{sessionId:classId,enabled:false})).status,200);
+  assert.equal((await verify(cert.code)).data.status,'verified');
+  assert.equal((await scoped(manager,'certificates/revoke',{bookingId:ordinary.id,reviewed:true})).data.certificate.status,'revoked');
+  assert.equal((await scoped(manager,'certificates/revoke',{bookingId:ordinary.id,reviewed:true})).data.replayed,true);
+  assert.deepEqual((await verify(cert.code)).data,{status:'revoked'});
+  assert.equal((await scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true})).status,409);
+  await mf.dispose();mf=start(folder);
+  assert.deepEqual((await verify(cert.code)).data,{status:'revoked'});
+  assert.equal((await scoped(loser,'account')).data.entitlements[0].available,12);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

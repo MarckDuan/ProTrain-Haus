@@ -98,3 +98,22 @@ export const reminderOutbox=sqliteTable('pth_cloud_reminder_outbox',{
  check('pth_cloud_reminder_kind_check',sql`${t.kind} in ('confirmation','cancellation','reminder')`),
  check('pth_cloud_reminder_state',sql`${t.state} in ('prepared','withdrawn')`)
 ]);
+
+// Explicit member-only activity designation and immutable registration link.
+export const memberActivities=sqliteTable('pth_cloud_member_activities',{
+ sessionId:text('session_id').primaryKey().references(()=>sessions.id),actor:text('actor').notNull(),
+ at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+});
+export const activityRegistrations=sqliteTable('pth_cloud_activity_registrations',{
+ bookingId:text('booking_id').primaryKey().references(()=>bookings.id),entitlementId:text('entitlement_id').notNull().references(()=>entitlements.id)
+},t=>[index('pth_cloud_activity_entitlement').on(t.entitlementId)]);
+// Attendance record only, never an accredited qualification.
+export const certificateEligibility=sqliteTable('pth_cloud_certificate_eligibility',{
+ sessionId:text('session_id').primaryKey().references(()=>sessions.id),enabled:integer('enabled').notNull(),
+ actor:text('actor').notNull(),at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[check('pth_cloud_certificate_enabled',sql`${t.enabled} in (0,1)`)]);
+export const certificates=sqliteTable('pth_cloud_certificates',{
+ bookingId:text('booking_id').primaryKey().references(()=>bookings.id),code:text('code').notNull().unique(),
+ issuedBy:text('issued_by').notNull(),issuedAt:text('issued_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+ revokedBy:text('revoked_by'),revokedAt:text('revoked_at')
+},t=>[check('pth_cloud_certificate_revocation',sql`(${t.revokedBy} is null and ${t.revokedAt} is null) or (${t.revokedBy} is not null and ${t.revokedAt} is not null)`)]);
