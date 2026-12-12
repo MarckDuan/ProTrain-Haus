@@ -3,6 +3,18 @@
 import planned from '../src/data/planned-sessions-2027.json' with {type:'json'};
 import {cloudBookingStore,CloudBookingError} from './staging-store.mjs';
 import html from './console.html';
+import guide from './review-guide.html';
+import guideCSS from './review-guide.css';
+import guideJS from './review-guide.guidejs';
+import guideLogo from '../public/images/brand/protrain-haus-logo.png';
+import guidePhoto from '../public/images/courses/topics/chinese-pastry-dim-sum.webp';
+const guideAssets={
+ '/review/start/':[guide,'text/html; charset=utf-8'],
+ '/review/guide.css':[guideCSS,'text/css; charset=utf-8'],
+ '/review/guide.js':[guideJS,'text/javascript; charset=utf-8'],
+ '/review/logo.png':[guideLogo,'image/png'],
+ '/review/course.webp':[guidePhoto,'image/webp']
+};
 import {reviewIdentity,reviewCookiePresent,expiredCookie} from './review-identity.mjs';
 import {scopedReview} from './scoped-review.mjs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
@@ -21,6 +33,10 @@ export function createHandler(rows=planned){
    // Deliberately reject service-only calls with no signed-in visitor identity.
    if(!request.headers.get('oai-authenticated-user-id'))return json({error:'owner_sign_in_required',message:'Sign in with the authorized owner account'},401);
    if(request.method==='GET'&&url.pathname==='/')return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
+   if(request.method==='GET'&&Object.hasOwn(guideAssets,url.pathname)){
+    const [asset,type]=guideAssets[url.pathname];
+    return new Response(asset,{headers:{...headers,'Content-Type':type,'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+   }
    if(!url.pathname.startsWith('/api/'))return json({error:'not_found'},404);
    const store=cloudBookingStore(env.DB),identity=reviewIdentity(env.DB);
    if(request.method==='POST'&&request.headers.get('origin')!==url.origin)return json({error:'same_origin_required',message:'Use the private test console'},403);

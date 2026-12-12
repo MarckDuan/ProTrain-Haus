@@ -1,0 +1,96 @@
+/* Owner-private synthetic experience. The outer Sites sign-in is always required. */
+'use strict';
+const $=id=>document.getElementById(id);
+const statusNames={requested:'Pending confirmation · 待确认',confirmed:'Confirmed · 已确认',waitlisted:'Waitlisted · 候补',attended:'Attended · 已签到',cancelled:'Cancelled · 已取消',no_show:'Absent · 缺席'};
+const creditNames={held:'Credit reserved · 已锁定课时',redeemed:'Credit used · 已核销',released:'Credit released · 已退回',review:'Under review · 待审核'};
+const roles={'demo-review-ordinary':'Customer · 普通客户','demo-review-member':'Package member · 四课包客户','demo-manager':'Training centre manager · 工作人员','demo-branch-instructor':'Branch instructor · 分中心老师'};
+const personNames={'demo-review-ordinary':'Example customer · 示例客户','demo-review-member':'Example member · 示例会员'};
+let actor=null,sessions=[],account=null,busy=false;
+const pending=new Map();
+const notify=message=>$('message').textContent=message;
+const node=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
+async function api(path,data){
+ const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',...(data===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});
+ if(!response.ok){const error=new Error('Operation unavailable');error.status=response.status;throw error;}
+ return response.json();
+}
+function button(label,fn,secondary=false){const b=node('button',label,secondary?'secondary':'');b.type='button';b.addEventListener('click',()=>run(fn));return b;}
+async function run(fn){
+ if(busy)return;busy=true;document.querySelectorAll('button,select').forEach(x=>x.disabled=true);notify('Working… 正在处理');
+ try{await fn();}catch(e){notify(e.status===401?'Session ended. Return to the start and choose an experience again. 会话已结束，请返回重新进入。':e.status===409?'The record has changed or is unavailable. Refresh and try again. 记录已更新或名额不可用，请刷新。':'This test operation could not be completed. Please return or refresh. 测试暂未完成，请返回或刷新。');}
+ finally{busy=false;document.querySelectorAll('button,select').forEach(x=>x.disabled=false);}
+}
+async function start(id,kind){
+ await api('review/logout',{});
+ await api('seed',{});
+ await api('credits/issue',{product:'four_class',ownerId:'demo-review-member',reference:'demo-review-guide-four',startDate:'2027-01-01'});
+ await api('credits/designate',{sessionId:'2027-01-29-0930-chinese-pastry',product:'four_class'});
+ // One-time synthetic code goes directly to the same-origin redemption API.
+ // No code is displayed, persisted or available as a real customer login.
+ const issued=await api('review/issue',{actorId:id,kind});
+ await api('review/redeem',{code:issued.code});
+ actor=await api('scoped/me');
+ await show();
+ notify('Experience ready. 体验已准备好。');
+}
+function title(s){return s.title_en+' · '+s.date+' '+s.start.slice(0,5)+' · '+(s.centre_id==='demo-main'?'Main centre 主中心':'Branch centre 分中心');}
+function selected(){return sessions.find(s=>s.id===$('classes').value);}
+function describe(b){return statusNames[b.status]||'Status updated · 状态已更新';}
+async function show(){
+ $('home').hidden=true;$('experience').hidden=false;document.body.classList.add('in-experience');
+ $('role').textContent=roles[actor.id]||'Synthetic experience';
+ $('heading').textContent=actor.role==='guest'?'Your course experience':'Manage class attendance';
+ await reload();
+}
+async function reload(){
+ const old=$('classes').value;
+ const data=await api('scoped/calendar');
+ sessions=data.sessions.filter(s=>s.status==='open');
+ $('classes').replaceChildren(...sessions.map(s=>{const o=node('option',title(s));o.value=s.id;return o;}));
+ if(sessions.some(s=>s.id===old))$('classes').value=old;
+ else if(sessions.some(s=>s.id==='2027-01-29-0930-chinese-pastry'))$('classes').value='2027-01-29-0930-chinese-pastry';
+ await render();
+}
+async function render(){
+ const session=selected(),credits=$('credits'),actions=$('actions'),records=$('records');
+ credits.replaceChildren();actions.replaceChildren();records.replaceChildren();
+ $('class-details').textContent=session?title(session)+' · '+session.title_zh:'No example class available · 暂无示例课程';
+ if(actor.role==='guest'){
+  account=await api('scoped/account');
+  const credit=account.entitlements.find(e=>e.product==='four_class');
+  if(credit)credits.append(node('h3','Your 4-class package · 四课包'),node('div',String(credit.available)+' classes left','balance'),node('p','剩余可用课时 · Reservations hold credits until attendance or cancellation.','muted'));
+  $('records-heading').textContent='My bookings · 我的预约';
+  if(session){
+   const existing=account.bookings.find(b=>b.session_id===session.id&&b.status!=='cancelled');
+   if(existing)actions.append(node('p','Already booked · 已预约：'+describe(existing),'badge'));
+   else if(credit&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use 1 class credit · 使用一次课时',()=>reserve(session,credit)));
+   else if(!credit)actions.append(button('Request booking · 预约课程',()=>reserve(session,null)));
+   else actions.append(node('p','This example class is not included in your package. 该课程不在示例课包内。','muted'));
+  }
+  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));records.append(row);}
+ }else{
+  $('records-heading').textContent='Class roster · 报名名单';
+  if(session){
+   const data=await api('scoped/roster?sessionId='+encodeURIComponent(session.id));
+   for(const b of data.bookings){
+    const row=node('div','','row');row.append(node('strong',personNames[b.learner_id]||'Synthetic participant · 示例学员'),node('p',describe(b),'badge'));
+    const change=target=>async()=>{await api('scoped/status',{bookingId:b.id,target,version:b.version});await render();notify('Booking updated. 预约状态已更新。');};
+    if(actor.role==='manager'&&b.status==='requested')row.append(button('Confirm · 确认',change('confirmed')));
+    if(b.status==='confirmed')row.append(button('Check in · 签到',change('attended')),button('Mark absent · 缺席',change('no_show'),true));
+    if(actor.role==='manager'&&['requested','confirmed','waitlisted'].includes(b.status))row.append(button('Cancel · 取消',change('cancelled'),true));
+    records.append(row);
+   }
+  }
+ }
+ if(!records.children.length)records.append(node('p','No records yet · 暂无记录','muted'));
+}
+async function reserve(session,credit){
+ const key=actor.id+':'+session.id;
+ if(!pending.has(key))pending.set(key,crypto.randomUUID());
+ await api(credit?'scoped/credits/reserve':'scoped/reserve',{sessionId:session.id,requestKey:pending.get(key),...(credit?{entitlementId:credit.id}:{})});
+ pending.delete(key);await render();notify('Booking saved. Follow the status below. 预约已保存，请查看下方状态。');
+}
+document.querySelectorAll('[data-actor]').forEach(b=>b.addEventListener('click',()=>run(()=>start(b.dataset.actor,b.dataset.kind))));
+$('leave').addEventListener('click',()=>run(async()=>{await api('review/logout',{});actor=null;document.body.classList.remove('in-experience');$('experience').hidden=true;$('home').hidden=false;notify('Choose another experience. 请选择体验身份。');}));
+$('refresh').addEventListener('click',()=>run(async()=>{await reload();notify('Records refreshed. 已刷新。');}));
+$('classes').addEventListener('change',()=>run(async()=>{await render();notify('Class selected. 已选择课程。');}));
