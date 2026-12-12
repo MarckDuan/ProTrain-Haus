@@ -31,7 +31,7 @@ export const audit=sqliteTable('pth_cloud_audit',{
 // eligibility/capacity and reserve the seat + credit together.
 export const entitlements=sqliteTable('pth_cloud_entitlements',{
  id:text('id').primaryKey(),product:text('product').notNull(),ownerId:text('owner_id').notNull(),
- reference:text('reference').notNull().unique(),startDate:text('start_date').notNull(),endDate:text('end_date'),
+ reference:text('reference').notNull().unique(),status:text('status').notNull().default('active'),startDate:text('start_date').notNull(),endDate:text('end_date'),
  createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`)
 },t=>[check('pth_cloud_product',sql`${t.product} in ('four_class','annual')`)]);
 export const entitlementPeriods=sqliteTable('pth_cloud_entitlement_periods',{
@@ -73,3 +73,28 @@ export const reviewAudit=sqliteTable('pth_cloud_review_audit',{
  id:text('id').primaryKey(),actorId:text('actor_id').notNull().references(()=>reviewActors.id),
  action:text('action').notNull(),at:integer('at').notNull(),issuedBy:text('issued_by').notNull()
 });
+
+// Simulated payments and explicit manager refunds, no provider.
+export const paymentAttempts=sqliteTable('pth_cloud_payment_attempts',{
+ id:text('id').primaryKey(),requestKey:text('request_key').notNull().unique(),learnerId:text('learner_id').notNull(),
+ product:text('product').notNull(),bookingId:text('booking_id').references(()=>bookings.id),entitlementId:text('entitlement_id').references(()=>entitlements.id),
+ amountCents:integer('amount_cents').notNull(),outcome:text('outcome').notNull(),at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[
+ check('pth_cloud_payment_amount',sql`(${t.product}='single' and ${t.amountCents}=15800 and ${t.bookingId} is not null) or (${t.product}='four_class' and ${t.amountCents}=56800 and ${t.bookingId} is null) or (${t.product}='annual' and ${t.amountCents}=99800 and ${t.bookingId} is null)`),
+ check('pth_cloud_payment_outcome',sql`${t.outcome} in ('failed','succeeded')`),
+ uniqueIndex('pth_cloud_single_success').on(t.bookingId).where(sql`${t.outcome}='succeeded' and ${t.bookingId} is not null`),
+ index('pth_cloud_payment_learner').on(t.learnerId)
+]);
+export const paymentRefunds=sqliteTable('pth_cloud_payment_refunds',{
+ id:text('id').primaryKey(),paymentId:text('payment_id').notNull().unique().references(()=>paymentAttempts.id),
+ actor:text('actor').notNull(),at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+});
+export const reminderOutbox=sqliteTable('pth_cloud_reminder_outbox',{
+ id:text('id').primaryKey(),bookingId:text('booking_id').notNull().references(()=>bookings.id),
+ kind:text('kind').notNull(),state:text('state').notNull().default('prepared'),actor:text('actor').notNull(),
+ at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[
+ uniqueIndex('pth_cloud_reminder_kind').on(t.bookingId,t.kind),
+ check('pth_cloud_reminder_kind_check',sql`${t.kind} in ('confirmation','cancellation','reminder')`),
+ check('pth_cloud_reminder_state',sql`${t.state} in ('prepared','withdrawn')`)
+]);

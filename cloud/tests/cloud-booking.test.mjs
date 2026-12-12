@@ -129,6 +129,7 @@ test('D1 additive migration preserves pre-existing booking and audit records',as
   ]);
   await apply('0001_left_khan.sql');
   await apply('0002_vengeful_lethal_legion.sql');
+  await apply('0003_wet_the_renegades.sql');
   const old=(await api(mf,'/api/roster?sessionId=demo-old-session')).data;assert.equal(old.bookings.length,1);assert.equal(old.bookings[0].id,'demo-old-booking');
   assert.equal((await api(mf,'/api/overview')).data.audit,1);
   assert.equal((await api(mf,'/api/status',{bookingId:'demo-old-booking',target:'cancelled',version:1})).status,200);
@@ -191,5 +192,68 @@ test('D1 named review sessions: one-time codes, scoped guest and centre staff op
   assert.equal((await redeem(expired.data.code)).status,401);
   const persisted=manager.cookie;await mf.dispose();mf=start(folder);
   assert.equal((await scoped(persisted,'me')).data.id,'demo-manager');
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
+
+test('D1 simulated checkout/refund and reminder outbox: atomic purchase, scope, concurrency, expiry boundary and restart',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-finance-'));let mf=start(folder);
+ try{
+  await migrate(mf);await api(mf,'/api/seed',{});
+  const login=async(actorId,kind)=>{const code=(await api(mf,'/api/review/issue',{actorId,kind})).data.code;return (await api(mf,'/api/review/redeem',{code})).cookie;};
+  const guest=await login('demo-finance-guest','guest'),other=await login('demo-finance-other','guest'),manager=await login('demo-manager','staff'),teacher=await login('demo-branch-instructor','staff');
+  const scoped=(cookie,path,data)=>api(mf,'/api/scoped/'+path,data,{headers:{Cookie:cookie}});
+  const booking=(await scoped(guest,'reserve',{sessionId:classId,requestKey:'finance-book'})).data.booking;
+  const pay=(cookie,product,key,outcome='succeeded',bookingId=null)=>scoped(cookie,'checkout',{product,requestKey:key,outcome,bookingId});
+  assert.equal((await pay(other,'single','wrong','succeeded',booking.id)).status,409);
+  assert.equal((await scoped(guest,'checkout',{product:'single',bookingId:booking.id,requestKey:'bad',outcome:'succeeded',amountCents:1})).status,400);
+  const failed=await pay(guest,'single','finance-fail','failed',booking.id);assert.equal(failed.data.payment.status,'failed');assert.equal(failed.data.payment.amount_cents,15800);
+  const pair=await Promise.all([pay(guest,'single','finance-success','succeeded',booking.id),pay(guest,'single','finance-success','succeeded',booking.id)]);
+  assert(pair.every(r=>r.status===200));assert.equal(pair[0].data.payment.id,pair[1].data.payment.id);assert.equal(pair.filter(r=>!r.data.replayed).length,1);
+  const receipt=pair[0].data.payment.id;
+  assert.equal((await pay(guest,'single','finance-another','succeeded',booking.id)).status,409);
+  assert.equal((await scoped(manager,'refund',{paymentId:receipt})).status,409);
+  assert.equal((await scoped(guest,'refund',{paymentId:receipt})).status,403);
+  assert.equal((await scoped(teacher,'payments')).status,403);
+  assert.equal((await scoped(other,'account')).data.payments.length,0);
+  assert.equal((await scoped(manager,'status',{bookingId:booking.id,target:'confirmed',version:1})).status,200);
+  const prepare=reference=>scoped(manager,'reminders/prepare',{sessionId:classId,reference});
+  assert.equal((await prepare('2027-01-28T09:29')).data.prepared,0);
+  assert.equal((await prepare('2027-01-29T09:30')).data.prepared,0);
+  assert.equal((await prepare('2027-02-30T09:30')).status,400);
+  assert.equal((await prepare('2027-01-28T09:30')).data.prepared,1);
+  assert.equal((await prepare('2027-01-28T09:31')).data.prepared,0);
+  assert.equal((await scoped(guest,'account')).data.outbox.length,2);
+  assert.equal((await scoped(teacher,'reminders?sessionId='+classId)).status,403);
+  await scoped(manager,'status',{bookingId:booking.id,target:'cancelled',version:2});
+  const refund=await scoped(manager,'refund',{paymentId:receipt});assert.equal(refund.data.payment.status,'refunded');
+  assert.equal((await scoped(manager,'refund',{paymentId:receipt})).data.replayed,true);
+  const out=(await scoped(guest,'account')).data.outbox;assert.deepEqual(out.map(o=>o.state),['withdrawn','withdrawn','prepared']);
+  const packageFail=await pay(guest,'four_class','finance-package-failed','failed');assert.equal(packageFail.data.payment.entitlement_id,null);assert.equal((await scoped(guest,'account')).data.entitlements.length,0);
+  const purchase=await Promise.all([pay(guest,'four_class','finance-four-a'),pay(guest,'four_class','finance-four-b')]);
+  assert.equal(purchase.filter(r=>r.status===200).length,1);assert.equal(purchase.filter(r=>r.status===409).length,1);
+  const four=purchase.find(r=>r.status===200).data.payment;assert.equal(four.amount_cents,56800);
+  assert.equal((await scoped(guest,'account')).data.entitlements[0].available,4);
+  const annual=(await pay(guest,'annual','finance-annual')).data.payment;assert.equal(annual.amount_cents,99800);
+  assert.equal((await scoped(guest,'account')).data.entitlements.find(e=>e.product==='annual').periods.length,12);
+  await scoped(manager,'credits/designate',{sessionId:classId,product:'four_class'});
+  const credit=(await scoped(guest,'credits/reserve',{sessionId:classId,entitlementId:four.entitlement_id,requestKey:'finance-credit'})).data.booking;
+  assert.equal((await scoped(manager,'refund',{paymentId:four.id})).status,409);
+  await scoped(manager,'status',{bookingId:credit.id,target:'cancelled',version:1});
+  assert.equal((await scoped(manager,'refund',{paymentId:four.id})).status,200);
+  const account=(await scoped(guest,'account')).data;assert.equal(account.entitlements.find(e=>e.id===four.entitlement_id).available,0);
+  assert.equal((await scoped(guest,'credits/reserve',{sessionId:classId,entitlementId:four.entitlement_id,requestKey:'finance-revoked'})).status,409);
+  assert.equal((await scoped(manager,'refund',{paymentId:annual.id})).status,200);
+  const otherPurchase=(await pay(other,'four_class','finance-other-four')).data.payment;
+  const race=await Promise.all([scoped(manager,'refund',{paymentId:otherPurchase.id}),scoped(other,'credits/reserve',{sessionId:classId,entitlementId:otherPurchase.entitlement_id,requestKey:'refund-race-hold'})]);
+  assert.equal(race.filter(r=>r.status===200).length,1);
+  assert.equal(race.filter(r=>r.status===409).length,1);
+  const db=await mf.getD1Database('DB');
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM pth_cloud_payment_refunds").first()).n,3+(race[0].status===200?1:0));
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM pth_cloud_entitlements WHERE status='refunded'").first()).n,2+(race[0].status===200?1:0));
+  await mf.dispose();mf=start(folder);
+  const again=(await scoped(guest,'account')).data;
+  assert.equal(again.payments.filter(p=>p.status==='refunded').length,3);
+  assert.equal(again.entitlements.filter(e=>e.status==='refunded').length,2);
+  assert.equal(again.outbox.length,4);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

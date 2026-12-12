@@ -12,6 +12,21 @@ const changed=r=>Number(r?.meta?.changes??0)>0;
 const active="('requested','confirmed','waitlisted','attended','no_show')";
 const occupied="('requested','confirmed','attended','no_show')";
 const used="('held','redeemed','review')";
+// Shared issuance steps used inside the same atomic batch as a synthetic payment.
+export function normalizeIssue({product,ownerId,reference,startDate,endDate=null}){
+ if(!products.includes(product)||!demo(ownerId)||!demo(reference)||!date(startDate)||!(endDate===null||date(endDate)&&endDate>startDate))fail('invalid_input','Use synthetic IDs and a valid date range');
+ if(product==='annual'){const expected=plusMonths(startDate,12);if(endDate!==null&&endDate!==expected)fail('invalid_date','Annual test membership uses 12 anniversary months');endDate=expected;}
+ return {product,ownerId,reference,startDate,endDate};
+}
+export function issueSteps(q,{product,ownerId,reference,startDate,endDate},e,actor,paymentId=null){
+ const mutation=crypto.randomUUID(),periods=product==='annual'?12:1;
+ const statements=[q("INSERT OR IGNORE INTO pth_cloud_entitlements(id,product,owner_id,reference,start_date,end_date) SELECT ?,?,?,?,?,? WHERE (? IS NULL OR EXISTS(SELECT 1 FROM pth_cloud_payment_attempts WHERE id=? AND outcome='succeeded'))",e,product,ownerId,reference,startDate,endDate,paymentId,paymentId),
+ q('INSERT INTO pth_cloud_entitlement_learners(id,entitlement_id,learner_id) SELECT ?,id,owner_id FROM pth_cloud_entitlements WHERE id=?',crypto.randomUUID(),e)];
+ for(let i=0;i<periods;i++)statements.push(q('INSERT INTO pth_cloud_entitlement_periods(id,entitlement_id,period,start_date,end_date,credit_limit) SELECT ?,id,?,?,?,? FROM pth_cloud_entitlements WHERE id=?',crypto.randomUUID(),product==='annual'?i+1:0,product==='annual'?plusMonths(startDate,i):startDate,product==='annual'?plusMonths(startDate,i+1):endDate,product==='annual'?1:4,e));
+ statements.push(q("INSERT INTO pth_cloud_entitlement_audit(mutation_id,entitlement_id,action,detail,actor) SELECT ?,id,'issued',product,? FROM pth_cloud_entitlements WHERE id=?",mutation,actor,e));
+ return statements;
+}
+
 export function cloudEntitlements(db,session){
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const first=(sql,...args)=>q(sql,...args).first();
@@ -24,29 +39,27 @@ export function cloudEntitlements(db,session){
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='redeemed') redeemed,
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='review') review
     FROM pth_cloud_entitlement_periods p WHERE entitlement_id=? ORDER BY period`,e.id);
-  const enriched=periods.map(p=>({...p,available:p.credit_limit-p.held-p.redeemed-p.review}));
+  const enriched=periods.map(p=>({...p,available:e.status==='active'?p.credit_limit-p.held-p.redeemed-p.review:0}));
   return {...e,authorized_learners:(await list('SELECT learner_id FROM pth_cloud_entitlement_learners WHERE entitlement_id=? ORDER BY learner_id',e.id)).map(x=>x.learner_id),periods:enriched,available:enriched.reduce((v,p)=>v+p.available,0)};
  }
  async function issue({product,ownerId,reference,startDate,endDate=null},actor="demo-engineer"){
-  if(!products.includes(product)||!demo(ownerId)||!demo(reference)||!date(startDate)||!(endDate===null||date(endDate)&&endDate>startDate))fail('invalid_input','Use synthetic IDs and a valid date range');
-  if(product==='annual'){const expected=plusMonths(startDate,12);if(endDate!==null&&endDate!==expected)fail('invalid_date','Annual test membership uses 12 anniversary months');endDate=expected;}
-  const e=crypto.randomUUID(),mutation=crypto.randomUUID(),periods=product==='annual'?12:1;
-  const statements=[q('INSERT OR IGNORE INTO pth_cloud_entitlements(id,product,owner_id,reference,start_date,end_date) VALUES(?,?,?,?,?,?)',e,product,ownerId,reference,startDate,endDate),
-  q('INSERT INTO pth_cloud_entitlement_learners(id,entitlement_id,learner_id) SELECT ?,id,owner_id FROM pth_cloud_entitlements WHERE id=?',crypto.randomUUID(),e)];
-  for(let i=0;i<periods;i++)statements.push(q('INSERT INTO pth_cloud_entitlement_periods(id,entitlement_id,period,start_date,end_date,credit_limit) SELECT ?,id,?,?,?,? FROM pth_cloud_entitlements WHERE id=?',crypto.randomUUID(),product==='annual'?i+1:0,product==='annual'?plusMonths(startDate,i):startDate,product==='annual'?plusMonths(startDate,i+1):endDate,product==='annual'?1:4,e));
-  statements.push(q("INSERT INTO pth_cloud_entitlement_audit(mutation_id,entitlement_id,action,detail,actor) SELECT ?,id,'issued',product,? FROM pth_cloud_entitlements WHERE id=?",mutation,actor,e),q('SELECT * FROM pth_cloud_entitlements WHERE reference=?',reference));
+  if(typeof reference==='string'&&reference.startsWith('demo-pay-'))fail('invalid_input','Reserved payment reference');
+  const cfg=normalizeIssue({product,ownerId,reference,startDate,endDate});
+  const e=crypto.randomUUID();
+  const statements=issueSteps(q,cfg,e,actor);
+  statements.push(q('SELECT * FROM pth_cloud_entitlements WHERE reference=?',reference));
   const result=await db.batch(statements),record=rows(result.at(-1))[0];
-  if(!record||record.product!==product||record.owner_id!==ownerId||record.start_date!==startDate||record.end_date!==endDate)fail('idempotency_conflict','Reference belongs to a different synthetic entitlement',409);
+  if(!record||record.product!==product||record.owner_id!==ownerId||record.start_date!==startDate||record.end_date!==cfg.endDate)fail('idempotency_conflict','Reference belongs to a different synthetic entitlement',409);
   return {entitlement:await summary(record.id),replayed:!changed(result[0])};
  }
  async function authorize({entitlementId,ownerId,learnerId},actor="demo-engineer"){
   if(!id(entitlementId)||!demo(ownerId)||!demo(learnerId))fail('invalid_input','Invalid synthetic learner authorization');
   const grant=crypto.randomUUID(),mutation=crypto.randomUUID();
   const result=await db.batch([
-   q("INSERT OR IGNORE INTO pth_cloud_entitlement_learners(id,entitlement_id,learner_id) SELECT ?,id,? FROM pth_cloud_entitlements WHERE id=? AND owner_id=? AND product='four_class'",grant,learnerId,entitlementId,ownerId),
+   q("INSERT OR IGNORE INTO pth_cloud_entitlement_learners(id,entitlement_id,learner_id) SELECT ?,id,? FROM pth_cloud_entitlements WHERE id=? AND owner_id=? AND product='four_class' AND status='active'",grant,learnerId,entitlementId,ownerId),
    q("INSERT INTO pth_cloud_entitlement_audit(mutation_id,entitlement_id,action,detail,actor) SELECT ?,entitlement_id,'authorized',learner_id,? FROM pth_cloud_entitlement_learners WHERE id=?",mutation,actor,grant),
-   q('SELECT product,owner_id FROM pth_cloud_entitlements WHERE id=?',entitlementId)]);
-  const e=rows(result[2])[0];if(!e||e.product!=='four_class'||e.owner_id!==ownerId)fail('authorization_required','Only the synthetic four-class owner may authorize sharing',409);
+   q('SELECT product,owner_id,status FROM pth_cloud_entitlements WHERE id=?',entitlementId)]);
+  const e=rows(result[2])[0];if(!e||e.status!=='active'||e.product!=='four_class'||e.owner_id!==ownerId)fail('authorization_required','Only the synthetic four-class owner may authorize sharing',409);
   return {entitlement:await summary(entitlementId),replayed:!changed(result[0])};
  }
  async function designate({sessionId,product},actor="demo-engineer"){
@@ -66,7 +79,7 @@ export function cloudEntitlements(db,session){
   const validPeriod=`SELECT p.id FROM pth_cloud_entitlement_periods p JOIN pth_cloud_entitlements e ON e.id=p.entitlement_id
     JOIN pth_cloud_entitlement_learners l ON l.entitlement_id=e.id AND l.learner_id=?
     JOIN pth_cloud_entitlement_eligibility g ON g.product=e.product AND g.session_id=s.id
-    WHERE e.id=? AND (e.product='four_class' OR e.owner_id=l.learner_id)
+    WHERE e.id=? AND e.status='active' AND (e.product='four_class' OR e.owner_id=l.learner_id)
       AND s.date>=p.start_date AND (p.end_date IS NULL OR s.date<p.end_date)
       AND (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state IN ${used})<p.credit_limit`;
   const result=await db.batch([

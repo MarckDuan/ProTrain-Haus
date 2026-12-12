@@ -2,6 +2,7 @@
 // D1 batch() is an atomic transaction; capacity decisions and all related audit/queue writes
 // occur in one serialized batch. The original Node SQLite store remains unchanged.
 import { cloudEntitlements, creditTransitionSteps } from "./entitlements.mjs";
+import {cloudFinance,outboxTransitionSteps} from "./staging-finance.mjs";
 export class CloudBookingError extends Error{
  constructor(code,message,status=400){super(message);this.code=code;this.status=status;}
 }
@@ -64,6 +65,7 @@ export function cloudBookingStore(db){
    q(`UPDATE pth_cloud_bookings SET status=?,version=version+1,last_mutation=? WHERE id=? AND EXISTS
        (SELECT 1 FROM pth_cloud_audit a WHERE a.mutation_id=? AND a.booking_id=pth_cloud_bookings.id)`,target,mutation,bookingId,mutation),
    ...creditTransitionSteps(q,bookingId,mutation,target,actor),
+   ...outboxTransitionSteps(q,bookingId,mutation,target,actor),
    // Promotion is allowed only when THIS mutation successfully cancelled a seat, the class still has room,
    // and the oldest waitlisted record is selected by its monotonically increasing sequence.
    q(`UPDATE pth_cloud_bookings SET status='requested',version=version+1,last_mutation=?
@@ -93,5 +95,5 @@ export function cloudBookingStore(db){
  async function overview(){
   return {sessions:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions')).count),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date"),bookings:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_bookings')).count),audit:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_audit')).count)};
  }
- return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session)};
+ return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session),finance:cloudFinance(db)};
 }

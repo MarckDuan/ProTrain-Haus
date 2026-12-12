@@ -21,3 +21,9 @@ CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-guide-ui.py
 CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-console-ui.py
 ```
 The browser test uses separate 390px/1440px loopback-only contexts, never a hosted identity bypass.
+
+## Synthetic finance / reminders (increment 5)
+
+The guided review now shows simulated S$158 class checkout and S$568/S$998 package purchases, failed attempts, receipts, explicit manager refund, and a 24-hour Singapore-time reminder preview. No payment or message provider is invoked. Single-class checkout is limited to the two open sample classes and active unpaid ordinary reservations; package purchases are a fixed-date synthetic example and allow one active same-product entitlement per owner. Full refund is a test-only manager decision (cancelled single class or package with no held, redeemed or review credits); package credits become unavailable atomically. The reminder outbox has only prepared/withdrawn states, with no delivery job.
+
+Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-finance-ui.py` after the cloud build to reproduce the shared D1 customer/manager journey. See docs/CLOUD_STAGING_D1_PHASE5.md for verification and remaining policy gates.

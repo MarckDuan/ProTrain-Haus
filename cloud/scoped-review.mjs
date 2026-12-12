@@ -5,7 +5,7 @@ const fail=(code,message,status=400)=>{throw new CloudBookingError(code,message,
 const scopedId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const only=(data,keys)=>{if(Object.keys(data).some(k=>!keys.includes(k)))fail('invalid_input','Unexpected test request field');};
 const manager=a=>{if(a.role!=='manager')fail('forbidden','Manager access required',403);};
-const publicCredit=e=>({id:e.id,product:e.product,start_date:e.start_date,end_date:e.end_date,available:e.available,periods:e.periods.map(({period,start_date,end_date,credit_limit,held,redeemed,review,available})=>({period,start_date,end_date,credit_limit,held,redeemed,review,available}))});
+const publicCredit=e=>({id:e.id,product:e.product,status:e.status,start_date:e.start_date,end_date:e.end_date,available:e.available,periods:e.periods.map(({period,start_date,end_date,credit_limit,held,redeemed,review,available})=>({period,start_date,end_date,credit_limit,held,redeemed,review,available}))});
 const publicBooking=b=>({id:b.id,session_id:b.session_id,status:b.status,version:b.version,credit_state:b.credit_state??null});
 export async function scopedReview({req,url,db,store,actor,identity,body}){
  const path=url.pathname,q=(sql,...args)=>db.prepare(sql).bind(...args);
@@ -24,6 +24,8 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
  };
  if(req.method==='GET'){
   if(path==='/api/scoped/me')return actor;
+  if(path==='/api/scoped/payments'){manager(actor);return {payments:await store.finance.payments()};}
+  if(path==='/api/scoped/reminders'){manager(actor);const id=url.searchParams.get('sessionId');await allowedSession(id);return {outbox:await store.finance.outbox(null,id)};}
   if(path==='/api/scoped/calendar'){
    return {sessions:await list("SELECT id,date,start,end,programme,title_en,title_zh,centre_id,status,capacity FROM pth_cloud_sessions WHERE (? IS NULL OR centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null)};
   }
@@ -31,7 +33,7 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
    const bookings=await list('SELECT b.id,b.session_id,b.status,b.version,u.state AS credit_state FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? ORDER BY b.seq',actor.id);
    const ids=await list('SELECT entitlement_id FROM pth_cloud_entitlement_learners WHERE learner_id=? ORDER BY entitlement_id',actor.id);
-   return {bookings:bookings.map(publicBooking),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
+   return {bookings:bookings.map(publicBooking),payments:await store.finance.payments(actor.id),outbox:await store.finance.outbox(actor.id),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
   }
   if(path==='/api/scoped/credits'){
    const id=url.searchParams.get('entitlementId');await creditAccess(id);
@@ -45,6 +47,9 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
  }
  if(req.method==='POST'){
   const data=await body(req);
+  if(path==='/api/scoped/checkout'){if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);only(data,['product','bookingId','requestKey','outcome']);return store.finance.checkout(data,actor.id);}
+  if(path==='/api/scoped/refund'){manager(actor);only(data,['paymentId']);return store.finance.refund(data,actor.id);}
+  if(path==='/api/scoped/reminders/prepare'){manager(actor);only(data,['sessionId','reference']);await allowedSession(data.sessionId);return store.finance.reminders(data,actor.id);}
   if(path==='/api/scoped/issue-guest'){manager(actor);only(data,['learnerId']);return identity.issue(data.learnerId,'guest',actor.id);}
   if(path==='/api/scoped/reserve'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);

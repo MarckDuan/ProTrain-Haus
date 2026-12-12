@@ -25,6 +25,7 @@ async function start(id,kind){
  await api('seed',{});
  await api('credits/issue',{product:'four_class',ownerId:'demo-review-member',reference:'demo-review-guide-four',startDate:'2027-01-01'});
  await api('credits/designate',{sessionId:'2027-01-29-0930-chinese-pastry',product:'four_class'});
+ await api('credits/designate',{sessionId:'2027-01-29-0930-chinese-pastry',product:'annual'});
  // One-time synthetic code goes directly to the same-origin redemption API.
  // No code is displayed, persisted or available as a real customer login.
  const issued=await api('review/issue',{actorId:id,kind});
@@ -57,17 +58,26 @@ async function render(){
  $('class-details').textContent=session?title(session)+' · '+session.title_zh:'No example class available · 暂无示例课程';
  if(actor.role==='guest'){
   account=await api('scoped/account');
-  const credit=account.entitlements.find(e=>e.product==='four_class');
+  const credit=account.entitlements.find(e=>e.product==='four_class'&&e.status==='active');
+  const annual=account.entitlements.find(e=>e.product==='annual'&&e.status==='active');
+  if(annual)credits.append(node('h3','Annual membership · 年度会员'),node('p',annual.available+' available monthly credits · 可用月度课时'));
   if(credit)credits.append(node('h3','Your 4-class package · 四课包'),node('div',String(credit.available)+' classes left','balance'),node('p','剩余可用课时 · Reservations hold credits until attendance or cancellation.','muted'));
   $('records-heading').textContent='My bookings · 我的预约';
   if(session){
    const existing=account.bookings.find(b=>b.session_id===session.id&&b.status!=='cancelled');
    if(existing)actions.append(node('p','Already booked · 已预约：'+describe(existing),'badge'));
    else if(credit&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use 1 class credit · 使用一次课时',()=>reserve(session,credit)));
+   else if(annual&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use monthly credit · 使用月度课时',()=>reserve(session,annual)));
    else if(!credit)actions.append(button('Request booking · 预约课程',()=>reserve(session,null)));
    else actions.append(node('p','This example class is not included in your package. 该课程不在示例课包内。','muted'));
   }
-  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));records.append(row);}
+  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));const paid=account.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
+   if(paid)row.append(node('p','Test payment · '+payStatus(paid),'badge'));
+   else if(!b.credit_state&&['requested','confirmed'].includes(b.status)){
+    row.append(button('Simulate S$158 payment · 模拟付款',()=>checkout('single','succeeded',b.id)));
+    row.append(button('Test failed payment · 模拟失败',()=>checkout('single','failed',b.id),true));
+   }
+   records.append(row);}
  }else{
   $('records-heading').textContent='Class roster · 报名名单';
   if(session){
@@ -83,7 +93,53 @@ async function render(){
   }
  }
  if(!records.children.length)records.append(node('p','No records yet · 暂无记录','muted'));
+ await renderFinance(session);
 }
+const products={single:'Single class · 单节',four_class:'4-class package · 四课包',annual:'Annual membership · 年度会员'};
+const payStatus=p=>({succeeded:'Paid · 模拟已付',failed:'Failed · 模拟失败',refunded:'Refunded · 模拟已退'})[p.status];
+const outboxLabels={confirmation:'Confirmation · 确认通知',cancellation:'Cancellation · 取消通知',reminder:'Class reminder · 课程提醒'};
+async function checkout(product,outcome,bookingId=null){
+ const key=actor.id+':pay:'+product+':'+(bookingId||'package')+':'+outcome;
+ if(!pending.has(key))pending.set(key,crypto.randomUUID());
+ await api('scoped/checkout',{product,outcome,bookingId,requestKey:pending.get(key)});
+ pending.delete(key);await render();notify('Test payment recorded. No money moved. 模拟付款已记录，未实际扣款。');
+}
+async function renderFinance(session){
+ const panel=$('finance');panel.replaceChildren();panel.hidden=actor.role==='instructor';
+ if(panel.hidden)return;
+ panel.append(node('h3','Payments & reminders · 模拟付款与提醒'),node('p','Test only. No money moves and no messages are sent. 仅内部模拟，不收款、不发送消息。','muted'));
+ let payments,outbox;
+ if(actor.role==='guest'){
+  payments=account.payments;outbox=account.outbox;
+  for(const [product,price] of [['four_class',568],['annual',998]]){
+   if(account.entitlements.some(e=>e.product===product&&e.status==='active'))continue;
+   const box=node('div','','row');box.append(node('strong',products[product]+' · S$'+price),button('Simulate purchase · 模拟购买 '+price,()=>checkout(product,'succeeded')),button('Test failure · 模拟失败 '+price,()=>checkout(product,'failed'),true));panel.append(box);
+  }
+ }else{
+  payments=(await api('scoped/payments')).payments;
+  outbox=session?(await api('scoped/reminders?sessionId='+encodeURIComponent(session.id))).outbox:[];
+  if(session){
+   const start=Date.parse(session.date+'T'+session.start+'+08:00');
+   const ref=new Date(start-86400000+28800000).toISOString().slice(0,16);
+   panel.append(button('Prepare 24-hour reminder · 生成24小时提醒',async()=>{const r=await api('scoped/reminders/prepare',{sessionId:session.id,reference:ref});await render();notify(r.prepared+' reminder previews prepared · 已生成提醒预览（未发送）');}));
+  }
+ }
+ panel.append(node('h3','Test receipts · 模拟收据'));
+ if(!payments.length)panel.append(node('p','No test receipts · 暂无模拟收据','muted'));
+ for(const p of payments){
+  const row=node('div','','row');row.append(node('strong',products[p.product]+' · S$'+p.amount_cents/100),node('p',payStatus(p),p.status==='failed'?'receipt-failed':p.status==='refunded'?'receipt-refunded':'badge'));
+  row.append(node('p','Recorded · 记录时间 '+new Intl.DateTimeFormat('en-SG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Singapore'}).format(new Date(p.at.replace(' ','T')+'Z'))+' SGT','muted'));
+  if(actor.role==='manager'){
+   row.append(node('p',personNames[p.learner_id]||'Synthetic participant · 示例学员','muted'));
+   if(p.status==='succeeded')row.append(button('Review full refund · 审核全额退款',async()=>{await api('scoped/refund',{paymentId:p.id});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or wholly unused package only · 仅已取消课程或未使用课包。','muted'));
+  }
+  panel.append(row);
+ }
+ panel.append(node('h3','Message previews · 提醒预览'));
+ if(!outbox.length)panel.append(node('p','No previews · 暂无预览','muted'));
+ for(const o of outbox){const row=node('div','','row');row.append(node('strong',outboxLabels[o.kind]),node('p',o.title_en+' · '+o.date+' '+o.start),node('p',o.state==='prepared'?'Prepared, not sent · 已准备，未发送':'Withdrawn · 已撤回','muted'));panel.append(row);}
+}
+
 async function reserve(session,credit){
  const key=actor.id+':'+session.id;
  if(!pending.has(key))pending.set(key,crypto.randomUUID());
