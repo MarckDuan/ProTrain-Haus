@@ -39,3 +39,9 @@ Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-members-ui.py` aft
 Manager sees the persistent centre directory, fixed named staff scope, per-centre planned/open/occupied counts, recent named schedule change history, and can register a third fixed synthetic centre and teacher. Choose an unopened class, centre and 1–30 synthetic seats; save its versioned draft or explicitly open test registration. Opened or historically booked sessions cannot be reassigned through this workflow. Guest calendar uses actual registered centre names and computed occupancy; instructors can attend only their assigned centre. This is central oversight, not independent franchise tenancy or real staff provisioning.
 
 Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-centres-ui.py` after cloud build. See docs/CLOUD_STAGING_D1_PHASE7.md.
+
+## Integrated brand preview (increment 8)
+
+Build from the GitHub development root with root Node dependencies and Python Pillow available. `npm run build --prefix cloud` builds the unchanged Astro source with WhatsApp disabled, creates delivery-only optimized copies, and embeds them plus the scoped guide in the one Worker ESM. No original image/page source is changed. The brand home is `/`; the previous engineering console moved to `/review/engineering/`. All three original local demo paths redirect to the scoped guide, so no browser-local mock appears in the cloud site. Brand calendar reads only non-private class status/remaining seats and links open sessions to the explicit guided role selection; only scoped API routes mutate actual synthetic D1. No real providers.
+
+Use `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-brand-ui.py` against an isolated local build. See docs/CLOUD_STAGING_D1_PHASE8.md and docs/DESIGNER_INDEPENDENT_ACCEPTANCE.md.

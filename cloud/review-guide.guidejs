@@ -6,6 +6,11 @@ const creditNames={held:'Credit reserved · 已锁定课时',redeemed:'Credit us
 const roles={'demo-review-ordinary':'Customer · 普通客户','demo-review-member':'Package member · 四课包客户','demo-manager':'Training centre manager · 工作人员','demo-branch-instructor':'Branch instructor · 分中心老师','demo-main-instructor':'Main instructor · 主中心老师','demo-satellite-instructor':'Satellite instructor · 新中心老师'};
 const personNames={'demo-review-ordinary':'Example customer · 示例客户','demo-review-member':'Example member · 示例会员'};
 let actor=null,sessions=[],allSessions=[],account=null,busy=false,chosenDraft=null;
+const entryParams=new URL(location.href).searchParams;
+const entryClass=/^[a-zA-Z0-9_-]{1,100}$/.test(entryParams.get('class')||'')?entryParams.get('class'):null;
+const entryTask=['booking','account','certificates','manager','finance'].includes(entryParams.get('task'))?entryParams.get('task'):null;
+const taskText={booking:'Calendar selection ready. Choose a customer experience to book. · 已从日历选择测试课程，请进入客户体验。',account:'Choose a customer experience to see bookings and credits. · 请选择客户身份查询预约与课时。',certificates:'Choose a customer or manager experience to verify an attendance record. · 请选择客户或经理体验验证测试记录。',manager:'Choose the manager experience for the operations workspace. · 请选择经理体验进入管理后台。',finance:'Choose a customer experience to review simulated purchasing. · 请选择客户体验模拟购买。'};
+if(entryTask){$('entry-task').hidden=false;$('entry-task').textContent=taskText[entryTask];}
 const pending=new Map();
 const notify=message=>$('message').textContent=message;
 const node=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
@@ -38,10 +43,15 @@ function title(s){return (s.member_activity?'Member activity · 会员专属 · 
 function selected(){return sessions.find(s=>s.id===$('classes').value);}
 function describe(b){return statusNames[b.status]||'Status updated · 状态已更新';}
 async function show(){
- $('home').hidden=true;$('experience').hidden=false;document.body.classList.add('in-experience');
+ $('entry-task').hidden=true;$('home').hidden=true;$('experience').hidden=false;document.body.classList.add('in-experience');
  $('role').textContent=roles[actor.id]||'Synthetic experience';
  $('heading').textContent=actor.role==='guest'?'Your course experience':'Manage class attendance';
- renderTasks();await reload();window.scrollTo(0,0);
+ renderTasks();await reload();
+ if(entryClass&&sessions.some(s=>s.id===entryClass)){
+  $('centre-filter').value='';await reload();$('classes').value=entryClass;await render();
+ }
+ const target=entryTask==='account'?'record-panel':entryTask==='certificates'&&actor.role!=='instructor'?'certificates':entryTask==='finance'&&actor.role!=='instructor'?'finance':null;
+ if(target)$(target).scrollIntoView({block:'start'});else window.scrollTo(0,0);
 }
 function renderTasks(){
  const tasks=$('tasks');tasks.replaceChildren();
@@ -233,7 +243,7 @@ async function reserve(session,credit){
  pending.delete(key);await reload();notify('Booking saved. Follow the status below. 预约已保存，请查看下方状态。');
 }
 document.querySelectorAll('[data-actor]').forEach(b=>b.addEventListener('click',()=>run(()=>start(b.dataset.actor,b.dataset.kind))));
-$('leave').addEventListener('click',()=>run(async()=>{await api('review/logout',{});actor=null;document.body.classList.remove('in-experience');$('experience').hidden=true;$('home').hidden=false;notify('Choose another experience. 请选择体验身份。');window.scrollTo(0,0);}));
+$('leave').addEventListener('click',()=>run(async()=>{await api('review/logout',{});actor=null;document.body.classList.remove('in-experience');$('experience').hidden=true;$('home').hidden=false;$('entry-task').hidden=!entryTask;notify('Choose another experience. 请选择体验身份。');window.scrollTo(0,0);}));
 $('refresh').addEventListener('click',()=>run(async()=>{await reload();notify('Records refreshed. 已刷新。');}));
 $('centre-filter').addEventListener('change',()=>run(async()=>{await reload();notify('Centre filter updated. 中心筛选已更新。');}));
 $('classes').addEventListener('change',()=>run(async()=>{await render();notify('Class selected. 已选择课程。');}));

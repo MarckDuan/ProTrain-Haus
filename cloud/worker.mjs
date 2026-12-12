@@ -6,14 +6,11 @@ import html from './console.html';
 import guide from './review-guide.html';
 import guideCSS from './review-guide.css';
 import guideJS from './review-guide.guidejs';
-import guideLogo from '../public/images/brand/protrain-haus-logo.png';
-import guidePhoto from '../public/images/courses/topics/chinese-pastry-dim-sum.webp';
+import brandAssets from './dist/brand-assets.mjs';
 const guideAssets={
  '/review/start/':[guide,'text/html; charset=utf-8'],
  '/review/guide.css':[guideCSS,'text/css; charset=utf-8'],
- '/review/guide.js':[guideJS,'text/javascript; charset=utf-8'],
- '/review/logo.png':[guideLogo,'image/png'],
- '/review/course.webp':[guidePhoto,'image/webp']
+ '/review/guide.js':[guideJS,'text/javascript; charset=utf-8']
 };
 import {reviewIdentity,reviewCookiePresent,expiredCookie} from './review-identity.mjs';
 import {scopedReview} from './scoped-review.mjs';
@@ -32,10 +29,24 @@ export function createHandler(rows=planned){
    // Identity is established by Sites and the project is kept owner-private.
    // Deliberately reject service-only calls with no signed-in visitor identity.
    if(!request.headers.get('oai-authenticated-user-id'))return json({error:'owner_sign_in_required',message:'Sign in with the authorized owner account'},401);
-   if(request.method==='GET'&&url.pathname==='/')return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
+   if(request.method==='GET'&&url.pathname==='/review/engineering/')return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
    if(request.method==='GET'&&Object.hasOwn(guideAssets,url.pathname)){
     const [asset,type]=guideAssets[url.pathname];
     return new Response(asset,{headers:{...headers,'Content-Type':type,'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+   }
+   if(request.method==='GET'){
+    const aliases={'/review/logo.png':'/images/brand/protrain-haus-logo.png','/review/course.webp':'/images/courses/topics/chinese-pastry-dim-sum.webp'};
+    const tasks={'/preview/account/':'account','/preview/certificates/':'certificates','/preview/admin/':'manager'};
+    if(Object.hasOwn(tasks,url.pathname))return new Response(null,{status:302,headers:{...headers,Location:'/review/start/?task='+tasks[url.pathname]}});
+    const path=Object.hasOwn(aliases,url.pathname)?aliases[url.pathname]:url.pathname;
+    if(Object.hasOwn(brandAssets,path)){
+     const [mime,encoding,data]=brandAssets[path];
+     const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+     const stream=encoding==='gzip'?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
+     return new Response(stream,{headers:{...headers,'Content-Type':mime,'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+    }
+    // Canonical trailing slash on the retained Astro routes only.
+    if(!path.endsWith('/')&&Object.hasOwn(brandAssets,path+'/'))return new Response(null,{status:308,headers:{...headers,Location:path+'/'+url.search}});
    }
    if(!url.pathname.startsWith('/api/'))return json({error:'not_found'},404);
    const store=cloudBookingStore(env.DB),identity=reviewIdentity(env.DB);
@@ -54,6 +65,11 @@ export function createHandler(rows=planned){
    if(url.pathname==='/api/review/redeem'&&request.method==='POST'){
     if(reviewCookiePresent(request))return json({error:'end_review_first'},403);
     const data=await body(request),result=await identity.redeem(data.code);return json({actor:result.actor},200,{'Set-Cookie':result.cookie});
+   }
+   if(url.pathname==='/api/review/calendar'&&request.method==='GET'){
+    // Only class metadata, never learner/staff/payment/booking identifiers. No writes on view.
+    const result=await env.DB.prepare("SELECT s.id,s.status,s.capacity,c.name_en AS centre_name_en,c.name_zh AS centre_name_zh,EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS member_activity,CASE WHEN s.capacity IS NULL THEN NULL ELSE MAX(0,s.capacity-(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show'))) END AS remaining FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id ORDER BY s.date,s.start").all();
+    return json({sessions:result.results});
    }
    if(url.pathname.startsWith('/api/scoped/')){
     const actor=await identity.current(request);

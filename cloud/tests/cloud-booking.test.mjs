@@ -386,3 +386,28 @@ test('D1 registered centres and fixed staff: draft version, publish, capacity, c
   assert.equal((await scoped(manager,'centres')).data.audit.length,2);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
+
+test('D1 brand delivery is authenticated and read-only calendar metadata stays separate from scoped operations',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-brand-'));const mf=start(folder);
+ try{
+  await migrate(mf);
+  const header={'oai-authenticated-user-id':'local-test-fixture-owner'};
+  const get=(path,auth=true)=>mf.dispatchFetch(origin+path,{headers:auth?header:{},redirect:'manual'});
+  assert.equal((await get('/',false)).status,401);
+  const home=await get('/');assert.equal(home.status,200);assert.equal(home.headers.get('x-robots-tag'),'noindex, nofollow');assert.match(await home.text(),/cloud-staging-bar/);
+  const calendar=await get('/calendar/');const html=await calendar.text();assert.match(html,/brand\/calendar\.js/);assert(!html.includes('booking-dialog'));assert(!html.includes('/preview/account/'));
+  const old=await get('/preview/account/');assert.equal(old.status,302);assert.equal(old.headers.get('location'),'/review/start/?task=account');
+  assert.equal((await get('/api/review/calendar',false)).status,401);
+  const before=(await api(mf,'/api/review/calendar')).data;assert.equal(before.sessions.length,0);
+  assert.equal((await api(mf,'/api/overview')).data.sessions,0);
+  await api(mf,'/api/seed',{});
+  const meta=(await api(mf,'/api/review/calendar')).data.sessions;
+  assert.equal(meta.length,151);assert.equal(meta.find(x=>x.id===classId).remaining,2);
+  assert.deepEqual(Object.keys(meta.find(x=>x.id===classId)).sort(),['id','status','capacity','centre_name_en','centre_name_zh','member_activity','remaining'].sort());
+  assert.equal((await api(mf,'/api/scoped/account')).status,401);
+  const booking=await api(mf,'/api/reserve',{sessionId:classId,learnerId:'demo-brand-booking',requestKey:'brand-reservation'});
+  assert.equal(booking.status,201);
+  assert.equal((await api(mf,'/api/review/calendar')).data.sessions.find(x=>x.id===classId).remaining,1);
+  const image=await get('/images/categories/01-home-beauty-wellness-hero.png');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/webp');assert((await image.arrayBuffer()).byteLength>1000);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
