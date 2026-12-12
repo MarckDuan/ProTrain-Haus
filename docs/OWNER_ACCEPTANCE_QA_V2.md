@@ -33,3 +33,8 @@ The owner should judge a small number of business outputs and approve business p
 5. Independent company-controlled staging infrastructure and sandbox identities/delivery; formal business approval precedes real data, payment, notifications or production domain release.
 
 All functional and visual changes are isolated to dev and the existing private acceptance site. Production branch/domain, Netlify protection and original images unchanged.
+
+## Final V2 verification checkpoint
+- Owner-private Site version 2 deployment `appgdep_6b1cacc0311881919f9f7e424e6a11f0` returned succeeded; owner-only access reconfirmed. Entry: <https://protrain-haus-acceptance-20261212.rhys1.chatgpt.site/review/start/>. V2 uses a separate browser-session fixture namespace so previous synthetic V1 data is not overwritten.
+- In addition to the integrated local and private guided regressions above, all nine original focused browser suites individually passed at both 390 and 1440px: connected booking/FIFO/persistence, credit lifecycle, genuine local guest code/revocation, staff roles, test checkout failure/success/refund, reminder preview/withdrawal, annual event eligibility, test certificate issue/verification/revocation, and centre filtering/attendance/audit.
+- Original production source branch refs reconfirmed unchanged; dev commit `3dc493164aa9bfb9e49273471600887d1738d2a8` and PR #1 remain draft and unmerged.
