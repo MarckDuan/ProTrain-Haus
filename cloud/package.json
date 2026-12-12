@@ -1,0 +1,20 @@
+{
+  "name": "protrain-cloud-staging",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node build.mjs",
+    "pretest": "npm run build"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.2"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "miniflare": "4.20260730.0",
+    "esbuild": "0.28.2"
+  }
+}

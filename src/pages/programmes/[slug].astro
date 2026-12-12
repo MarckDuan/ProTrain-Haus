@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import { programmes, type Programme } from '../../data/programmes';
+import '../../styles/digital.css';
+export function getStaticPaths() { return programmes.map(p=>({params:{slug:p.slug},props:{programme:p}})); }
+const {programme:p}=Astro.props as {programme:Programme};
+---
+<BaseLayout title={`${p.titleEn} | ProTrain Haus`} description={p.summaryEn}>
+ <div class="digital-page page-shell">
+  <p class="digital-preview">Development preview · 测试版，非正式招生信息</p>
+  <a class="digital-link" href="/programmes/">← All programmes 全部课程</a>
+  <header class="directory-heading digital-intro"><p class="eyebrow">{p.audienceEn}</p><h1>{p.titleEn}</h1><p class="directory-heading__zh">{p.titleZh}</p><p class="directory-heading__intro">{p.summaryEn}<span lang="zh">{p.summaryZh}</span></p></header>
+  <div class="digital-detail">
+   {p.image && <img class="digital-feature-image" src={p.image} alt="" width="640" height="480"/>}
+   <section class="digital-panel">
+    <h2>What you'll learn <span class="digital-zh">学习内容</span></h2>
+    <ul class="digital-topics">{p.detailsEn.map((d,i)=><li>{d}<span class="digital-zh">{p.detailsZh[i]}</span></li>)}</ul>
+    {p.price&&<p class="digital-price">{p.price}</p>}
+    {p.format==='scheduled' ? <a class="digital-primary" href={`/calendar/?programme=${p.slug}`}>View planned dates <span lang="zh">查看计划排期</span></a> : <WhatsAppButton message={`Hi, I'd like to enquire about ${p.titleEn}. / 您好，我想了解${p.titleZh}。`} labelEn="Discuss training arrangements" labelZh="咨询培训安排"/>}
+    {p.slug==='arrival-training'&&<p class="digital-zh">Training dates, transport and additional arrangements are confirmed individually. 培训日期、接送及额外安排需单独确认。</p>}
+   </section>
+  </div>
+ </div>
+</BaseLayout>

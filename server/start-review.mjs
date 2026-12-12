@@ -1,0 +1,23 @@
+// Run from repository root after npm run build. Never publish this service.
+import {existsSync,rmSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {createReviewFixture} from './review-fixture.mjs';
+if(!existsSync('dist/index.html'))throw Error('Build the site first: npm run build');
+const fixture=createReviewFixture();
+const env={...process.env,PORT:'0',PROTRAIN_STAGING_DB:fixture.dbFile,PROTRAIN_STAGING_STAFF_ACCOUNTS:JSON.stringify(fixture.accounts)};delete env.PROTRAIN_STAGING_STAFF_TOKEN;
+const child=spawn(process.execPath,['server/staging-server.mjs'],{env,stdio:['ignore','pipe','inherit']});
+let output='',announced=false;
+child.stdout.on('data',chunk=>{output+=chunk;const matched=output.match(/127\.0\.0\.1:(\d+)/);if(!matched||announced)return;announced=true;
+ const base='http://127.0.0.1:'+matched[1];
+ console.log('\nProTrain Haus · LOCAL review only / 本地测试，仅虚拟数据');
+ console.log('Website: '+base+'/');console.log('Calendar: '+base+'/calendar/');console.log('Manager: '+base+'/preview/admin/');console.log('Customer: '+base+'/preview/account/');console.log('Verify: '+base+'/preview/certificates/');
+ console.log('\nLocal-only STAFF review credentials (random per run):');for(const a of fixture.accounts)console.log(a.username+' ('+a.role+') : '+a.password);
+ console.log('\nCustomer '+fixture.learner+' access code (30 min): '+fixture.guest.code);
+ console.log('Shared friend '+fixture.friend+' access code (30 min): '+fixture.friendAccess.code);
+ console.log('Test certificate code: '+fixture.certificateCode);
+ console.log('Use the manager to issue fresh codes after expiry. Ctrl+C stops and deletes this isolated demo database.\n');
+});
+const cleanup=()=>rmSync(fixture.folder,{recursive:true,force:true});
+child.on('error',error=>{cleanup();console.error('Local review failed:',error.message);process.exitCode=1;});
+child.on('exit',code=>{cleanup();process.exitCode=code??0;});
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{if(!child.killed)child.kill('SIGTERM');});

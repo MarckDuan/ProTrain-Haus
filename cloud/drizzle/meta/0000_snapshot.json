@@ -1,0 +1,357 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "49d0f75a-fc38-4b99-bb34-be511a8e53f5",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "pth_cloud_audit": {
+      "name": "pth_cloud_audit",
+      "columns": {
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "mutation_id": {
+          "name": "mutation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {
+        "pth_cloud_audit_mutation_id_unique": {
+          "name": "pth_cloud_audit_mutation_id_unique",
+          "columns": [
+            "mutation_id"
+          ],
+          "isUnique": true
+        },
+        "pth_cloud_audit_session": {
+          "name": "pth_cloud_audit_session",
+          "columns": [
+            "session_id",
+            "seq"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "pth_cloud_audit_booking_id_pth_cloud_bookings_id_fk": {
+          "name": "pth_cloud_audit_booking_id_pth_cloud_bookings_id_fk",
+          "tableFrom": "pth_cloud_audit",
+          "tableTo": "pth_cloud_bookings",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pth_cloud_audit_session_id_pth_cloud_sessions_id_fk": {
+          "name": "pth_cloud_audit_session_id_pth_cloud_sessions_id_fk",
+          "tableFrom": "pth_cloud_audit",
+          "tableTo": "pth_cloud_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pth_cloud_bookings": {
+      "name": "pth_cloud_bookings",
+      "columns": {
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "learner_id": {
+          "name": "learner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "last_mutation": {
+          "name": "last_mutation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {
+        "pth_cloud_bookings_id_unique": {
+          "name": "pth_cloud_bookings_id_unique",
+          "columns": [
+            "id"
+          ],
+          "isUnique": true
+        },
+        "pth_cloud_bookings_request_key_unique": {
+          "name": "pth_cloud_bookings_request_key_unique",
+          "columns": [
+            "request_key"
+          ],
+          "isUnique": true
+        },
+        "pth_cloud_one_active": {
+          "name": "pth_cloud_one_active",
+          "columns": [
+            "session_id",
+            "learner_id"
+          ],
+          "isUnique": true,
+          "where": "\"pth_cloud_bookings\".\"status\" in ('requested','confirmed','waitlisted','attended','no_show')"
+        },
+        "pth_cloud_session_status_fifo": {
+          "name": "pth_cloud_session_status_fifo",
+          "columns": [
+            "session_id",
+            "status",
+            "seq"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "pth_cloud_bookings_session_id_pth_cloud_sessions_id_fk": {
+          "name": "pth_cloud_bookings_session_id_pth_cloud_sessions_id_fk",
+          "tableFrom": "pth_cloud_bookings",
+          "tableTo": "pth_cloud_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "pth_cloud_booking_status": {
+          "name": "pth_cloud_booking_status",
+          "value": "\"pth_cloud_bookings\".\"status\" in ('requested','confirmed','waitlisted','cancelled','attended','no_show')"
+        },
+        "pth_cloud_synthetic_id": {
+          "name": "pth_cloud_synthetic_id",
+          "value": "\"pth_cloud_bookings\".\"learner_id\" glob 'demo-*'"
+        }
+      }
+    },
+    "pth_cloud_sessions": {
+      "name": "pth_cloud_sessions",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "start": {
+          "name": "start",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end": {
+          "name": "end",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "programme": {
+          "name": "programme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_en": {
+          "name": "title_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_zh": {
+          "name": "title_zh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "centre_id": {
+          "name": "centre_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'demo-main'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'planned'"
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "pth_cloud_session_status": {
+          "name": "pth_cloud_session_status",
+          "value": "\"pth_cloud_sessions\".\"status\" in ('planned','open','cancelled')"
+        },
+        "pth_cloud_session_capacity": {
+          "name": "pth_cloud_session_capacity",
+          "value": "(\"pth_cloud_sessions\".\"capacity\" is null or \"pth_cloud_sessions\".\"capacity\">0) and (\"pth_cloud_sessions\".\"status\"<>'open' or \"pth_cloud_sessions\".\"capacity\" is not null)"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
