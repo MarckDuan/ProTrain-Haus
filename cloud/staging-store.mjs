@@ -4,6 +4,7 @@
 import { cloudEntitlements, creditTransitionSteps } from "./entitlements.mjs";
 import {cloudFinance,outboxTransitionSteps} from "./staging-finance.mjs";
 import {cloudMembers} from "./staging-members.mjs";
+import {cloudCentres} from "./staging-centres.mjs";
 export class CloudBookingError extends Error{
  constructor(code,message,status=400){super(message);this.code=code;this.status=status;}
 }
@@ -26,7 +27,7 @@ export function cloudBookingStore(db){
   for(let i=0;i<planned.length;i+=30){
    await db.batch(planned.slice(i,i+30).map(r=>q(`INSERT OR IGNORE INTO pth_cloud_sessions(id,date,start,end,programme,title_en,title_zh) VALUES(?,?,?,?,?,?,?)`,r.id,r.date,r.start,r.end,r.programme,r.titleEn,r.titleZh)));
   }
-  await db.batch(fixtureClasses.map(f=>q("UPDATE pth_cloud_sessions SET status='open',capacity=?,centre_id=? WHERE id=? AND status='planned'",f.capacity,f.centre,f.id)));
+  await db.batch(fixtureClasses.map(f=>q("UPDATE pth_cloud_sessions SET status='open',capacity=?,centre_id=? WHERE id=? AND status='planned' AND schedule_version=1",f.capacity,f.centre,f.id)));
   return {planned:await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions'),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date")};
  }
  async function reserve({sessionId,learnerId,requestKey},actor="demo-guest"){
@@ -98,5 +99,5 @@ export function cloudBookingStore(db){
  async function overview(){
   return {sessions:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions')).count),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date"),bookings:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_bookings')).count),audit:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_audit')).count)};
  }
- return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session),finance:cloudFinance(db),members:cloudMembers(db,session)};
+ return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session),finance:cloudFinance(db),members:cloudMembers(db,session),centres:cloudCentres(db,session)};
 }

@@ -4,14 +4,16 @@
 <main class="wrap">
 <section class="hero"><div><p class="eyebrow">PROTRAIN HAUS · COURSE SERVICES</p><h1>Learn. Book. Manage.</h1><p class="sub">课程预约与管理体验</p><p>Explore a real shared test database as a customer or a member of staff. No app, no personal information, no payment.</p><p class="muted">仅限合成测试资料。不需要下载 App、输入验证码或真实个人信息。</p></div><img src="/review/course.webp" alt="Chinese pastry training"></section>
 <p id="message" role="status" aria-live="polite"></p>
-<section id="home"><h2>Choose your experience <small>选择体验身份</small></h2><p>Try a booking first, then switch to staff to confirm attendance.</p>
+<section id="home"><h2>Choose your experience <small>选择体验身份</small></h2><p>Start with a customer booking, then switch to the manager to confirm it. 每次只体验一个角色；数据会实时共享。</p>
 <div class="choices">
 <button class="choice" data-actor="demo-review-ordinary" data-kind="guest"><span>01 · CUSTOMER</span><strong>Book a class</strong><small>普通客户 · 预约课程、查看记录</small></button>
 <button class="choice" data-actor="demo-review-member" data-kind="guest"><span>02 · MEMBER</span><strong>Use my class package</strong><small>四课包客户 · 查看剩余课时、预约</small></button>
 <button class="choice" data-actor="demo-manager" data-kind="staff"><span>03 · STAFF</span><strong>Manage bookings</strong><small>工作人员 · 确认、取消及签到</small></button>
 <button class="choice" data-actor="demo-branch-instructor" data-kind="staff"><span>04 · INSTRUCTOR</span><strong>Record attendance</strong><small>分中心老师 · 本中心课程</small></button>
-</div><p class="muted">Starting a role prepares two example classes and one synthetic 4-class package if needed. Existing test records are retained.</p></section>
+</div><details id="extra-roles"><summary>More centre roles · 其他中心角色</summary><div class="choices"><button class="choice" data-actor="demo-main-instructor" data-kind="staff"><span>05 · INSTRUCTOR</span><strong>Main centre attendance</strong><small>主中心老师 · 本中心课程</small></button>
+<button class="choice" data-actor="demo-satellite-instructor" data-kind="staff"><span>06 · NEW CENTRE</span><strong>Satellite attendance</strong><small>新测试中心 · 请先由经理注册中心</small></button>
+</div></details><p class="muted">Starting a role prepares two example classes and one synthetic 4-class package if needed. Existing test records are retained.</p></section>
 <section id="experience" hidden><div class="toolbar"><div><p class="eyebrow" id="role"></p><h2 id="heading"></h2></div><button id="leave" class="secondary">Switch experience · 返回</button></div>
-<div id="credits"></div><section class="panel"><h3>Available test classes <small>示例课程</small></h3><label for="classes">Choose a class · 选择课程</label><select id="classes"></select><p id="class-details" class="muted"></p><div id="actions"></div></section>
-<section class="panel"><div class="toolbar"><h3 id="records-heading">My bookings</h3><button id="refresh" class="secondary">Refresh · 刷新</button></div><div id="records"></div></section><section id="certificates" class="panel" hidden></section><section id="finance" class="panel" hidden></section></section>
+<nav id="tasks" aria-label="Quick tasks" class="task-nav"></nav><div id="credits"></div><section id="class-panel" class="panel"><h3>Available test classes <small>示例课程</small></h3><div id="centre-filter-box" hidden><label for="centre-filter">Filter by centre · 按中心筛选</label><select id="centre-filter"></select></div><label for="classes">Choose a class · 选择课程</label><select id="classes"></select><p id="class-details" class="muted"></p><div id="actions"></div></section>
+<section id="record-panel" class="panel"><div class="toolbar"><h3 id="records-heading">My bookings</h3><button id="refresh" class="secondary">Refresh · 刷新</button></div><div id="records"></div></section><section id="certificates" class="panel" hidden></section><section id="finance" class="panel" hidden></section><section id="centres" class="panel" hidden></section></section>
 </main><footer class="wrap">ProTrain Haus · Synthetic data only · 非正式官网，不收款</footer></body></html>

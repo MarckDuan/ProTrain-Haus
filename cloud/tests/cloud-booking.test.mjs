@@ -131,6 +131,7 @@ test('D1 additive migration preserves pre-existing booking and audit records',as
   await apply('0002_vengeful_lethal_legion.sql');
   await apply('0003_wet_the_renegades.sql');
   await apply('0004_perpetual_the_anarchist.sql');
+  await apply('0005_friendly_speed.sql');
   const old=(await api(mf,'/api/roster?sessionId=demo-old-session')).data;assert.equal(old.bookings.length,1);assert.equal(old.bookings[0].id,'demo-old-booking');
   assert.equal((await api(mf,'/api/overview')).data.audit,1);
   assert.equal((await api(mf,'/api/status',{bookingId:'demo-old-booking',target:'cancelled',version:1})).status,200);
@@ -328,5 +329,60 @@ test('D1 annual member activities and reviewed attendance certificates: atomic r
   await mf.dispose();mf=start(folder);
   assert.deepEqual((await verify(cert.code)).data,{status:'revoked'});
   assert.equal((await scoped(loser,'account')).data.entitlements[0].available,12);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
+
+test('D1 registered centres and fixed staff: draft version, publish, capacity, centre role and persistence',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-centres-'));let mf=start(folder);
+ try{
+  await migrate(mf);await api(mf,'/api/seed',{});
+  const login=async(actorId,kind)=>{const response=await api(mf,'/api/review/issue',{actorId,kind});assert.equal(response.status,201);return (await api(mf,'/api/review/redeem',{code:response.data.code})).cookie;};
+  const manager=await login('demo-manager','staff'),main=await login('demo-main-instructor','staff'),branch=await login('demo-branch-instructor','staff'),guest=await login('demo-centre-guest','guest');
+  const scoped=(cookie,path,data)=>api(mf,'/api/scoped/'+path,data,{headers:{Cookie:cookie}});
+  const draft='2027-01-22-0930-chinese-pastry';
+  assert.equal((await scoped(manager,'centres')).data.centres.length,2);
+  assert.equal((await scoped(branch,'centres')).status,403);
+  assert.equal((await scoped(guest,'centres/register',{})).status,403);
+  assert.equal((await api(mf,'/api/review/issue',{actorId:'demo-satellite-instructor',kind:'staff'})).status,400);
+  assert.equal((await api(mf,'/api/review/issue',{actorId:'demo-satellite-instructor',kind:'guest'})).status,400);
+  assert.equal((await scoped(manager,'centres/register',{})).data.directory.centres.length,3);
+  assert.equal((await scoped(manager,'centres/register',{})).data.replayed,true);
+  const satellite=await login('demo-satellite-instructor','staff');
+  assert.equal((await scoped(satellite,'me')).data.centre_id,'demo-satellite');
+  const cfg=(cookie,sessionId,centreId,capacity,version,publish)=>scoped(cookie,'centres/schedule',{sessionId,centreId,capacity,version,publish});
+  assert.equal((await cfg(branch,draft,'demo-branch',2,1,false)).status,403);
+  assert.equal((await cfg(manager,draft,'demo-missing',2,1,false)).status,409);
+  assert.equal((await cfg(manager,draft,'demo-branch',0,1,false)).status,400);
+  assert.equal((await cfg(manager,classId,'demo-branch',2,1,false)).status,409);
+  assert.equal((await cfg(manager,'2027-01-13-0930-special-events','demo-branch',2,1,true)).status,409);
+  const saved=await cfg(manager,draft,'demo-branch',3,1,false);assert.equal(saved.status,200);assert.equal(saved.data.session.schedule_version,2);
+  assert.equal((await cfg(manager,draft,'demo-main',1,1,true)).status,409);
+  const race=await Promise.all([cfg(manager,draft,'demo-satellite',1,2,true),cfg(manager,draft,'demo-satellite',1,2,true)]);
+  assert.equal(race.filter(r=>r.status===200).length,1);assert.equal(race.filter(r=>r.status===409).length,1);
+  const published=(await scoped(guest,'calendar')).data.sessions.find(s=>s.id===draft);
+  assert.equal(published.centre_name_en,'Satellite centre');assert.equal(published.status,'open');assert.equal(published.capacity,1);
+  assert.equal(published.test_checkout_enabled,0);
+  assert(!((await scoped(main,'calendar')).data.sessions.some(s=>s.id===draft)));
+  assert(!((await scoped(branch,'calendar')).data.sessions.some(s=>s.id===draft)));
+  assert((await scoped(satellite,'calendar')).data.sessions.some(s=>s.id===draft));
+  const b=(await scoped(guest,'reserve',{sessionId:draft,requestKey:'centre-guest-book'})).data.booking;
+  const other=await login('demo-centre-other','guest');
+  const waiting=(await scoped(other,'reserve',{sessionId:draft,requestKey:'centre-wait-book'})).data.booking;
+  assert.equal(waiting.status,'waitlisted');
+  assert.equal((await cfg(manager,draft,'demo-main',3,3,true)).status,409);
+  assert.equal((await scoped(main,'roster?sessionId='+draft)).status,403);
+  assert.equal((await scoped(satellite,'roster?sessionId='+draft)).data.bookings.length,2);
+  assert.equal((await scoped(satellite,'status',{bookingId:b.id,target:'confirmed',version:1})).status,403);
+  await scoped(manager,'status',{bookingId:b.id,target:'confirmed',version:1});
+  assert.equal((await scoped(branch,'status',{bookingId:b.id,target:'attended',version:2})).status,403);
+  assert.equal((await scoped(satellite,'status',{bookingId:b.id,target:'attended',version:2})).status,200);
+  await api(mf,'/api/seed',{});
+  const dir=(await scoped(manager,'centres')).data;
+  assert.equal(dir.audit.length,2);assert.equal(dir.audit[0].actor,'demo-manager');
+  assert.equal(dir.centres.find(c=>c.id==='demo-satellite').opened,1);
+  assert.equal(dir.centres.find(c=>c.id==='demo-satellite').occupied,1);
+  await mf.dispose();mf=start(folder);
+  assert.equal((await scoped(satellite,'roster?sessionId='+draft)).data.bookings[0].status,'attended');
+  assert.equal((await scoped(manager,'centres')).data.audit.length,2);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

@@ -5,7 +5,7 @@ import {sqliteTable,text,integer,index,uniqueIndex,check} from 'drizzle-orm/sqli
 export const sessions=sqliteTable('pth_cloud_sessions',{
  id:text('id').primaryKey(),date:text('date').notNull(),start:text('start').notNull(),end:text('end').notNull(),
  programme:text('programme').notNull(),titleEn:text('title_en').notNull(),titleZh:text('title_zh').notNull(),
- centreId:text('centre_id').notNull().default('demo-main'),status:text('status').notNull().default('planned'),capacity:integer('capacity'),
+ centreId:text('centre_id').notNull().default('demo-main'),status:text('status').notNull().default('planned'),capacity:integer('capacity'),scheduleVersion:integer('schedule_version').notNull().default(1),
 },t=>[
  check('pth_cloud_session_status',sql`${t.status} in ('planned','open','cancelled')`),
  check('pth_cloud_session_capacity',sql`(${t.capacity} is null or ${t.capacity}>0) and (${t.status}<>'open' or ${t.capacity} is not null)`)
@@ -117,3 +117,19 @@ export const certificates=sqliteTable('pth_cloud_certificates',{
  issuedBy:text('issued_by').notNull(),issuedAt:text('issued_at').notNull().default(sql`CURRENT_TIMESTAMP`),
  revokedBy:text('revoked_by'),revokedAt:text('revoked_at')
 },t=>[check('pth_cloud_certificate_revocation',sql`(${t.revokedBy} is null and ${t.revokedAt} is null) or (${t.revokedBy} is not null and ${t.revokedAt} is not null)`)]);
+
+// Fixed synthetic centre directory and named test staff assignments.
+export const centres=sqliteTable('pth_cloud_centres',{
+ id:text('id').primaryKey(),nameEn:text('name_en').notNull(),nameZh:text('name_zh').notNull(),createdBy:text('created_by').notNull(),
+ createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`)
+});
+export const centreStaff=sqliteTable('pth_cloud_centre_staff',{
+ actorId:text('actor_id').primaryKey(),role:text('role').notNull(),centreId:text('centre_id').references(()=>centres.id),
+ assignedBy:text('assigned_by').notNull(),assignedAt:text('assigned_at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[check('pth_cloud_staff_scope',sql`(${t.role}='manager' and ${t.centreId} is null) or (${t.role}='instructor' and ${t.centreId} is not null)`)]);
+export const scheduleAudit=sqliteTable('pth_cloud_schedule_audit',{
+ id:text('id').primaryKey(),sessionId:text('session_id').notNull().references(()=>sessions.id),actor:text('actor').notNull(),
+ version:integer('version').notNull(),fromCentre:text('from_centre').notNull(),toCentre:text('to_centre').notNull(),
+ fromCapacity:integer('from_capacity'),toCapacity:integer('to_capacity').notNull(),toStatus:text('to_status').notNull(),
+ at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[uniqueIndex('pth_cloud_schedule_version').on(t.sessionId,t.version)]);

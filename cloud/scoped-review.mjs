@@ -24,11 +24,12 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
  };
  if(req.method==='GET'){
   if(path==='/api/scoped/me')return actor;
+  if(path==='/api/scoped/centres'){manager(actor);return store.centres.directory();}
   if(path==='/api/scoped/certificates'){manager(actor);const id=url.searchParams.get('sessionId');await allowedSession(id);return {certificates:await store.members.certificates(null,id)};}
   if(path==='/api/scoped/payments'){manager(actor);return {payments:await store.finance.payments()};}
   if(path==='/api/scoped/reminders'){manager(actor);const id=url.searchParams.get('sessionId');await allowedSession(id);return {outbox:await store.finance.outbox(null,id)};}
   if(path==='/api/scoped/calendar'){
-   return {sessions:await list("SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,s.centre_id,s.status,s.capacity,EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS member_activity,COALESCE((SELECT c.enabled FROM pth_cloud_certificate_eligibility c WHERE c.session_id=s.id),0) AS certificate_enabled FROM pth_cloud_sessions s WHERE (? IS NULL OR centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null)};
+   return {sessions:await list("SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,s.centre_id,s.status,s.capacity,s.schedule_version,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show')) AS occupied,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted') AS waiting,COALESCE(c.name_en,'Test centre') AS centre_name_en,COALESCE(c.name_zh,'测试中心') AS centre_name_zh,(s.id IN ('2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events')) AS test_checkout_enabled,EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS member_activity,COALESCE((SELECT c.enabled FROM pth_cloud_certificate_eligibility c WHERE c.session_id=s.id),0) AS certificate_enabled FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id WHERE (? IS NULL OR s.centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null)};
   }
   if(path==='/api/scoped/account'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
@@ -48,6 +49,8 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
  }
  if(req.method==='POST'){
   const data=await body(req);
+  if(path==='/api/scoped/centres/register'){manager(actor);only(data,[]);return store.centres.registerSatellite(actor.id);}
+  if(path==='/api/scoped/centres/schedule'){manager(actor);only(data,['sessionId','centreId','capacity','version','publish']);return store.centres.configure(data,actor.id);}
   if(path==='/api/scoped/activities/open'){manager(actor);only(data,[]);return store.members.openActivity(actor.id);}
   if(path==='/api/scoped/activities/register'){if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);only(data,['sessionId','requestKey']);return store.members.register(data,actor.id);}
   if(path==='/api/scoped/certificates/configure'){manager(actor);only(data,['sessionId','enabled']);return store.members.configureCertificate(data,actor.id);}

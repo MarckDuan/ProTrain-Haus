@@ -36,6 +36,13 @@
       "when": 1797063168214,
       "tag": "0004_perpetual_the_anarchist",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797066811913,
+      "tag": "0005_friendly_speed",
+      "breakpoints": true
     }
   ]
 }

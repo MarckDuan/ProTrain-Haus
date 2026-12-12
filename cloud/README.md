@@ -33,3 +33,9 @@ Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-finance-ui.py` aft
 Manager may explicitly open the one-seat planned example special event as annual-member-only. It cannot be paid as an ordinary class or consume course credits; the effective annual entitlement must cover the event date. No waitlist in this test. Cancellation releases the seat; active/attended/no-show activity rights block simulated full refund, and a refunded entitlement cannot register. Managers may enable test attendance records for ordinary classes, explicitly issue after check-in and revoke; customer sees only own reference, with optional private minimal verification. This is not a professional certificate or proof of holder identity.
 
 Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-members-ui.py` after cloud build for the combined local D1 journey. See docs/CLOUD_STAGING_D1_PHASE6.md.
+
+## Synthetic centre planning and staff (increment 7)
+
+Manager sees the persistent centre directory, fixed named staff scope, per-centre planned/open/occupied counts, recent named schedule change history, and can register a third fixed synthetic centre and teacher. Choose an unopened class, centre and 1–30 synthetic seats; save its versioned draft or explicitly open test registration. Opened or historically booked sessions cannot be reassigned through this workflow. Guest calendar uses actual registered centre names and computed occupancy; instructors can attend only their assigned centre. This is central oversight, not independent franchise tenancy or real staff provisioning.
+
+Run `CHROMIUM_PATH=/path/to/chromium python cloud/tests/cloud-centres-ui.py` after cloud build. See docs/CLOUD_STAGING_D1_PHASE7.md.

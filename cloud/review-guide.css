@@ -9,3 +9,7 @@ body.in-experience .hero{display:none}body.in-experience main{padding-top:24px}#
 #certificates input{width:min(100%,31rem);max-width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--white);margin:0 8px 8px 0}.certificate-code{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}#cert-result:not(:empty){padding:10px 0}
 
 #certificate-lookup{margin-top:14px}#certificate-lookup summary{cursor:pointer;font-weight:600;color:var(--ink);padding:8px 0}#certificate-lookup[open] summary{margin-bottom:10px}
+
+.task-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.task-nav a{border:1px solid var(--line);background:var(--white);border-radius:10px;padding:9px 13px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}.task-nav a:focus-visible{outline:3px solid #981b1e}#centre-filter-box{margin-bottom:14px}.centre-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}.centre-card{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:14px}.centre-card p{margin:8px 0 0;font-size:14px}.centre-card strong{display:block}#centres h3:not(:first-child){margin-top:24px}#centres select,#centres input{margin-bottom:12px}#centres input{display:block;width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--white)}#centres button{margin:0 8px 8px 0}section{scroll-margin-top:16px}
+
+#extra-roles summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--ink)}
