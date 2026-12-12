@@ -1,6 +1,7 @@
 // D1 binding adapter for synthetic owner-private cloud staging.
 // D1 batch() is an atomic transaction; capacity decisions and all related audit/queue writes
 // occur in one serialized batch. The original Node SQLite store remains unchanged.
+import { cloudEntitlements, creditTransitionSteps } from "./entitlements.mjs";
 export class CloudBookingError extends Error{
  constructor(code,message,status=400){super(message);this.code=code;this.status=status;}
 }
@@ -38,11 +39,11 @@ export function cloudBookingStore(db){
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.learner_id=? AND b.status IN ${active})`,id,learnerId,requestKey,mutation,sessionId,requestKey,learnerId),
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
        SELECT last_mutation,id,session_id,'demo-guest','reserve',NULL,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,id,mutation),
-   q('SELECT id,session_id,learner_id,request_key,status,version,seq FROM pth_cloud_bookings WHERE request_key=?',requestKey)
+   q('SELECT b.*,u.entitlement_id FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.request_key=?',requestKey)
   ]);
   const prior=rows(result[2])[0];
   if(prior){
-   if(prior.session_id!==sessionId||prior.learner_id!==learnerId)fail('idempotency_conflict','Request key used for a different test booking',409);
+   if(prior.session_id!==sessionId||prior.learner_id!==learnerId||prior.entitlement_id!==null)fail('idempotency_conflict','Request key used for a different test booking',409);
    return {booking:prior,replayed:!changes(result[0]),session:await session(sessionId)};
   }
   const s=await session(sessionId);
@@ -62,6 +63,7 @@ export function cloudBookingStore(db){
        WHERE id=? AND version=? AND status IN (${marks})`,mutation,target,bookingId,version,...allowed),
    q(`UPDATE pth_cloud_bookings SET status=?,version=version+1,last_mutation=? WHERE id=? AND EXISTS
        (SELECT 1 FROM pth_cloud_audit a WHERE a.mutation_id=? AND a.booking_id=pth_cloud_bookings.id)`,target,mutation,bookingId,mutation),
+   ...creditTransitionSteps(q,bookingId,mutation,target),
    // Promotion is allowed only when THIS mutation successfully cancelled a seat, the class still has room,
    // and the oldest waitlisted record is selected by its monotonically increasing sequence.
    q(`UPDATE pth_cloud_bookings SET status='requested',version=version+1,last_mutation=?
@@ -75,13 +77,13 @@ export function cloudBookingStore(db){
    q('SELECT id,session_id,learner_id,request_key,status,version,seq FROM pth_cloud_bookings WHERE id=?',bookingId),
    q('SELECT id,session_id,status,version FROM pth_cloud_bookings WHERE last_mutation=?',promotion)
   ]);
-  const booking=rows(result[4])[0];
+  const booking=rows(result.at(-2))[0];
   if(!booking)fail('not_found','Test booking not found',404);
   if(!changes(result[1])){
    if(booking.version!==version)fail('stale_version','Booking changed; refresh before retrying',409);
    fail('invalid_transition','This booking status cannot be changed to the requested status',409);
   }
-  return {booking,promoted:rows(result[5]),session:await session(booking.session_id)};
+  return {booking,promoted:rows(result.at(-1)),session:await session(booking.session_id)};
  }
  async function bookings(sessionId){
   if(!cleanId(sessionId))fail('invalid_input','Invalid test class identifier');
@@ -91,5 +93,5 @@ export function cloudBookingStore(db){
  async function overview(){
   return {sessions:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions')).count),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date"),bookings:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_bookings')).count),audit:Number((await first('SELECT COUNT(*) AS count FROM pth_cloud_audit')).count)};
  }
- return {seed,reserve,changeStatus,session,bookings,overview};
+ return {seed,reserve,changeStatus,session,bookings,overview,credits:cloudEntitlements(db,session)};
 }

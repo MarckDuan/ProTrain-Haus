@@ -26,3 +26,32 @@ export const audit=sqliteTable('pth_cloud_audit',{
  actor:text('actor').notNull(),action:text('action').notNull(),fromStatus:text('from_status'),toStatus:text('to_status').notNull(),
  at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`),
 },t=>[index('pth_cloud_audit_session').on(t.sessionId,t.seq)]);
+
+// Separate synthetic credit ledger. Periods are explicit so D1 can enforce
+// eligibility/capacity and reserve the seat + credit together.
+export const entitlements=sqliteTable('pth_cloud_entitlements',{
+ id:text('id').primaryKey(),product:text('product').notNull(),ownerId:text('owner_id').notNull(),
+ reference:text('reference').notNull().unique(),startDate:text('start_date').notNull(),endDate:text('end_date'),
+ createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[check('pth_cloud_product',sql`${t.product} in ('four_class','annual')`)]);
+export const entitlementPeriods=sqliteTable('pth_cloud_entitlement_periods',{
+ id:text('id').primaryKey(),entitlementId:text('entitlement_id').notNull().references(()=>entitlements.id),
+ period:integer('period').notNull(),startDate:text('start_date').notNull(),endDate:text('end_date'),creditLimit:integer('credit_limit').notNull()
+},t=>[uniqueIndex('pth_cloud_period_unique').on(t.entitlementId,t.period),check('pth_cloud_period_credit_limit',sql`${t.creditLimit} in (1,4)`)]);
+export const entitlementLearners=sqliteTable('pth_cloud_entitlement_learners',{
+ id:text('id').primaryKey(),entitlementId:text('entitlement_id').notNull().references(()=>entitlements.id),learnerId:text('learner_id').notNull()
+},t=>[uniqueIndex('pth_cloud_entitled_learner_unique').on(t.entitlementId,t.learnerId)]);
+export const entitlementEligibility=sqliteTable('pth_cloud_entitlement_eligibility',{
+ id:text('id').primaryKey(),sessionId:text('session_id').notNull().references(()=>sessions.id),product:text('product').notNull()
+},t=>[uniqueIndex('pth_cloud_eligible_product_unique').on(t.sessionId,t.product),check('pth_cloud_eligible_product',sql`${t.product} in ('four_class','annual')`)]);
+export const entitlementUses=sqliteTable('pth_cloud_entitlement_uses',{
+ bookingId:text('booking_id').primaryKey().references(()=>bookings.id),entitlementId:text('entitlement_id').notNull().references(()=>entitlements.id),
+ periodId:text('period_id').notNull().references(()=>entitlementPeriods.id),state:text('state').notNull(),
+ lastMutation:text('last_mutation').notNull()
+},t=>[index('pth_cloud_credit_period_state').on(t.periodId,t.state),check('pth_cloud_credit_state',sql`${t.state} in ('held','redeemed','released','review')`)]);
+export const entitlementAudit=sqliteTable('pth_cloud_entitlement_audit',{
+ seq:integer('seq').primaryKey({autoIncrement:true}),mutationId:text('mutation_id').notNull().unique(),
+ entitlementId:text('entitlement_id').references(()=>entitlements.id),bookingId:text('booking_id').references(()=>bookings.id),
+ sessionId:text('session_id').references(()=>sessions.id),action:text('action').notNull(),detail:text('detail').notNull(),
+ at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
+},t=>[index('pth_cloud_credit_audit_entitlement').on(t.entitlementId,t.seq)]);

@@ -22,6 +22,7 @@ export function createHandler(rows=planned){
    if(!url.pathname.startsWith('/api/'))return json({error:'not_found'},404);
    const store=cloudBookingStore(env.DB);
    if(request.method==='GET'){
+    if(url.pathname==='/api/credits')return json(await store.credits.summary(url.searchParams.get('entitlementId')));
     if(url.pathname==='/api/overview')return json(await store.overview());
     if(url.pathname==='/api/roster'){const id=url.searchParams.get('sessionId');return json({session:await store.session(id),bookings:await store.bookings(id)});}
    }
@@ -30,6 +31,11 @@ export function createHandler(rows=planned){
     const data=await body(request);
     if(url.pathname==='/api/seed')return json(await store.seed(rows));
     if(url.pathname==='/api/reserve'){const result=await store.reserve(data);return json(result,result.replayed?200:201);}
+    if(url.pathname==='/api/credits/issue'){const r=await store.credits.issue(data);return json(r,r.replayed?200:201);}
+    if(url.pathname==='/api/credits/authorize')return json(await store.credits.authorize(data));
+    if(url.pathname==='/api/credits/designate')return json(await store.credits.designate(data));
+    if(url.pathname==='/api/credits/reserve'){const r=await store.credits.reserve(data);return json(r,r.replayed?200:201);}
+    if(url.pathname==='/api/credits/review')return json(await store.credits.resolveReview(data));
     if(url.pathname==='/api/status')return json(await store.changeStatus(data));
    }
    return json({error:'not_found'},404);
