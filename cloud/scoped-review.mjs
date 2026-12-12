@@ -1,0 +1,82 @@
+// Server-side synthetic reviewer routes. Not a public customer/staff API.
+// No route relies on a role, centre or learner selected by the client.
+import {CloudBookingError} from './staging-store.mjs';
+const fail=(code,message,status=400)=>{throw new CloudBookingError(code,message,status);};
+const scopedId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
+const only=(data,keys)=>{if(Object.keys(data).some(k=>!keys.includes(k)))fail('invalid_input','Unexpected test request field');};
+const manager=a=>{if(a.role!=='manager')fail('forbidden','Manager access required',403);};
+const publicCredit=e=>({id:e.id,product:e.product,start_date:e.start_date,end_date:e.end_date,available:e.available,periods:e.periods.map(({period,start_date,end_date,credit_limit,held,redeemed,review,available})=>({period,start_date,end_date,credit_limit,held,redeemed,review,available}))});
+const publicBooking=b=>({id:b.id,session_id:b.session_id,status:b.status,version:b.version,credit_state:b.credit_state??null});
+export async function scopedReview({req,url,db,store,actor,identity,body}){
+ const path=url.pathname,q=(sql,...args)=>db.prepare(sql).bind(...args);
+ const first=(sql,...args)=>q(sql,...args).first();
+ const list=async(sql,...args)=>(await q(sql,...args).all()).results;
+ const allowedSession=async id=>{
+  if(!scopedId(id))fail('invalid_input','Invalid session identifier');
+  const s=await store.session(id);
+  if(actor.role==='instructor'&&s.centre_id!==actor.centre_id)fail('forbidden','Session is outside the assigned centre',403);
+  return s;
+ };
+ const creditAccess=async id=>{
+  if(!scopedId(id))fail('invalid_input','Invalid entitlement identifier');
+  if(actor.role==='manager')return;
+  if(actor.role!=='guest'||!await first('SELECT 1 AS allowed FROM pth_cloud_entitlement_learners WHERE entitlement_id=? AND learner_id=?',id,actor.id))fail('forbidden','Credit record is not available to this review identity',403);
+ };
+ if(req.method==='GET'){
+  if(path==='/api/scoped/me')return actor;
+  if(path==='/api/scoped/calendar'){
+   return {sessions:await list("SELECT id,date,start,end,programme,title_en,title_zh,centre_id,status,capacity FROM pth_cloud_sessions WHERE (? IS NULL OR centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null)};
+  }
+  if(path==='/api/scoped/account'){
+   if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
+   const bookings=await list('SELECT b.id,b.session_id,b.status,b.version,u.state AS credit_state FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? ORDER BY b.seq',actor.id);
+   const ids=await list('SELECT entitlement_id FROM pth_cloud_entitlement_learners WHERE learner_id=? ORDER BY entitlement_id',actor.id);
+   return {bookings:bookings.map(publicBooking),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
+  }
+  if(path==='/api/scoped/credits'){
+   const id=url.searchParams.get('entitlementId');await creditAccess(id);
+   const e=await store.credits.summary(id);return actor.role==='manager'?e:publicCredit(e);
+  }
+  if(path==='/api/scoped/roster'){
+   if(actor.role==='guest')fail('forbidden','Staff access required',403);
+   const session=await allowedSession(url.searchParams.get('sessionId'));
+   return {session,bookings:await store.bookings(session.id)};
+  }
+ }
+ if(req.method==='POST'){
+  const data=await body(req);
+  if(path==='/api/scoped/issue-guest'){manager(actor);only(data,['learnerId']);return identity.issue(data.learnerId,'guest',actor.id);}
+  if(path==='/api/scoped/reserve'){
+   if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
+   only(data,['sessionId','requestKey']);
+   const r=await store.reserve({...data,learnerId:actor.id},actor.id);
+   return {booking:publicBooking(r.booking),replayed:r.replayed,session:r.session};
+  }
+  if(path==='/api/scoped/credits/reserve'){
+   if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
+   only(data,['sessionId','requestKey','entitlementId']);await creditAccess(data.entitlementId);
+   const r=await store.credits.reserve({...data,learnerId:actor.id},actor.id);
+   return {booking:publicBooking(r.booking),replayed:r.replayed,entitlement:publicCredit(r.entitlement),session:r.session};
+  }
+  if(path==='/api/scoped/credits/authorize'&&actor.role==='guest'){
+   only(data,['entitlementId','learnerId']);await creditAccess(data.entitlementId);
+   const r=await store.credits.authorize({...data,ownerId:actor.id},actor.id);
+   return {entitlement:publicCredit(r.entitlement),replayed:r.replayed};
+  }
+  if(path==='/api/scoped/status'){
+   if(actor.role==='guest')fail('forbidden','Staff access required',403);
+   only(data,['bookingId','target','version']);
+   if(actor.role==='instructor'&&!['attended','no_show'].includes(data.target))fail('forbidden','Instructor may record attendance only',403);
+   if(!scopedId(data.bookingId))fail('invalid_input','Invalid booking identifier');
+   const b=await first('SELECT session_id FROM pth_cloud_bookings WHERE id=?',data.bookingId);
+   if(!b)fail('not_found','Test booking not found',404);
+   await allowedSession(b.session_id);
+   return store.changeStatus(data,actor.id,actor.role==='instructor'?actor.centre_id:null);
+  }
+  if(path==='/api/scoped/credits/issue'){manager(actor);only(data,['product','ownerId','reference','startDate','endDate']);return store.credits.issue(data,actor.id);}
+  if(path==='/api/scoped/credits/authorize'){manager(actor);only(data,['entitlementId','ownerId','learnerId']);return store.credits.authorize(data,actor.id);}
+  if(path==='/api/scoped/credits/designate'){manager(actor);only(data,['sessionId','product']);return store.credits.designate(data,actor.id);}
+  if(path==='/api/scoped/credits/review'){manager(actor);only(data,['bookingId','version','decision']);return store.credits.resolveReview(data,actor.id);}
+ }
+ fail('not_found','Unknown scoped test route',404);
+}

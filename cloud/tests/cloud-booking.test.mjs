@@ -21,7 +21,7 @@ async function migrate(mf){
 async function api(mf,path,data,opts={}){
  const headers={'oai-authenticated-user-id':'local-test-fixture-owner',...(data===undefined?{}:{'Content-Type':'application/json','Origin':origin}),...opts.headers};if(opts.anon)delete headers['oai-authenticated-user-id'];
  const r=await mf.dispatchFetch(origin+path,{method:data===undefined?'GET':'POST',headers,...(data===undefined?{}:{body:JSON.stringify(data)})});
- return {status:r.status,data:await r.json()};
+ return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0],setCookie:r.headers.get('set-cookie')};
 }
 test('actual Miniflare D1: migrations, concurrent capacity, duplicate/idempotency, FIFO, audit, reopen persistence',async()=>{
  const folder=mkdtempSync(join(tmpdir(),'pth-d1-test-'));let mf=start(folder);
@@ -128,9 +128,68 @@ test('D1 additive migration preserves pre-existing booking and audit records',as
     db.prepare("INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,to_status) VALUES('demo-old-mutation','demo-old-booking','demo-old-session','demo-guest','reserve','requested')")
   ]);
   await apply('0001_left_khan.sql');
+  await apply('0002_vengeful_lethal_legion.sql');
   const old=(await api(mf,'/api/roster?sessionId=demo-old-session')).data;assert.equal(old.bookings.length,1);assert.equal(old.bookings[0].id,'demo-old-booking');
   assert.equal((await api(mf,'/api/overview')).data.audit,1);
   assert.equal((await api(mf,'/api/status',{bookingId:'demo-old-booking',target:'cancelled',version:1})).status,200);
   assert.equal((await api(mf,'/api/overview')).data.audit,2);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
+
+test('D1 named review sessions: one-time codes, scoped guest and centre staff operations, named audit and expiry',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-review-identity-'));let mf=start(folder);
+ try{
+  await migrate(mf);await api(mf,'/api/seed',{});
+  const owner=(path,data)=>api(mf,path,data);
+  const scoped=(cookie,path,data)=>api(mf,'/api/scoped/'+path,data,{headers:{Cookie:cookie}});
+  const issue=(actorId,kind)=>owner('/api/review/issue',{actorId,kind});
+  const redeem=code=>owner('/api/review/redeem',{code});
+  assert.equal((await issue('demo-unknown-staff','staff')).status,400);
+  const managerCode=await issue('demo-manager','staff');assert.equal(managerCode.status,201);
+  const pair=await Promise.all([redeem(managerCode.data.code),redeem(managerCode.data.code)]);
+  assert.equal(pair.filter(x=>x.status===200).length,1);
+  const manager=pair.find(x=>x.status===200);assert(manager.cookie);assert(manager.setCookie.includes('HttpOnly'));assert(manager.setCookie.includes('Secure'));assert.equal(manager.data.actor.role,'manager');
+  const guestCode=await scoped(manager.cookie,'issue-guest',{learnerId:'demo-customer-a'});assert.equal(guestCode.status,200);
+  const guest=await redeem(guestCode.data.code);assert.equal(guest.status,200);assert.equal(guest.data.actor.id,'demo-customer-a');
+  const otherCode=await scoped(manager.cookie,'issue-guest',{learnerId:'demo-customer-b'});
+  const other=await redeem(otherCode.data.code);assert.equal(other.status,200);
+  const teacherCode=await issue('demo-branch-instructor','staff'),teacher=await redeem(teacherCode.data.code);
+  assert.equal(teacher.data.actor.centre_id,'demo-branch');
+  assert.equal((await scoped(teacher.cookie,'roster?sessionId='+classId)).status,403);
+  assert.equal((await scoped(teacher.cookie,'roster?sessionId='+otherId)).status,200);
+  assert.equal((await api(mf,'/api/overview',undefined,{headers:{Cookie:teacher.cookie}})).status,403);
+  assert.equal((await api(mf,'/api/scoped/me',undefined,{headers:{Cookie:teacher.cookie},anon:true})).status,401);
+  const result=await scoped(guest.cookie,'reserve',{sessionId:otherId,requestKey:'demo-scope-book'});
+  assert.equal(result.status,200);const b=result.data.booking;assert(!('learner_id' in b));assert.equal(b.status,'requested');
+  const account=await scoped(guest.cookie,'account');assert.equal(account.data.bookings.length,1);
+  assert.equal((await scoped(other.cookie,'account')).data.bookings.length,0);
+  assert.equal((await scoped(guest.cookie,'roster?sessionId='+otherId)).status,403);
+  assert.equal((await scoped(teacher.cookie,'status',{bookingId:b.id,target:'confirmed',version:1})).status,403);
+  assert.equal((await scoped(manager.cookie,'status',{bookingId:b.id,target:'confirmed',version:1})).status,200);
+  assert.equal((await scoped(teacher.cookie,'status',{bookingId:b.id,target:'attended',version:2})).status,200);
+  const issued=await scoped(manager.cookie,'credits/issue',{product:'four_class',ownerId:'demo-customer-a',reference:'demo-scope-credit',startDate:'2027-01-01'});
+  assert.equal(issued.status,200);const eid=issued.data.entitlement.id;
+  assert.equal((await scoped(manager.cookie,'credits/designate',{sessionId:classId,product:'four_class'})).status,200);
+  assert.equal((await scoped(other.cookie,'credits?entitlementId='+eid)).status,403);
+  assert.equal((await scoped(teacher.cookie,'credits?entitlementId='+eid)).status,403);
+  assert.equal((await scoped(guest.cookie,'credits/authorize',{entitlementId:eid,learnerId:'demo-customer-b'})).status,200);
+  const shared=await scoped(other.cookie,'credits?entitlementId='+eid);assert.equal(shared.status,200);assert(!('owner_id' in shared.data));assert(!('reference' in shared.data));assert(!('authorized_learners' in shared.data));
+  const booked=await scoped(other.cookie,'credits/reserve',{sessionId:classId,entitlementId:eid,requestKey:'demo-scope-credit-reservation'});assert.equal(booked.status,200);assert.equal(booked.data.entitlement.available,3);
+  assert.equal((await scoped(manager.cookie,'status',{bookingId:booked.data.booking.id,target:'confirmed',version:1})).status,200);
+  assert.equal((await scoped(teacher.cookie,'status',{bookingId:booked.data.booking.id,target:'attended',version:2})).status,403);
+  const db=await mf.getD1Database('DB');
+  const audit=await db.prepare('SELECT actor,action FROM pth_cloud_audit ORDER BY seq').all();
+  assert(audit.results.some(x=>x.actor==='demo-customer-a'&&x.action==='reserve'));
+  assert(audit.results.some(x=>x.actor==='demo-branch-instructor'&&x.action==='change_status'));
+  const ca=await db.prepare("SELECT actor FROM pth_cloud_entitlement_audit WHERE action='held'").all();assert.equal(ca.results[0].actor,'demo-customer-b');
+  // Local fixture advances the stored expiry to exercise normal expired-session handling.
+  await db.prepare("UPDATE pth_cloud_review_sessions SET expires_at=0 WHERE actor_id='demo-customer-b'").run();
+  assert.equal((await scoped(other.cookie,'account')).status,401);
+  const ended=await api(mf,'/api/review/logout',{}, {headers:{Cookie:guest.cookie}});assert.equal(ended.status,200);assert(ended.setCookie.includes('Max-Age=0'));
+  assert.equal((await scoped(guest.cookie,'account')).status,401);
+  const expired=await issue('demo-customer-expired','guest');await db.prepare("UPDATE pth_cloud_review_codes SET expires_at=0 WHERE actor_id='demo-customer-expired'").run();
+  assert.equal((await redeem(expired.data.code)).status,401);
+  const persisted=manager.cookie;await mf.dispose();mf=start(folder);
+  assert.equal((await scoped(persisted,'me')).data.id,'demo-manager');
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

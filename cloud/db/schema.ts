@@ -52,6 +52,24 @@ export const entitlementUses=sqliteTable('pth_cloud_entitlement_uses',{
 export const entitlementAudit=sqliteTable('pth_cloud_entitlement_audit',{
  seq:integer('seq').primaryKey({autoIncrement:true}),mutationId:text('mutation_id').notNull().unique(),
  entitlementId:text('entitlement_id').references(()=>entitlements.id),bookingId:text('booking_id').references(()=>bookings.id),
- sessionId:text('session_id').references(()=>sessions.id),action:text('action').notNull(),detail:text('detail').notNull(),
+ sessionId:text('session_id').references(()=>sessions.id),action:text('action').notNull(),detail:text('detail').notNull(),actor:text('actor').notNull().default('demo-engineer'),
  at:text('at').notNull().default(sql`CURRENT_TIMESTAMP`)
 },t=>[index('pth_cloud_credit_audit_entitlement').on(t.entitlementId,t.seq)]);
+
+// Synthetic scenario identities; no real identities or delivery provider.
+// Only the existing owner-private outer Sites boundary can enter this layer.
+export const reviewActors=sqliteTable('pth_cloud_review_actors',{
+ id:text('id').primaryKey(),role:text('role').notNull(),centreId:text('centre_id')
+},t=>[check('pth_cloud_review_actor_role',sql`${t.role} in ('manager','instructor','guest')`),check('pth_cloud_review_actor_centre',sql`(${t.role}='instructor' and ${t.centreId} is not null) or (${t.role}<>'instructor' and ${t.centreId} is null)`)]);
+export const reviewCodes=sqliteTable('pth_cloud_review_codes',{
+ digest:text('digest').primaryKey(),actorId:text('actor_id').notNull().references(()=>reviewActors.id),
+ expiresAt:integer('expires_at').notNull(),consumedAt:integer('consumed_at'),consumeNonce:text('consume_nonce')
+},t=>[index('pth_cloud_review_code_actor').on(t.actorId,t.expiresAt)]);
+export const reviewSessions=sqliteTable('pth_cloud_review_sessions',{
+ digest:text('digest').primaryKey(),actorId:text('actor_id').notNull().references(()=>reviewActors.id),
+ expiresAt:integer('expires_at').notNull(),revokedAt:integer('revoked_at')
+},t=>[index('pth_cloud_review_session_actor').on(t.actorId,t.expiresAt)]);
+export const reviewAudit=sqliteTable('pth_cloud_review_audit',{
+ id:text('id').primaryKey(),actorId:text('actor_id').notNull().references(()=>reviewActors.id),
+ action:text('action').notNull(),at:integer('at').notNull(),issuedBy:text('issued_by').notNull()
+});

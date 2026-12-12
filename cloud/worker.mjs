@@ -3,8 +3,10 @@
 import planned from '../src/data/planned-sessions-2027.json' with {type:'json'};
 import {cloudBookingStore,CloudBookingError} from './staging-store.mjs';
 import html from './console.html';
+import {reviewIdentity,reviewCookiePresent,expiredCookie} from './review-identity.mjs';
+import {scopedReview} from './scoped-review.mjs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
-const json=(body,status=200)=>Response.json(body,{status,headers});
+const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
 async function body(req){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))throw new CloudBookingError('json_required','JSON request required',415);
  const length=Number(req.headers.get('content-length')||0);if(length>2048)throw new CloudBookingError('request_too_large','Request too large',413);
@@ -20,7 +22,28 @@ export function createHandler(rows=planned){
    if(!request.headers.get('oai-authenticated-user-id'))return json({error:'owner_sign_in_required',message:'Sign in with the authorized owner account'},401);
    if(request.method==='GET'&&url.pathname==='/')return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
    if(!url.pathname.startsWith('/api/'))return json({error:'not_found'},404);
-   const store=cloudBookingStore(env.DB);
+   const store=cloudBookingStore(env.DB),identity=reviewIdentity(env.DB);
+   if(request.method==='POST'&&request.headers.get('origin')!==url.origin)return json({error:'same_origin_required',message:'Use the private test console'},403);
+   // The outer owner sign-in was verified above. Synthetic review sessions do not
+   // replace that boundary. Owner control-plane routes are unavailable while a
+   // scoped scenario session is active (including expired cookies).
+   if(url.pathname==='/api/review/logout'&&request.method==='POST'){
+    try{await identity.logout(request);}catch(e){if(!(e instanceof CloudBookingError)||e.status!==401)throw e;}
+    return json({ended:true},200,{'Set-Cookie':expiredCookie()});
+   }
+   if(url.pathname==='/api/review/issue'&&request.method==='POST'){
+    if(reviewCookiePresent(request))return json({error:'end_review_first'},403);
+    const data=await body(request);return json(await identity.issue(data.actorId,data.kind),201);
+   }
+   if(url.pathname==='/api/review/redeem'&&request.method==='POST'){
+    if(reviewCookiePresent(request))return json({error:'end_review_first'},403);
+    const data=await body(request),result=await identity.redeem(data.code);return json({actor:result.actor},200,{'Set-Cookie':result.cookie});
+   }
+   if(url.pathname.startsWith('/api/scoped/')){
+    const actor=await identity.current(request);
+    return json(await scopedReview({req:request,url,db:env.DB,store,actor,identity,body}));
+   }
+   if(reviewCookiePresent(request))return json({error:'scoped_review_only',message:'Continue using scoped review routes or end the review session'},403);
    if(request.method==='GET'){
     if(url.pathname==='/api/credits')return json(await store.credits.summary(url.searchParams.get('entitlementId')));
     if(url.pathname==='/api/overview')return json(await store.overview());

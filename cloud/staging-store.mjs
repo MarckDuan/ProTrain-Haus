@@ -27,7 +27,7 @@ export function cloudBookingStore(db){
   await db.batch(fixtureClasses.map(f=>q("UPDATE pth_cloud_sessions SET status='open',capacity=?,centre_id=? WHERE id=? AND status='planned'",f.capacity,f.centre,f.id)));
   return {planned:await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions'),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date")};
  }
- async function reserve({sessionId,learnerId,requestKey}){
+ async function reserve({sessionId,learnerId,requestKey},actor="demo-guest"){
   if(!cleanId(sessionId)||!isDemo(learnerId)||!cleanId(requestKey))fail('invalid_input','Only synthetic demo learner IDs and valid test requests are accepted');
   const id=crypto.randomUUID(),mutation=crypto.randomUUID();
   const result=await db.batch([
@@ -38,7 +38,7 @@ export function cloudBookingStore(db){
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.request_key=?)
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.learner_id=? AND b.status IN ${active})`,id,learnerId,requestKey,mutation,sessionId,requestKey,learnerId),
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
-       SELECT last_mutation,id,session_id,'demo-guest','reserve',NULL,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,id,mutation),
+       SELECT last_mutation,id,session_id,?,'reserve',NULL,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,actor,id,mutation),
    q('SELECT b.*,u.entitlement_id FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.request_key=?',requestKey)
   ]);
   const prior=rows(result[2])[0];
@@ -50,7 +50,7 @@ export function cloudBookingStore(db){
   if(s.status!=='open')fail('not_open','Registration is not open',409);
   fail('duplicate_booking','Learner already has an active booking',409);
  }
- async function changeStatus({bookingId,target,version}){
+ async function changeStatus({bookingId,target,version},actor="demo-manager",centre=null){
   if(!cleanId(bookingId)||!Number.isInteger(version)||version<1||!['confirmed','cancelled','attended','no_show'].includes(target))fail('invalid_input','Invalid test booking status or version');
   const mutation=crypto.randomUUID(),promotion=crypto.randomUUID();
   // A transition is guarded by both expected version and the actual previous status.
@@ -59,11 +59,11 @@ export function cloudBookingStore(db){
   const result=await db.batch([
    // Audit previous status BEFORE UPDATE, but within the same batch: match exact version and valid transition.
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
-       SELECT ?,id,session_id,'demo-manager','change_status',status,? FROM pth_cloud_bookings
-       WHERE id=? AND version=? AND status IN (${marks})`,mutation,target,bookingId,version,...allowed),
+       SELECT ?,id,session_id,?,'change_status',status,? FROM pth_cloud_bookings
+       WHERE id=? AND version=? AND status IN (${marks}) AND (? IS NULL OR EXISTS(SELECT 1 FROM pth_cloud_sessions s WHERE s.id=session_id AND s.centre_id=?))`,mutation,actor,target,bookingId,version,...allowed,centre,centre),
    q(`UPDATE pth_cloud_bookings SET status=?,version=version+1,last_mutation=? WHERE id=? AND EXISTS
        (SELECT 1 FROM pth_cloud_audit a WHERE a.mutation_id=? AND a.booking_id=pth_cloud_bookings.id)`,target,mutation,bookingId,mutation),
-   ...creditTransitionSteps(q,bookingId,mutation,target),
+   ...creditTransitionSteps(q,bookingId,mutation,target,actor),
    // Promotion is allowed only when THIS mutation successfully cancelled a seat, the class still has room,
    // and the oldest waitlisted record is selected by its monotonically increasing sequence.
    q(`UPDATE pth_cloud_bookings SET status='requested',version=version+1,last_mutation=?
@@ -72,8 +72,8 @@ export function cloudBookingStore(db){
          AND (SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=w.session_id AND b.status IN ${occupied})<s.capacity
          ORDER BY w.seq LIMIT 1) AND ?='cancelled'`,promotion,bookingId,mutation,target),
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
-       SELECT last_mutation,id,session_id,'demo-manager','waitlist_promoted','waitlisted','requested'
-       FROM pth_cloud_bookings WHERE last_mutation=?`,promotion),
+       SELECT last_mutation,id,session_id,?,'waitlist_promoted','waitlisted','requested'
+       FROM pth_cloud_bookings WHERE last_mutation=?`,actor,promotion),
    q('SELECT id,session_id,learner_id,request_key,status,version,seq FROM pth_cloud_bookings WHERE id=?',bookingId),
    q('SELECT id,session_id,status,version FROM pth_cloud_bookings WHERE last_mutation=?',promotion)
   ]);
