@@ -430,7 +430,7 @@ test('D1 customer catalogue reads only published class data; no setup write or c
   assert.equal(first.remaining,2);
   assert.equal(first.price,'S$158');
   assert.equal(first.image,'/images/courses/topics/chinese-pastry-dim-sum.webp');
-  assert.deepEqual(Object.keys(first).sort(),['id','date','start','end','titleEn','titleZh','centre','remaining','image','price'].sort());
+  assert.deepEqual(Object.keys(first).sort(),['id','date','start','end','titleEn','titleZh','centre','remaining','image','price','checkoutEnabled','creditProducts'].sort());
   const staffCode=(await api(mf,'/api/review/issue',{actorId:'demo-manager',kind:'staff'})).data.code;
   const staff=(await api(mf,'/api/review/redeem',{code:staffCode})).cookie;
   assert.equal((await api(mf,session,{}, {headers:{Cookie:staff}})).data.error,'staff_session_active');
@@ -446,5 +446,38 @@ test('D1 customer catalogue reads only published class data; no setup write or c
   assert.equal(booking.status,'requested');
   assert.equal((await api(mf,catalogue)).data.sessions.find(s=>s.id===classId).remaining,1);
   assert.equal((await api(mf,'/api/scoped/account',undefined,{headers})).data.bookings[0].id,booking.id);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
+
+test('customer cancellation is owner-scoped, versioned, and atomically releases an attached credit',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-customer-cancel-'));const mf=start(folder);
+ try{
+  await migrate(mf);await api(mf,'/api/seed',{});
+  const owner='demo-customer-cancel-owner';
+  const issued=await api(mf,'/api/credits/issue',{ownerId:owner,product:'four_class',reference:'demo-cancel-product',startDate:'2027-01-01'});
+  const credit=issued.data.entitlement.id;
+  await api(mf,'/api/credits/designate',{sessionId:classId,product:'four_class'});
+  const guest=async id=>{
+   const {data:{code}}=await api(mf,'/api/review/issue',{actorId:id,kind:'guest'});
+   return {headers:{Cookie:(await api(mf,'/api/review/redeem',{code})).cookie}};
+  };
+  const customer=await guest(owner),unrelated=await guest('demo-unrelated');
+  const r=await api(mf,'/api/scoped/credits/reserve',{sessionId:classId,entitlementId:credit,requestKey:'demo-cancel-credit-hold'},customer);
+  const booking=r.data.booking;
+  assert.equal(r.data.entitlement.available,3);
+  const path='/api/scoped/account/cancel',payload={bookingId:booking.id,version:booking.version};
+  assert.equal((await api(mf,path,payload,unrelated)).status,404);
+  assert.equal((await api(mf,path,{...payload,target:'attended'},customer)).status,400);
+  assert.equal((await api(mf,path,{...payload,version:booking.version+1},customer)).data.error,'stale_version');
+  assert.equal((await api(mf,'/api/scoped/account',undefined,customer)).data.entitlements[0].available,3);
+  const cancel=await api(mf,path,payload,customer);
+  assert.equal(cancel.data.booking.status,'cancelled');
+  assert.deepEqual(Object.keys(cancel.data),['booking']);
+  const account=(await api(mf,'/api/scoped/account',undefined,customer)).data;
+  assert.equal(account.bookings[0].credit_state,'released');
+  assert.equal(account.entitlements[0].available,4);
+  assert.equal(account.entitlements[0].periods[0].held,0);
+  assert.equal((await api(mf,path,payload,customer)).status,409);
+  assert.equal((await api(mf,'/api/customer/classes')).data.sessions.find(s=>s.id===classId).remaining,2);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

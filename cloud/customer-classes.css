@@ -37,3 +37,13 @@ dialog::backdrop{background:rgba(33,31,29,.52)}
 #booking-content>*+*{margin-top:12px}
 .booking-row{border-top:1px solid var(--line);padding-top:10px}
 @media(min-width:700px){.preview span{display:inline;margin-left:8px}.intro{padding:36px 0 24px}.cards{grid-template-columns:repeat(auto-fit,minmax(285px,345px))}}
+.feedback:empty{display:none}
+.feedback{color:var(--muted)}
+.result{display:block;color:var(--ink);font-size:1.13rem}
+.balance-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}
+.balance-card>*+*,.booking-row>*+*{margin-top:5px}
+.balance-card strong,.booking-row strong{display:block}
+.balance-card strong:not(:first-child){margin-top:10px}
+.booking-row button+button{margin-left:8px}
+.test-option summary{font-size:.9rem;color:var(--muted);cursor:pointer;padding:7px 0}
+.dialog-top h2 span{display:block;margin-top:3px;color:var(--muted);font:500 .95rem/1.35 var(--sans)}

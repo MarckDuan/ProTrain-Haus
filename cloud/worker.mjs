@@ -66,7 +66,9 @@ export function createHandler(rows=planned){
    if(url.pathname==='/api/customer/classes'&&request.method==='GET'){
     // Publishing is a staff action. A customer read neither seeds nor changes stock.
     const {results}=await env.DB.prepare(`SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,c.name_en AS centre,
-     MAX(0,s.capacity-(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show'))) AS remaining
+     MAX(0,s.capacity-(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show'))) AS remaining,
+     (SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted') AS waiting,
+     (SELECT group_concat(product) FROM pth_cloud_entitlement_eligibility e WHERE e.session_id=s.id) AS credit_products
      FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id
      WHERE s.status='open' AND s.capacity IS NOT NULL AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id)
      ORDER BY s.date,s.start,s.id`).all();
@@ -81,7 +83,8 @@ export function createHandler(rows=planned){
      const p=programmeBySlug.get(s.programme);
      const fixedDemoFee=['2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events'].includes(s.id);
      return {id:s.id,date:s.date,start:s.start,end:s.end,titleEn:s.title_en,titleZh:s.title_zh,
-      centre:s.centre,remaining:s.remaining,image:p?.image??null,price:fixedDemoFee?'S$158':p?.price??null};
+      centre:s.centre,remaining:s.waiting?0:s.remaining,image:p?.image??null,price:fixedDemoFee?'S$158':p?.price??null,
+      checkoutEnabled:fixedDemoFee,creditProducts:s.credit_products?.split(',')??[]};
     })});
    }
    if(url.pathname==='/api/customer/session'&&request.method==='POST'){

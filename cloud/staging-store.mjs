@@ -55,8 +55,9 @@ export function cloudBookingStore(db){
   if(s.status!=='open')fail('not_open','Registration is not open',409);
   fail('duplicate_booking','Learner already has an active booking',409);
  }
- async function changeStatus({bookingId,target,version},actor="demo-manager",centre=null){
+ async function changeStatus({bookingId,target,version},actor="demo-manager",centre=null,learner=null){
   if(!cleanId(bookingId)||!Number.isInteger(version)||version<1||!['confirmed','cancelled','attended','no_show'].includes(target))fail('invalid_input','Invalid test booking status or version');
+  if(learner!==null&&(!isDemo(learner)||actor!==learner||target!=='cancelled'))fail('forbidden','Only cancel your own booking',403);
   const mutation=crypto.randomUUID(),promotion=crypto.randomUUID();
   // A transition is guarded by both expected version and the actual previous status.
   const allowed={confirmed:['requested'],cancelled:['requested','confirmed','waitlisted'],attended:['confirmed'],no_show:['confirmed']}[target];
@@ -65,7 +66,7 @@ export function cloudBookingStore(db){
    // Audit previous status BEFORE UPDATE, but within the same batch: match exact version and valid transition.
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
        SELECT ?,id,session_id,?,'change_status',status,? FROM pth_cloud_bookings
-       WHERE id=? AND version=? AND status IN (${marks}) AND (? IS NULL OR EXISTS(SELECT 1 FROM pth_cloud_sessions s WHERE s.id=session_id AND s.centre_id=?))`,mutation,actor,target,bookingId,version,...allowed,centre,centre),
+       WHERE id=? AND version=? AND status IN (${marks}) AND (? IS NULL OR EXISTS(SELECT 1 FROM pth_cloud_sessions s WHERE s.id=session_id AND s.centre_id=?)) AND (? IS NULL OR learner_id=?)`,mutation,actor,target,bookingId,version,...allowed,centre,centre,learner,learner),
    q(`UPDATE pth_cloud_bookings SET status=?,version=version+1,last_mutation=? WHERE id=? AND EXISTS
        (SELECT 1 FROM pth_cloud_audit a WHERE a.mutation_id=? AND a.booking_id=pth_cloud_bookings.id)`,target,mutation,bookingId,mutation),
    ...creditTransitionSteps(q,bookingId,mutation,target,actor),
@@ -80,7 +81,7 @@ export function cloudBookingStore(db){
    q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
        SELECT last_mutation,id,session_id,?,'waitlist_promoted','waitlisted','requested'
        FROM pth_cloud_bookings WHERE last_mutation=?`,actor,promotion),
-   q('SELECT id,session_id,learner_id,request_key,status,version,seq FROM pth_cloud_bookings WHERE id=?',bookingId),
+   q('SELECT id,session_id,learner_id,request_key,status,version,seq FROM pth_cloud_bookings WHERE id=? AND (? IS NULL OR learner_id=?)',bookingId,learner,learner),
    q('SELECT id,session_id,status,version FROM pth_cloud_bookings WHERE last_mutation=?',promotion)
   ]);
   const booking=rows(result.at(-2))[0];

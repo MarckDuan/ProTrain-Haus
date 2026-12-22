@@ -33,9 +33,9 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
   }
   if(path==='/api/scoped/account'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
-   const bookings=await list('SELECT b.id,b.session_id,b.status,b.version,s.title_en,s.date,s.start,s.end,u.state AS credit_state,EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AS member_activity FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? ORDER BY b.seq',actor.id);
+   const bookings=await list(`SELECT b.id,b.session_id,b.status,b.version,s.title_en,s.date,s.start,s.end,(s.id IN ('2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events') AND s.status='open') AS checkout_enabled,u.state AS credit_state,EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AS member_activity FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? ORDER BY b.seq`,actor.id);
    const ids=await list('SELECT entitlement_id FROM pth_cloud_entitlement_learners WHERE learner_id=? ORDER BY entitlement_id',actor.id);
-   return {bookings:bookings.map(b=>({...publicBooking(b),title_en:b.title_en,date:b.date,start:b.start,end:b.end})),certificates:await store.members.certificates(actor.id),payments:await store.finance.payments(actor.id),outbox:await store.finance.outbox(actor.id),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
+   return {bookings:bookings.map(b=>({...publicBooking(b),title_en:b.title_en,date:b.date,start:b.start,end:b.end,checkout_enabled:Boolean(b.checkout_enabled)})),certificates:await store.members.certificates(actor.id),payments:await store.finance.payments(actor.id),outbox:await store.finance.outbox(actor.id),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
   }
   if(path==='/api/scoped/credits'){
    const id=url.searchParams.get('entitlementId');await creditAccess(id);
@@ -61,6 +61,12 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
   if(path==='/api/scoped/refund'){manager(actor);only(data,['paymentId']);return store.finance.refund(data,actor.id);}
   if(path==='/api/scoped/reminders/prepare'){manager(actor);only(data,['sessionId','reference']);await allowedSession(data.sessionId);return store.finance.reminders(data,actor.id);}
   if(path==='/api/scoped/issue-guest'){manager(actor);only(data,['learnerId']);return identity.issue(data.learnerId,'guest',actor.id);}
+  if(path==='/api/scoped/account/cancel'){
+   if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
+   only(data,['bookingId','version']);
+   const r=await store.changeStatus({...data,target:'cancelled'},actor.id,null,actor.id);
+   return {booking:publicBooking(r.booking)};
+  }
   if(path==='/api/scoped/reserve'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
    only(data,['sessionId','requestKey']);
