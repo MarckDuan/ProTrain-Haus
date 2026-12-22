@@ -8,7 +8,9 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "review": "node server/start-review.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "astro": "7.2.0"

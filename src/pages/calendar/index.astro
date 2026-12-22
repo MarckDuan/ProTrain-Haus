@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { programmes } from '../../data/programmes';
+import sessions from '../../data/planned-sessions-2027.json';
+import '../../styles/digital.css';
+const scheduled=programmes.filter(p=>p.format==='scheduled');
+---
+<BaseLayout title="Course Calendar | ProTrain Haus" description="Explore planned 2027 ProTrain Haus courses by month and programme.">
+ <div class="digital-page page-shell">
+ <p id="calendar-mode-note" class="digital-preview">Development preview · 2027计划排期，非正式预约；名额和付款尚未开放</p>
+ <header class="directory-heading digital-intro"><p class="eyebrow">2027 COURSE CALENDAR</p><h1>Find your next class</h1><p class="directory-heading__zh">查找及预约课程</p><p class="directory-heading__intro">Explore upcoming programmes and find a date that suits you.<span lang="zh">按课程类别、关键词或日期查找。</span></p></header>
+ <div class="digital-actions"><a class="digital-secondary" href="/preview/account/">My classes &amp; credits 我的课程与课时</a><a class="digital-secondary" href="/preview/certificates/">Certificate verification 证书验证</a></div>
+ <section class="digital-filters" aria-label="Filter classes">
+ <label>Search 关键词<input id="course-search" type="search" placeholder="e.g. Steam, 面点"/></label>
+ <label>Programme 课程系列<select id="course-programme"><option value="">All programmes 全部</option>{scheduled.map(p=><option value={p.slug}>{p.titleEn} · {p.titleZh}</option>)}</select></label>
+ <label>Month 月份<select id="course-month">{Array.from({length:12},(_,i)=><option value={String(i+1)}>{new Date(Date.UTC(2027,i,1)).toLocaleString('en',{month:'long',timeZone:'UTC'})} 2027</option>)}</select></label>
+ </section>
+ <div class="digital-list-heading"><div><h2 id="calendar-list-title">Planned classes</h2><p id="course-count" class="digital-zh" aria-live="polite"></p></div><div class="digital-toggle"><button id="view-list" aria-pressed="true">List 列表</button><button id="view-calendar" aria-pressed="false">Calendar 月历</button></div></div>
+ <section id="month-grid" class="digital-calendar" hidden aria-label="Calendar"><div class="digital-days" id="calendar-days"></div><button class="digital-secondary" id="clear-date">Show all dates 全部日期</button></section>
+ <section id="course-results" class="digital-sessions" aria-live="polite"></section>
+ <p id="calendar-data-note" class="digital-note">Dates shown are from the 2027 planning calendar. Availability and fees will be confirmed before booking opens. 以上为年度计划日期，实际名额及收费以正式开放为准。</p>
+ <noscript><p>Enable JavaScript to filter the calendar. 请启用 JavaScript。</p></noscript>
+ </div>
+ <dialog id="booking-dialog" class="digital-dialog"><p id="booking-title" class="eyebrow">BOOKING PREVIEW · 模拟预约</p><div id="booking-body"></div><button id="close-booking" class="digital-secondary">Close 关闭</button></dialog>
+ <script is:inline type="application/json" id="course-data" set:html={JSON.stringify(sessions).replace(/</g,'\\u003c')}></script>
+ <script is:inline type="application/json" id="programme-data" set:html={JSON.stringify(scheduled).replace(/</g,'\\u003c')}></script>
+ <script>
+ import '../../utils/calendar-preview';
+ </script>
+</BaseLayout>

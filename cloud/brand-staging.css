@@ -1,0 +1,6 @@
+.cloud-staging-bar{background:#ebe5dd;border-bottom:1px solid rgba(34,33,31,.13);font-size:13px;color:#211f1d}
+.cloud-staging-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:9px}
+.cloud-staging-inner>a{font-weight:600}.cloud-staging-inner>a:focus-visible{outline:2px solid #981b1e;outline-offset:3px}
+.cloud-staging-cta{color:#981b1e;text-decoration:underline;text-underline-offset:3px}
+.cloud-calendar-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.cloud-calendar-actions a{display:inline-flex}
+@media(max-width:600px){.cloud-staging-inner{gap:4px 12px;font-size:12px}.cloud-staging-inner>span{order:3;width:100%;color:#6c6660}}

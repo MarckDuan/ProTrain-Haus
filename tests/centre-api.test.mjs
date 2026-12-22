@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {randomBytes} from 'node:crypto';
+test('central manager and two centre-scoped instructors: only assigned rosters and attendance',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'protrain-centre-api-'));
+ const accounts=[{username:'demo-manager',role:'manager'},{username:'demo-main-teacher',role:'instructor',centreIds:['demo-main']},{username:'demo-branch-teacher',role:'instructor',centreIds:['demo-branch']}].map(a=>({...a,password:randomBytes(24).toString('hex')}));
+ const env={...process.env,PORT:'0',PROTRAIN_STAGING_DB:join(folder,'test.sqlite'),PROTRAIN_STAGING_STAFF_ACCOUNTS:JSON.stringify(accounts)};delete env.PROTRAIN_STAGING_STAFF_TOKEN;
+ const child=spawn(process.execPath,['server/staging-server.mjs'],{env,stdio:['ignore','pipe','pipe']});
+ try{
+  const port=await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(Error('start timeout')),10000);child.stdout.on('data',b=>{output+=b;const m=output.match(/127\.0\.0\.1:(\d+)/);if(m){clearTimeout(timer);resolve(m[1]);}});child.once('exit',code=>{clearTimeout(timer);reject(Error('exited '+code));});});
+  const base='http://127.0.0.1:'+port+'/api/staging';
+  const req=async(path,method='GET',body,credential)=>{const r=await fetch(base+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(credential?{Authorization:'Bearer '+credential}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
+  const logins=await Promise.all(accounts.map(({username,password})=>req('/staff/login','POST',{username,password})));assert(logins.every(r=>r.status===200));const [manager,main,branch]=logins.map(r=>r.data.token);
+  const sessions=(await req('/sessions')).data.sessions;const [a,b]=sessions.map(s=>s.id),aId=encodeURIComponent(a),bId=encodeURIComponent(b);
+  assert.equal((await req('/staff/sessions/'+bId+'/centre','PATCH',{centreId:'demo-branch'},manager)).status,200);
+  assert.equal((await req('/staff/centres','GET',undefined,manager)).data.centres.length,2);
+  assert.deepEqual((await req('/staff/centres','GET',undefined,main)).data.centres.map(c=>c.id),['demo-main']);
+  assert.deepEqual((await req('/staff/sessions','GET',undefined,branch)).data.sessions.map(s=>s.id),[b]);
+  assert.equal((await req('/staff/sessions','GET',undefined,main)).data.sessions.length,150);
+  for(const id of [aId,bId])assert.equal((await req('/staff/sessions/'+id+'/open','POST',{capacity:2},manager)).status,200);
+  const x=(await req('/bookings','POST',{sessionId:a,learnerId:'demo-main-learner',requestKey:'main'})).data.booking;
+  const y=(await req('/bookings','POST',{sessionId:b,learnerId:'demo-branch-learner',requestKey:'branch'})).data.booking;
+  for(const booking of [x,y])assert.equal((await req('/staff/bookings/'+booking.id+'/status','PATCH',{status:'confirmed',version:1},manager)).status,200);
+  assert.equal((await req('/staff/sessions/'+aId+'/bookings','GET',undefined,main)).data.bookings[0].learner_id,'demo-main-learner');
+  assert.equal((await req('/staff/sessions/'+bId+'/bookings','GET',undefined,branch)).data.bookings[0].learner_id,'demo-branch-learner');
+  assert.equal((await req('/staff/sessions/'+bId+'/bookings','GET',undefined,main)).status,403);
+  assert.equal((await req('/staff/sessions/'+aId+'/bookings','GET',undefined,branch)).status,403);
+  assert.equal((await req('/staff/bookings/'+y.id+'/status','PATCH',{status:'attended',version:2},main)).status,403);
+  assert.equal((await req('/staff/bookings/'+x.id+'/status','PATCH',{status:'attended',version:2},branch)).status,403);
+  assert.equal((await req('/staff/bookings/'+x.id+'/status','PATCH',{status:'attended',version:2},main)).status,200);
+  assert.equal((await req('/staff/bookings/'+y.id+'/status','PATCH',{status:'attended',version:2},branch)).status,200);
+  assert.equal((await req('/staff/sessions/'+aId+'/bookings','GET',undefined,manager)).data.bookings[0].status,'attended');
+  assert.equal((await req('/staff/sessions/'+bId+'/bookings','GET',undefined,manager)).data.bookings[0].status,'attended');
+ }finally{child.kill('SIGTERM');await once(child,'exit').catch(()=>{});rmSync(folder,{recursive:true,force:true});}
+});

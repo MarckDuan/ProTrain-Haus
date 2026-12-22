@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797048240540,
+      "tag": "0000_complex_umar",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797048943113,
+      "tag": "0001_left_khan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797052414195,
+      "tag": "0002_vengeful_lethal_legion",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797059916671,
+      "tag": "0003_wet_the_renegades",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797063168214,
+      "tag": "0004_perpetual_the_anarchist",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797066811913,
+      "tag": "0005_friendly_speed",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { programmes } from '../../data/programmes';
+import '../../styles/digital.css';
+---
+<BaseLayout title="Programmes | ProTrain Haus" description="Explore ProTrain Haus practical training programmes and services.">
+ <div class="digital-page page-shell">
+  <p class="digital-preview">Development preview · 测试版，非正式招生信息</p>
+  <header class="directory-heading digital-intro"><p class="eyebrow">PROTRAIN HAUS PROGRAMMES</p><h1>Find the right programme</h1><p class="directory-heading__zh">探索适合您的课程与服务</p><p class="directory-heading__intro">Practical learning for better homes. <span lang="zh">从家庭管理培训到乐龄、青少年及定制培训。</span></p></header>
+  <div class="digital-actions"><a class="digital-primary" href="/calendar/">View course calendar <span lang="zh">课程日历</span></a><a class="digital-secondary" href="/">All training areas <span lang="zh">培训类别</span></a></div>
+  <section class="digital-grid" aria-label="Programmes">
+  {programmes.map(p=><a class="digital-programme" href={`/programmes/${p.slug}/`}>
+    {p.image ? <img src={p.image} alt="" loading="lazy" width="640" height="480"/> : <div class="digital-editorial" aria-hidden="true"><span>PROTRAIN HAUS</span><strong>{p.titleEn}</strong></div>}
+    <div class="digital-card-body"><p class="eyebrow">{p.audienceEn}</p><h2>{p.titleEn}</h2><p class="digital-zh">{p.titleZh}</p><p>{p.summaryEn}</p><p class="digital-zh">{p.summaryZh}</p><span class="digital-link">{p.format==='scheduled'?'Explore programme':'View service'} →</span></div>
+  </a>)}
+  </section>
+ </div>
+</BaseLayout>

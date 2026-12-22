@@ -1,0 +1,249 @@
+/* Owner-private synthetic experience. The outer Sites sign-in is always required. */
+'use strict';
+const $=id=>document.getElementById(id);
+const statusNames={requested:'Pending confirmation · 待确认',confirmed:'Confirmed · 已确认',waitlisted:'Waitlisted · 候补',attended:'Attended · 已签到',cancelled:'Cancelled · 已取消',no_show:'Absent · 缺席'};
+const creditNames={held:'Credit reserved · 已锁定课时',redeemed:'Credit used · 已核销',released:'Credit released · 已退回',review:'Under review · 待审核'};
+const roles={'demo-review-ordinary':'Customer · 普通客户','demo-review-member':'Package member · 四课包客户','demo-manager':'Training centre manager · 工作人员','demo-branch-instructor':'Branch instructor · 分中心老师','demo-main-instructor':'Main instructor · 主中心老师','demo-satellite-instructor':'Satellite instructor · 新中心老师'};
+const personNames={'demo-review-ordinary':'Example customer · 示例客户','demo-review-member':'Example member · 示例会员'};
+let actor=null,sessions=[],allSessions=[],account=null,busy=false,chosenDraft=null;
+const entryParams=new URL(location.href).searchParams;
+const entryClass=/^[a-zA-Z0-9_-]{1,100}$/.test(entryParams.get('class')||'')?entryParams.get('class'):null;
+const entryTask=['booking','account','certificates','manager','finance'].includes(entryParams.get('task'))?entryParams.get('task'):null;
+const taskText={booking:'Calendar selection ready. Choose a customer experience to book. · 已从日历选择测试课程，请进入客户体验。',account:'Choose a customer experience to see bookings and credits. · 请选择客户身份查询预约与课时。',certificates:'Choose a customer or manager experience to verify an attendance record. · 请选择客户或经理体验验证测试记录。',manager:'Choose the manager experience for the operations workspace. · 请选择经理体验进入管理后台。',finance:'Choose a customer experience to review simulated purchasing. · 请选择客户体验模拟购买。'};
+if(entryTask){$('entry-task').hidden=false;$('entry-task').textContent=taskText[entryTask];}
+const pending=new Map();
+const notify=message=>$('message').textContent=message;
+const node=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
+async function api(path,data){
+ const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',...(data===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});
+ if(!response.ok){const error=new Error('Operation unavailable');error.status=response.status;throw error;}
+ return response.json();
+}
+function button(label,fn,secondary=false){const b=node('button',label,secondary?'secondary':'');b.type='button';b.addEventListener('click',()=>run(fn));return b;}
+async function run(fn){
+ if(busy)return;busy=true;document.querySelectorAll('button,select,input').forEach(x=>x.disabled=true);notify('Working… 正在处理');
+ try{await fn();}catch(e){notify(e.status===401?'Session ended. Return to the start and choose an experience again. 会话已结束，请返回重新进入。':e.status===409?'The record has changed or is unavailable. Refresh and try again. 记录已更新或名额不可用，请刷新。':'This test operation could not be completed. Please return or refresh. 测试暂未完成，请返回或刷新。');}
+ finally{busy=false;document.querySelectorAll('button,select,input').forEach(x=>x.disabled=false);}
+}
+async function start(id,kind){
+ await api('review/logout',{});
+ await api('seed',{});
+ await api('credits/issue',{product:'four_class',ownerId:'demo-review-member',reference:'demo-review-guide-four',startDate:'2027-01-01'});
+ await api('credits/designate',{sessionId:'2027-01-29-0930-chinese-pastry',product:'four_class'});
+ await api('credits/designate',{sessionId:'2027-01-29-0930-chinese-pastry',product:'annual'});
+ // One-time synthetic code goes directly to the same-origin redemption API.
+ // No code is displayed, persisted or available as a real customer login.
+ const issued=await api('review/issue',{actorId:id,kind});
+ await api('review/redeem',{code:issued.code});
+ actor=await api('scoped/me');
+ await show();
+ notify('Experience ready. 体验已准备好。');
+}
+function title(s){return (s.member_activity?'Member activity · 会员专属 · ':'')+s.title_en+' · '+s.date+' '+s.start.slice(0,5)+' · '+(s.centre_name_en+' '+s.centre_name_zh);}
+function selected(){return sessions.find(s=>s.id===$('classes').value);}
+function describe(b){return statusNames[b.status]||'Status updated · 状态已更新';}
+async function show(){
+ $('entry-task').hidden=true;$('home').hidden=true;$('experience').hidden=false;document.body.classList.add('in-experience');
+ $('role').textContent=roles[actor.id]||'Synthetic experience';
+ $('heading').textContent=actor.role==='guest'?'Your course experience':'Manage class attendance';
+ renderTasks();await reload();
+ if(entryClass&&sessions.some(s=>s.id===entryClass)){
+  $('centre-filter').value='';await reload();$('classes').value=entryClass;await render();
+ }
+ const target=entryTask==='account'?'record-panel':entryTask==='certificates'&&actor.role!=='instructor'?'certificates':entryTask==='finance'&&actor.role!=='instructor'?'finance':null;
+ if(target)$(target).scrollIntoView({block:'start'});else window.scrollTo(0,0);
+}
+function renderTasks(){
+ const tasks=$('tasks');tasks.replaceChildren();
+ const links=actor.role==='manager'?[['class-panel','Classes · 课程'],['record-panel','Roster · 名单'],['centres','Centres · 中心管理'],['certificates','Records · 证书'],['finance','Finance · 模拟财务']]:actor.role==='guest'?[['class-panel','Book · 预约'],['record-panel','My bookings · 我的预约'],['certificates','Verify · 验证'],['finance','Payments · 模拟付款']]:[['class-panel','My classes · 本中心课程'],['record-panel','Attendance · 签到']];
+ for(const [id,label] of links){const a=node('a',label);a.href='#'+id;tasks.append(a);}
+}
+async function reload(){
+ const old=$('classes').value;
+ const data=await api('scoped/calendar');
+ allSessions=data.sessions;sessions=allSessions.filter(s=>s.status==='open');
+ const filter=$('centre-filter'),previous=filter.value;
+ $('centre-filter-box').hidden=actor.role!=='manager';
+ const centres=[...new Map(sessions.map(s=>[s.centre_id,s.centre_name_en+' · '+s.centre_name_zh]))];
+ filter.replaceChildren(...[['','All centres · 全部中心'],...centres].map(([id,label])=>{const o=node('option',label);o.value=id;return o;}));
+ filter.value=centres.some(([id])=>id===previous)?previous:'';
+ const shown=actor.role==='manager'&&filter.value?sessions.filter(s=>s.centre_id===filter.value):sessions;
+ $('classes').replaceChildren(...shown.map(s=>{const o=node('option',title(s));o.value=s.id;return o;}));
+ if(shown.some(s=>s.id===old))$('classes').value=old;
+ else if(shown.some(s=>s.id==='2027-01-29-0930-chinese-pastry'))$('classes').value='2027-01-29-0930-chinese-pastry';
+ await render();
+}
+async function render(){
+ const session=selected(),credits=$('credits'),actions=$('actions'),records=$('records');
+ credits.replaceChildren();actions.replaceChildren();records.replaceChildren();
+ $('class-details').textContent=session?title(session)+' · '+session.title_zh+' · '+Math.max(0,session.capacity-session.occupied)+' seats left · 剩余名额 '+Math.max(0,session.capacity-session.occupied)+(session.waiting?' · '+session.waiting+' waiting · 候补':''):'No example class available · 暂无示例课程';
+ if(actor.role==='guest'){
+  account=await api('scoped/account');
+  const credit=account.entitlements.find(e=>e.product==='four_class'&&e.status==='active');
+  const annual=account.entitlements.find(e=>e.product==='annual'&&e.status==='active');
+  if(annual)credits.append(node('h3','Annual membership · 年度会员'),node('p',annual.available+' available monthly credits · 可用月度课时'));
+  if(credit)credits.append(node('h3','Your 4-class package · 四课包'),node('div',String(credit.available)+' classes left','balance'),node('p','剩余可用课时 · Reservations hold credits until attendance or cancellation.','muted'));
+  $('records-heading').textContent='My bookings · 我的预约';
+  if(session){
+   const existing=account.bookings.find(b=>b.session_id===session.id&&b.status!=='cancelled');
+   if(existing)actions.append(node('p','Already booked · 已预约：'+describe(existing),'badge'));
+   else if(session.member_activity){
+    if(annual&&session.date>=annual.start_date&&session.date<annual.end_date)actions.append(button('Register member activity · 报名会员活动',()=>reserve(session,null)));
+    else actions.append(node('p','Annual members only · 仅有效年度会员可报名','muted'));
+    actions.append(node('p','No fee or monthly class credit. Limited seats, no waitlist in this test. 不收费、不扣课时，测试名额有限，无候补。','muted'));
+   }
+   else if(credit&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use 1 class credit · 使用一次课时',()=>reserve(session,credit)));
+   else if(annual&&session.id==='2027-01-29-0930-chinese-pastry')actions.append(button('Use monthly credit · 使用月度课时',()=>reserve(session,annual)));
+   else if(!credit)actions.append(button('Request booking · 预约课程',()=>reserve(session,null)));
+   else actions.append(node('p','This example class is not included in your package. 该课程不在示例课包内。','muted'));
+  }
+  for(const b of account.bookings){const s=sessions.find(x=>x.id===b.session_id);const row=node('div','','row');row.append(node('strong',s?title(s):'Test class'),node('p',describe(b),'badge'));if(b.member_activity)row.append(node('p','Member activity · 无需付费、不扣课时','muted'));if(b.credit_state)row.append(node('p',creditNames[b.credit_state]||'Credit updated · 课时已更新','muted'));const paid=account.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
+   if(paid)row.append(node('p','Test payment · '+payStatus(paid),'badge'));
+   else if(s?.test_checkout_enabled&&!b.member_activity&&!b.credit_state&&['requested','confirmed'].includes(b.status)){
+    row.append(button('Simulate S$158 payment · 模拟付款',()=>checkout('single','succeeded',b.id)));
+    row.append(button('Test failed payment · 模拟失败',()=>checkout('single','failed',b.id),true));
+   }
+   records.append(row);}
+ }else{
+  $('records-heading').textContent='Class roster · 报名名单';
+  if(actor.role==='manager'&&!sessions.some(s=>s.member_activity)){
+   actions.append(button('Open example member activity · 开放示例会员活动',async()=>{
+    const r=await api('scoped/activities/open',{});await reload();$('classes').value=r.session.id;await render();notify('Member activity opened for testing. 会员活动已开放测试。');
+   }));
+  }
+  if(session){
+   const data=await api('scoped/roster?sessionId='+encodeURIComponent(session.id));
+   const certs=actor.role==='manager'?(await api('scoped/certificates?sessionId='+encodeURIComponent(session.id))).certificates:[];
+   for(const b of data.bookings){
+    const row=node('div','','row');row.append(node('strong',personNames[b.learner_id]||'Synthetic participant · 示例学员'),node('p',describe(b),'badge'));
+    const change=target=>async()=>{await api('scoped/status',{bookingId:b.id,target,version:b.version});await reload();notify('Booking updated. 预约状态已更新。');};
+    if(actor.role==='manager'&&b.status==='requested')row.append(button('Confirm · 确认',change('confirmed')));
+    if(b.status==='confirmed')row.append(button('Check in · 签到',change('attended')),button('Mark absent · 缺席',change('no_show'),true));
+    if(actor.role==='manager'&&['requested','confirmed','waitlisted'].includes(b.status))row.append(button('Cancel · 取消',change('cancelled'),true));
+    if(actor.role==='manager'&&b.status==='attended'&&!session.member_activity){
+     const cert=certs.find(c=>c.booking_id===b.id);
+     if(cert){row.append(node('p',cert.status==='issued'?'Test attendance record issued · 已签发测试出勤记录':'Test record revoked · 已撤销','muted'));
+      if(cert.status==='issued')row.append(button('Revoke test record · 撤销测试记录',async()=>{await api('scoped/certificates/revoke',{bookingId:b.id,reviewed:true});await render();notify('Test attendance record revoked. 测试出勤记录已撤销。');},true));}
+     else if(session.certificate_enabled)row.append(button('Issue reviewed attendance record · 审核签发',async()=>{await api('scoped/certificates/issue',{bookingId:b.id,reviewed:true});await render();notify('Test attendance record issued. 已签发测试出勤记录。');},true));
+    }
+    records.append(row);
+   }
+  }
+ }
+ if(!records.children.length)records.append(node('p','No records yet · 暂无记录','muted'));
+ await renderCertificates(session);
+ await renderFinance(session);
+ await renderCentres();
+}
+async function renderCentres(){
+ const panel=$('centres');panel.replaceChildren();panel.hidden=actor.role!=='manager';if(panel.hidden)return;
+ const d=await api('scoped/centres');
+ panel.append(node('h3','Training centre overview · 多中心概览'),node('p','Synthetic centres only. Existing opened classes and booking histories are locked. 仅测试中心；已开放或有预约历史的课程不可改中心及名额。','muted'));
+ const cards=node('div','','centre-grid');
+ for(const c of d.centres){const card=node('div','','centre-card');card.append(node('strong',c.name_en+' · '+c.name_zh),node('p',c.planned+' planned · 计划'),node('p',c.opened+' open · 开放'),node('p',c.occupied+' occupied seats · 已占座位'));cards.append(card);}
+ panel.append(cards);
+ if(!d.centres.some(c=>c.id==='demo-satellite'))panel.append(button('Register example centre · 注册新测试中心',async()=>{await api('scoped/centres/register',{});await reload();notify('Example centre registered. 新测试中心已注册。');}));
+ panel.append(node('h3','Plan a class · 安排课程'));
+ const planned=allSessions.filter(s=>s.status==='planned'&&s.id!=='2027-01-13-0930-special-events');
+ if(planned.length){
+  const label=node('label','Select an unopened class · 选择未开放课程');label.htmlFor='draft-class';
+  const select=document.createElement('select');select.id='draft-class';
+  select.replaceChildren(...planned.map(s=>{const o=node('option',title(s));o.value=s.id;return o;}));
+  if(planned.some(s=>s.id===chosenDraft))select.value=chosenDraft;else if(planned.some(s=>s.id==='2027-01-22-0930-chinese-pastry'))select.value='2027-01-22-0930-chinese-pastry';
+  const centreLabel=node('label','Training centre · 培训中心');centreLabel.htmlFor='draft-centre';
+  const centre=document.createElement('select');centre.id='draft-centre';centre.replaceChildren(...d.centres.map(c=>{const o=node('option',c.name_en+' · '+c.name_zh);o.value=c.id;return o;}));
+  const capacityLabel=node('label','Test seats (1–30) · 测试名额');capacityLabel.htmlFor='draft-capacity';
+  const capacity=document.createElement('input');capacity.id='draft-capacity';capacity.type='number';capacity.min='1';capacity.max='30';capacity.inputMode='numeric';
+  const sync=()=>{chosenDraft=select.value;const s=planned.find(x=>x.id===select.value);centre.value=s.centre_id;capacity.value=s.capacity??2;};
+  select.addEventListener('change',sync);sync();
+  const save=publish=>async()=>{const s=planned.find(x=>x.id===select.value);const r=await api('scoped/centres/schedule',{sessionId:s.id,centreId:centre.value,capacity:Number(capacity.value),version:s.schedule_version,publish});$('centre-filter').value='';await reload();if(publish){$('classes').value=r.session.id;await render();}notify(publish?'Test class opened. 测试课程已开放。':'Draft saved. 课程计划已保存。');};
+  panel.append(label,select,centreLabel,centre,capacityLabel,capacity,button('Save draft · 保存计划',save(false),true),button('Open test registration · 开放测试报名',save(true)));
+ }
+ panel.append(node('h3','Named staff assignments · 测试员工权限'));
+ const staffLabels={'demo-manager':'Central manager · 总部经理','demo-main-instructor':'Main instructor · 主中心老师','demo-branch-instructor':'Branch instructor · 分中心老师','demo-satellite-instructor':'Satellite instructor · 新中心老师'};
+ for(const f of d.staff){const c=d.centres.find(x=>x.id===f.centre_id);const row=node('div','','row');row.append(node('strong',staffLabels[f.actor_id]||'Synthetic staff'),node('p',c?c.name_en+' · '+c.name_zh:'All centres · 全部中心','muted'));panel.append(row);}
+ panel.append(node('h3','Recent schedule changes · 最近排课变更'));
+ if(!d.audit.length)panel.append(node('p','No changes yet · 暂无变更','muted'));
+ for(const a of d.audit){const s=allSessions.find(x=>x.id===a.session_id),c=d.centres.find(x=>x.id===a.to_centre),row=node('div','','row');row.append(node('strong',s?s.title_en+' · '+s.date:'Test class'),node('p',(c?c.name_en+' · '+c.name_zh:'Test centre')+' · '+a.to_capacity+' seats · '+(a.to_status==='open'?'Opened · 已开放':'Draft · 计划'),'muted'),node('p','Central manager · 总部经理','muted'));panel.append(row);}
+}
+
+async function renderCertificates(session){
+ const panel=$('certificates');panel.replaceChildren();panel.hidden=actor.role==='instructor';if(panel.hidden)return;
+ panel.append(node('h3','Attendance records · 出勤记录验证'),node('p','Synthetic attendance only. Not a professional qualification or proof of holder identity. 仅测试出勤记录，不代表职业资格或持有人身份。','muted'));
+ if(actor.role==='manager'&&session&&!session.member_activity){
+  panel.append(button(session.certificate_enabled?'Disable new issues · 停止新签发':'Enable test attendance records · 启用测试记录',async()=>{await api('scoped/certificates/configure',{sessionId:session.id,enabled:!session.certificate_enabled});await reload();notify('Eligibility updated. 测试记录资格已更新。');},true));
+  panel.append(node('p','Once enabled, review an attended booking in the roster before issuing. 启用后在报名名单审核已签到学员。','muted'));
+ }
+ if(actor.role==='guest'){
+  for(const c of account.certificates){
+   const row=node('div','','row');row.append(node('strong',c.title_en+' · '+c.date),node('p',c.status==='issued'?'Issued · 已签发':'Revoked · 已撤销','muted'),node('p',c.code,'certificate-code'));
+   row.append(button('Verify my test record · 验证我的记录',async()=>{await verify(c.code);},true));panel.append(row);
+  }
+ }
+ const label=node('label','Optional certificate lookup · 可选：输入证书编号');label.htmlFor='cert-lookup';
+ const input=document.createElement('input');input.id='cert-lookup';input.type='text';input.maxLength=41;input.autocomplete='off';input.placeholder='PTH-TEST-…';
+ const lookup=document.createElement('details');lookup.id='certificate-lookup';lookup.append(node('summary','Verify another test record · 验证其他测试记录'),label,input,button('Verify record · 查询验证',async()=>{await verify(input.value.trim().toUpperCase());},true));panel.append(lookup);
+ const result=node('p','','muted');result.id='cert-result';result.setAttribute('aria-live','polite');panel.append(result);
+}
+async function verify(code){
+ const r=await api('scoped/certificates/verify',{code});
+ $('cert-result').textContent=r.status==='verified'?'Verified synthetic attendance · 测试出勤有效：'+r.title_en+' · '+r.title_zh+' · '+r.date:r.status==='revoked'?'Revoked · 已撤销':'Not found · 未找到';
+ notify('Verification complete. 验证完成。');
+}
+
+const products={single:'Single class · 单节',four_class:'4-class package · 四课包',annual:'Annual membership · 年度会员'};
+const payStatus=p=>({succeeded:'Paid · 模拟已付',failed:'Failed · 模拟失败',refunded:'Refunded · 模拟已退'})[p.status];
+const outboxLabels={confirmation:'Confirmation · 确认通知',cancellation:'Cancellation · 取消通知',reminder:'Class reminder · 课程提醒'};
+async function checkout(product,outcome,bookingId=null){
+ const key=actor.id+':pay:'+product+':'+(bookingId||'package')+':'+outcome;
+ if(!pending.has(key))pending.set(key,crypto.randomUUID());
+ await api('scoped/checkout',{product,outcome,bookingId,requestKey:pending.get(key)});
+ pending.delete(key);await render();notify('Test payment recorded. No money moved. 模拟付款已记录，未实际扣款。');
+}
+async function renderFinance(session){
+ const panel=$('finance');panel.replaceChildren();panel.hidden=actor.role==='instructor';
+ if(panel.hidden)return;
+ panel.append(node('h3','Payments & reminders · 模拟付款与提醒'),node('p','Test only. No money moves and no messages are sent. 仅内部模拟，不收款、不发送消息。','muted'));
+ let payments,outbox;
+ if(actor.role==='guest'){
+  payments=account.payments;outbox=account.outbox;
+  for(const [product,price] of [['four_class',568],['annual',998]]){
+   if(account.entitlements.some(e=>e.product===product&&e.status==='active'))continue;
+   const box=node('div','','row');box.append(node('strong',products[product]+' · S$'+price),button('Simulate purchase · 模拟购买 '+price,()=>checkout(product,'succeeded')),button('Test failure · 模拟失败 '+price,()=>checkout(product,'failed'),true));panel.append(box);
+  }
+ }else{
+  payments=(await api('scoped/payments')).payments;
+  outbox=session?(await api('scoped/reminders?sessionId='+encodeURIComponent(session.id))).outbox:[];
+  if(session){
+   const start=Date.parse(session.date+'T'+session.start+'+08:00');
+   const ref=new Date(start-86400000+28800000).toISOString().slice(0,16);
+   panel.append(button('Prepare 24-hour reminder · 生成24小时提醒',async()=>{const r=await api('scoped/reminders/prepare',{sessionId:session.id,reference:ref});await render();notify(r.prepared+' reminder previews prepared · 已生成提醒预览（未发送）');}));
+  }
+ }
+ panel.append(node('h3','Test receipts · 模拟收据'));
+ if(!payments.length)panel.append(node('p','No test receipts · 暂无模拟收据','muted'));
+ for(const p of payments){
+  const row=node('div','','row');row.append(node('strong',products[p.product]+' · S$'+p.amount_cents/100),node('p',payStatus(p),p.status==='failed'?'receipt-failed':p.status==='refunded'?'receipt-refunded':'badge'));
+  row.append(node('p','Recorded · 记录时间 '+new Intl.DateTimeFormat('en-SG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Singapore'}).format(new Date(p.at.replace(' ','T')+'Z'))+' SGT','muted'));
+  if(actor.role==='manager'){
+   row.append(node('p',personNames[p.learner_id]||'Synthetic participant · 示例学员','muted'));
+   if(p.status==='succeeded')row.append(button('Review full refund · 审核全额退款',async()=>{await api('scoped/refund',{paymentId:p.id});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or unused credits and activity rights only · 仅已取消课程或未使用课时及活动权益。','muted'));
+  }
+  panel.append(row);
+ }
+ panel.append(node('h3','Message previews · 提醒预览'));
+ if(!outbox.length)panel.append(node('p','No previews · 暂无预览','muted'));
+ for(const o of outbox){const row=node('div','','row');row.append(node('strong',outboxLabels[o.kind]),node('p',o.title_en+' · '+o.date+' '+o.start),node('p',o.state==='prepared'?'Prepared, not sent · 已准备，未发送':'Withdrawn · 已撤回','muted'));panel.append(row);}
+}
+
+async function reserve(session,credit){
+ const key=actor.id+':'+session.id;
+ if(!pending.has(key))pending.set(key,crypto.randomUUID());
+ await api(session.member_activity?'scoped/activities/register':credit?'scoped/credits/reserve':'scoped/reserve',{sessionId:session.id,requestKey:pending.get(key),...(credit?{entitlementId:credit.id}:{})});
+ pending.delete(key);await reload();notify('Booking saved. Follow the status below. 预约已保存，请查看下方状态。');
+}
+document.querySelectorAll('[data-actor]').forEach(b=>b.addEventListener('click',()=>run(()=>start(b.dataset.actor,b.dataset.kind))));
+$('leave').addEventListener('click',()=>run(async()=>{await api('review/logout',{});actor=null;document.body.classList.remove('in-experience');$('experience').hidden=true;$('home').hidden=false;$('entry-task').hidden=!entryTask;notify('Choose another experience. 请选择体验身份。');window.scrollTo(0,0);}));
+$('refresh').addEventListener('click',()=>run(async()=>{await reload();notify('Records refreshed. 已刷新。');}));
+$('centre-filter').addEventListener('change',()=>run(async()=>{await reload();notify('Centre filter updated. 中心筛选已更新。');}));
+$('classes').addEventListener('change',()=>run(async()=>{await render();notify('Class selected. 已选择课程。');}));
