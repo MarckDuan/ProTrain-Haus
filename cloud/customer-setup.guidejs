@@ -1,0 +1,23 @@
+'use strict';
+const prepare=document.getElementById('prepare'),end=document.getElementById('end'),status=document.getElementById('setup-status');
+async function post(path){
+ const response=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+ const result=await response.json();
+ if(!response.ok)throw new Error(result.error);
+}
+prepare.onclick=async()=>{
+ prepare.disabled=true;status.textContent='Preparing… 正在准备';
+ try{
+  await post('/api/review/customer-setup');
+  end.hidden=true;status.textContent='Ready. Open customer booking below. 已准备，点击下方打开客户预约。';
+ }catch(error){
+  end.hidden=error.message!=='end_review_first';
+  status.textContent=end.hidden?'Examples could not be prepared. 暂时未能准备示例。':'End your current test session and try again. 请先退出当前测试会话后重试。';
+ }finally{prepare.disabled=false;}
+};
+end.onclick=async()=>{
+ end.disabled=true;
+ try{await post('/api/review/logout');end.hidden=true;status.textContent='Test session ended. Click Prepare examples. 已退出测试会话，请点击准备示例。';}
+ catch{status.textContent='Could not end this session. 暂时无法退出会话。';}
+ finally{end.disabled=false;}
+};

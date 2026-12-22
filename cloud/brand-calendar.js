@@ -24,7 +24,7 @@ function render(){
   const action=node('div','digital-session-action'),state=!ready?'Status unavailable · 名额待读取':l?.status==='open'?l.member_activity?(l.remaining?'Annual members only · 年度会员专属':'Member activity full · 会员活动已满'):(l.remaining?l.remaining+(l.remaining===1?' test seat':' test seats')+' · 测试名额':'Full · 候补开放'):l?.status==='cancelled'?'Cancelled · 已取消':'Planned, not open · 尚未开放';
   action.append(node('p','digital-zh',state));
   if(ready&&l?.status==='open'&&(!l.member_activity||l.remaining>0)){
-   action.append(link('digital-primary',l.member_activity?'Member activity · 会员报名':l.remaining?'Book test class · 测试预约':'Join test waitlist · 测试候补','/review/start/?task=booking&class='+encodeURIComponent(s.id)));
+   action.append(link('digital-primary',l.member_activity?'Member activity · 会员报名':l.remaining?'Book test class · 测试预约':'Join test waitlist · 测试候补','/classes/?class='+encodeURIComponent(s.id)));
   }
   action.append(link('digital-link','Programme 课程详情 →','/programmes/'+s.programme+'/'));card.append(action);results.append(card);
  }
@@ -38,9 +38,9 @@ function renderCalendar(all){days.replaceChildren();for(const d of ['Mon','Tue',
 function mode(value){calendarMode=value;pickedDay=null;grid.hidden=!value;el('view-list').setAttribute('aria-pressed',String(!value));el('view-calendar').setAttribute('aria-pressed',String(value));render();}
 async function refresh(){
  try{const r=await fetch('/api/review/calendar',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error();const data=await r.json();live=new Map(data.sessions.map(s=>[s.id,s]));ready=true;
- el('calendar-mode-note').textContent=data.sessions.length?'Shared cloud test calendar · 隔离云端测试实时名额，不是正式预约':'Planning calendar only. Prepare test classes in the review guide first. · 暂无测试开放课程，请先进入体验准备示例。';
+ el('calendar-mode-note').textContent=data.sessions.length?'Shared cloud test calendar · 隔离云端测试实时名额，不是正式预约':'Planning calendar only. No classes open for booking yet. · 暂无开放预约的课程。';
  }catch{ready=false;el('calendar-mode-note').textContent='Test status unavailable · 测试名额暂不可用，请刷新。';}render();
 }
-const row=node('div','cloud-calendar-actions');row.append(link('digital-primary','Open booking & operations guide · 进入预约与管理体验','/review/start/'),link('digital-secondary','Membership & pricing · 课程价格','/courses/pricing/'));el('calendar-mode-note').insertAdjacentElement('afterend',row);
+const row=node('div','cloud-calendar-actions');row.append(link('digital-primary','Browse classes · 浏览课程','/classes/'),link('digital-secondary','Membership & pricing · 课程价格','/courses/pricing/'));el('calendar-mode-note').insertAdjacentElement('afterend',row);
 el('view-list').onclick=()=>mode(false);el('view-calendar').onclick=()=>mode(true);el('clear-date').onclick=()=>{pickedDay=null;render()};for(const c of [select,month])c.addEventListener('change',()=>{pickedDay=null;render()});search.addEventListener('input',()=>{pickedDay=null;render()});
 el('calendar-list-title').textContent='Course sessions · 课程场次';render();void refresh();window.addEventListener('pageshow',()=>void refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});

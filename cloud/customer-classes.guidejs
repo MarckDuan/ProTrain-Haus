@@ -85,6 +85,18 @@ async function detail(s){
    content.append(btn('My bookings · 我的预约',accountView,'quiet'));
    return;
   }
+  if(s.activity){
+   content.append(node('p','Annual member activity. No charge or class credit is used. 年度会员活动，不扣款、不扣课时。'));
+   const eligible=account.entitlements.some(e=>e.product==='annual'&&e.status==='active'&&e.start_date<=s.date&&e.end_date>s.date);
+   if(!s.remaining)feedback.textContent='Activity full. No waitlist. 活动已满，不设候补。';
+   else if(!eligible)feedback.textContent='An active annual membership is needed for this date. 活动日期须在年度会员有效期内。';
+   else content.append(operation('Join member activity · 报名会员活动',async rev=>{
+    const scope='activity:'+s.id;
+    const {booking}=await api('scoped/activities/register',{sessionId:s.id,requestKey:keyFor(scope)});
+    keys.delete(scope);void load();if(showing(rev))bookingResult(s,booking);
+   },feedback));
+   return;
+  }
   const matching=account.entitlements.filter(e=>s.remaining&&e.status==='active'&&s.creditProducts.includes(e.product)&&e.periods.some(p=>p.available>0&&p.start_date<=s.date&&(!p.end_date||s.date<p.end_date)));
   if(!s.remaining)content.append(node('p','This class is full. No charge or credit hold to join the waitlist. 满班可加入候补，不扣款、不锁课时。'));
   else if(matching.length)content.append(node('p','Use an eligible credit or choose a test payment. 可使用适用课时，或选择模拟付款。'));
@@ -172,6 +184,7 @@ async function accountView(message=''){
    if(!available&&upcoming)top.append(node('p','From '+upcoming.start_date+': '+upcoming.available+' available · 生效后可用 '+upcoming.available+' 节','subtle'));
   }
   top.append(btn('Buy classes · 购买课程',shop,'quiet'));content.append(top);
+  if(data.certificates.length)content.append(btn('Attendance records · 出席记录',certificates,'quiet'));
   if(!data.bookings.length)content.append(node('p','No test bookings yet. 暂无测试预约。'));
   for(const b of [...data.bookings].reverse()){
    const s=classes.get(b.session_id),row=node('section','','booking-row');
@@ -187,6 +200,24 @@ async function accountView(message=''){
   }
  }catch(e){if(showing(v))content.replaceChildren(node('p',errorMessage(e)),btn('Try again · 重试',accountView));}
 }
+async function certificates(){
+ const v=show('Attendance records · 出席记录');const message=live(content);message.textContent='Loading… 正在读取';
+ try{
+  const data=await current();if(!showing(v))return;
+  message.textContent=data.certificates.length?'Test attendance records only · 仅测试出席记录':'No attendance records yet. 暂无出席记录。';
+  for(const c of data.certificates){
+   const row=node('section','','booking-row');
+   row.append(node('strong',c.title_en),node('p',c.date),node('p',c.status==='revoked'?'Revoked · 已撤销':'Issued · 已签发'));
+   const feedback=live(row);
+   row.append(operation('Verify record · 验证记录',async rev=>{
+    const result=await api('scoped/certificates/verify',{code:c.code});
+    if(showing(rev))feedback.textContent=result.status==='verified'?'Verified test attendance · 测试出席记录有效':result.status==='revoked'?'Revoked · 已撤销':'Not found · 未找到';
+   },feedback,'quiet'));
+   content.append(row);
+  }
+  content.append(btn('My bookings · 我的预约',accountView,'quiet'));
+ }catch(e){if(showing(v))message.textContent=errorMessage(e);}
+}
 function card(s,example=false){
  const box=node('article','','card'),body=node('div','','card-body');
  if(s.image){const im=node('img');im.src=s.image;im.alt='';im.width=640;im.height=320;im.loading='lazy';box.append(im);}
@@ -194,8 +225,8 @@ function card(s,example=false){
  const schedule=node('div');schedule.append(node('p',time(s)),node('p',s.centre,'subtle'));
  const state=node('div','','state-line');
  if(example){state.append(node('span','Not open · 尚未开放','subtle'),node('strong',s.price));body.append(title,schedule,state);box.append(body);return box;}
- state.append(node('span',s.remaining?s.remaining+' '+(s.remaining===1?'seat left':'seats left')+' · 剩 '+s.remaining+' 位':'Full · 已满','state'+(s.remaining?'':' full')),node('strong',s.price||'Price to be confirmed · 价格待定'));
- body.append(title,schedule,state,btn(s.remaining?'Book class · 预约课程':'Join waitlist · 加入候补',()=>detail(s)));box.append(body);return box;
+ state.append(node('span',s.remaining?s.remaining+' '+(s.remaining===1?'seat left':'seats left')+' · 剩 '+s.remaining+' 位':'Full · 已满','state'+(s.remaining?'':' full')),node('strong',s.activity?'Annual members · 年度会员':s.price||'Price to be confirmed · 价格待定'));
+ body.append(title,schedule,state,btn(s.activity?'View activity · 查看活动':s.remaining?'Book class · 预约课程':'Join waitlist · 加入候补',()=>detail(s)));box.append(body);return box;
 }
 let loadRequest=0;
 async function load(){
@@ -207,8 +238,14 @@ async function load(){
   sessions.forEach(s=>classes.set(s.id,s));
   cards.replaceChildren(...(sessions.length?sessions.map(s=>card(s)):examples.map(s=>card(s,true))));
   el('notice').textContent=sessions.length?'':'No classes are open for booking right now. 暂无开放预约的课程。';
-  const choice=new URL(location.href).searchParams.get('class');
-  if(request===1&&choice&&sessions.some(s=>s.id===choice))detail(classes.get(choice));
+  if(request===1){
+   const params=new URL(location.href).searchParams,choice=params.get('class'),view=params.get('view');
+   if(choice&&sessions.some(s=>s.id===choice))void detail(classes.get(choice));
+   else if(choice)el('notice').textContent='This class is no longer open. 此课程暂未开放。';
+   else if(view==='packages')shop();
+   else if(view==='account')void accountView();
+   else if(view==='certificates')void certificates();
+  }
  }catch{
   if(request!==loadRequest)return;
   cards.replaceChildren();

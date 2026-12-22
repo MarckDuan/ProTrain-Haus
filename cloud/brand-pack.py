@@ -22,11 +22,11 @@ for p in sorted(root.rglob('index.html')):
  if 'href="https://' in s or 'href="http://' in s: raise ValueError(f'Unexpected external link in {path}; keep hosted test isolated')
  s=s.replace('</head>','<link rel="stylesheet" href="/brand/staging.css"></head>',1)
  s=s.replace('<body>','<body>'+bar,1)
- # Original local mock pages are never exposed. Links lead to the real scoped guide.
- for old,task in [('account','account'),('certificates','certificates'),('admin','manager')]:
-  s=s.replace('/preview/'+old+'/','/review/start/?task='+task)
+ # Original local mock pages are never exposed. Keep customer and staff destinations separate.
+ for old,destination in [('account','/classes/?view=account'),('certificates','/classes/?view=certificates'),('admin','/review/start/?task=manager')]:
+  s=s.replace('/preview/'+old+'/',destination)
  if route=='/courses/pricing/':
-  s=s.replace('<div class="pricing-enquiry">','<div class="pricing-enquiry"><p class="cloud-calendar-actions"><a class="digital-primary" href="/review/start/?task=finance">Try simulated purchase · 模拟购买体验</a><a class="digital-secondary" href="/calendar/">View test calendar · 查看测试日历</a></p>',1)
+  s=s.replace('<div class="pricing-enquiry">','<div class="pricing-enquiry"><p class="cloud-calendar-actions"><a class="digital-primary" href="/classes/?view=packages">Try simulated purchase · 模拟购买体验</a><a class="digital-secondary" href="/calendar/">View test calendar · 查看测试日历</a></p>',1)
  if route=='/calendar/':
   s=s.replace('Development preview · 2027计划排期，非正式预约；名额和付款尚未开放','Private test calendar · 正在读取隔离测试名额；不是正式预约')
   s=s.replace('Dates shown are from the 2027 planning calendar. Availability and fees will be confirmed before booking opens. 以上为年度计划日期，实际名额及收费以正式开放为准。','Dates are from the approved planning calendar. Only explicitly opened synthetic classes can be booked in this preview. 以上为计划日期；仅明确开放的测试课程可预约，不代表正式名额或收费。')

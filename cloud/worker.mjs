@@ -6,6 +6,8 @@ import html from './console.html';
 import guide from './review-guide.html';
 import guideCSS from './review-guide.css';
 import guideJS from './review-guide.guidejs';
+import customerSetup from './customer-setup.html';
+import customerSetupJS from './customer-setup.guidejs';
 import customerClasses from './customer-classes.html';
 import customerCSS from './customer-classes.css';
 import customerJS from './customer-classes.guidejs';
@@ -13,6 +15,8 @@ import {programmes} from '../src/data/programmes.ts';
 const programmeBySlug=new Map(programmes.map(p=>[p.slug,p]));
 import brandAssets from './dist/brand-assets.mjs';
 const guideAssets={
+ '/review/customer-setup/':[customerSetup,'text/html; charset=utf-8'],
+ '/review/customer-setup.js':[customerSetupJS,'text/javascript; charset=utf-8'],
  '/classes/':[customerClasses,'text/html; charset=utf-8'],
  '/classes/styles.css':[customerCSS,'text/css; charset=utf-8'],
  '/classes/catalogue.js':[customerJS,'text/javascript; charset=utf-8'],
@@ -45,8 +49,8 @@ export function createHandler(rows=planned){
    if(request.method==='GET'){
     if(url.pathname==='/classes')return new Response(null,{status:308,headers:{...headers,Location:'/classes/'+url.search}});
     const aliases={'/review/logo.png':'/images/brand/protrain-haus-logo.png','/review/course.webp':'/images/courses/topics/chinese-pastry-dim-sum.webp'};
-    const tasks={'/preview/account/':'account','/preview/certificates/':'certificates','/preview/admin/':'manager'};
-    if(Object.hasOwn(tasks,url.pathname))return new Response(null,{status:302,headers:{...headers,Location:'/review/start/?task='+tasks[url.pathname]}});
+    const tasks={'/preview/account/':'/classes/?view=account','/preview/certificates/':'/classes/?view=certificates','/preview/admin/':'/review/start/?task=manager'};
+    if(Object.hasOwn(tasks,url.pathname))return new Response(null,{status:302,headers:{...headers,Location:tasks[url.pathname]}});
     const path=Object.hasOwn(aliases,url.pathname)?aliases[url.pathname]:url.pathname;
     if(Object.hasOwn(brandAssets,path)){
      const [mime,encoding,data]=brandAssets[path];
@@ -68,9 +72,10 @@ export function createHandler(rows=planned){
     const {results}=await env.DB.prepare(`SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,c.name_en AS centre,
      MAX(0,s.capacity-(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show'))) AS remaining,
      (SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted') AS waiting,
+     EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS activity,
      (SELECT group_concat(product) FROM pth_cloud_entitlement_eligibility e WHERE e.session_id=s.id) AS credit_products
      FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id
-     WHERE s.status='open' AND s.capacity IS NOT NULL AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id)
+     WHERE s.status='open' AND s.capacity IS NOT NULL
      ORDER BY s.date,s.start,s.id`).all();
     const initialized=results.length>0||await env.DB.prepare('SELECT 1 AS ready FROM pth_cloud_sessions LIMIT 1').first();
     // Show a small, explicitly unbookable programme sample even before a staff
@@ -84,8 +89,17 @@ export function createHandler(rows=planned){
      const fixedDemoFee=['2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events'].includes(s.id);
      return {id:s.id,date:s.date,start:s.start,end:s.end,titleEn:s.title_en,titleZh:s.title_zh,
       centre:s.centre,remaining:s.waiting?0:s.remaining,image:p?.image??null,price:fixedDemoFee?'S$158':p?.price??null,
-      checkoutEnabled:fixedDemoFee,creditProducts:s.credit_products?.split(',')??[]};
+      checkoutEnabled:fixedDemoFee&&!s.activity,activity:Boolean(s.activity),creditProducts:s.credit_products?.split(',')??[]};
     })});
+   }
+   if(url.pathname==='/api/review/customer-setup'&&request.method==='POST'){
+    // This control plane is deliberately separate from the customer UI.
+    // The hosting audience must remain owner-only; do not expose it to visitors.
+    if(reviewCookiePresent(request))return json({error:'end_review_first'},403);
+    if(Object.keys(await body(request)).length)return json({error:'invalid_input'},400);
+    await store.seed(rows);
+    for(const product of ['four_class','annual'])await store.credits.designate({sessionId:'2027-01-29-0930-chinese-pastry',product},'demo-owner-setup');
+    return json({prepared:true});
    }
    if(url.pathname==='/api/customer/session'&&request.method==='POST'){
     // Only the independently authenticated owner of this private Site can
