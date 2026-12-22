@@ -1,0 +1,95 @@
+/* Owner-only synthetic customer surface. No payment provider or client-provided identity. */
+'use strict';
+const el=id=>document.getElementById(id);
+const panel=el('booking'),content=el('booking-content'),cards=el('classes');
+const names={requested:'Pending confirmation · 待确认',confirmed:'Confirmed · 已确认',waitlisted:'On the waitlist · 已加入候补',attended:'Attended · 已签到',cancelled:'Cancelled · 已取消',no_show:'Missed · 缺席'};
+const keys=new Map(),classes=new Map();
+let revision=0,busy=false;
+const date=new Intl.DateTimeFormat('en-SG',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'});
+function node(tag,txt,cls){const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;}
+function btn(label,fn,cls='action'){const b=node('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;}
+function time(s){return date.format(new Date(s.date+'T00:00:00+08:00'))+' · '+s.start+'–'+s.end+' SGT';}
+async function api(path,data){
+ const r=await fetch('/api/'+path,{cache:'no-store',credentials:'same-origin',...(data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});
+ const result=await r.json();
+ if(!r.ok){const e=new Error('Request failed');e.status=r.status;e.code=result.error;throw e;}
+ return result;
+}
+function show(title){revision++;el('dialog-title').textContent=title;content.replaceChildren();if(!panel.open)panel.showModal();return revision;}
+function errorMessage(e){
+ if(e.code==='staff_session_active')return 'Close the staff session before using customer bookings. 请先退出员工工作区。';
+ if(e.status===401)return 'Your session ended. Reopen this private preview to continue. 请重新打开内部测试页面。';
+ if(e.status===409)return 'Availability changed. Close this window and check the latest seats. 名额已更新，请关闭窗口后再查看。';
+ return 'Could not complete that action. Please try again. 暂时无法完成，请重试。';
+}
+function detail(s){
+ const v=show(s.titleEn);
+ content.append(node('p',s.titleZh,'course-zh'),node('p',time(s)),node('p',s.centre||'Training centre · 培训中心','subtle'));
+ content.append(node('p',s.remaining?'No charge. Your booking will be pending confirmation. 不扣款，提交后等待确认。':'No charge. This class is full; you can join the waitlist. 不扣款，满班可加入候补。'));
+ const feedback=node('p','','subtle');feedback.setAttribute('role','status');
+ const action=btn(s.remaining?'Request booking · 提交预约':'Join waitlist · 加入候补',async()=>{
+  if(busy||v!==revision)return;busy=true;action.disabled=true;feedback.textContent='Submitting… 正在提交';
+  try{
+   await api('customer/session',{});
+   const account=await api('scoped/account');
+   let booking=account.bookings.find(b=>b.session_id===s.id&&b.status!=='cancelled');
+   if(!booking){
+    if(!keys.has(s.id))keys.set(s.id,'customer-'+crypto.randomUUID());
+    booking=(await api('scoped/reserve',{sessionId:s.id,requestKey:keys.get(s.id)})).booking;
+   }
+   keys.delete(s.id);
+   if(v===revision&&panel.open){content.replaceChildren(node('strong',names[booking.status]||'Booking updated · 预约已更新'),node('p',time(s)),btn('My bookings · 我的预约',accountView));}
+  }catch(e){if(v===revision&&panel.open)feedback.textContent=errorMessage(e);}
+  finally{busy=false;action.disabled=false;void load();}
+ });
+ content.append(feedback,action);
+}
+async function accountView(){
+ const v=show('My bookings · 我的预约');
+ content.append(node('p','Loading… 正在读取'));
+ try{
+  await api('customer/session',{});
+  const data=await api('scoped/account');
+  if(v!==revision||!panel.open)return;
+  content.replaceChildren();
+  if(!data.bookings.length)content.append(node('p','No test bookings yet. 暂无测试预约。'));
+  for(const b of [...data.bookings].reverse()){
+   const s=classes.get(b.session_id),row=node('div','','booking-row');
+   row.append(node('strong',s?.titleEn||b.title_en||'Class · 课程'),node('p',names[b.status]||'Booking updated · 预约已更新'));
+   if(s||b.date)row.append(node('p',time(s||b),'subtle'));
+   content.append(row);
+  }
+ }catch(e){if(v===revision&&panel.open)content.replaceChildren(node('p',errorMessage(e)),btn('Try again · 重试',accountView));}
+}
+function card(s,example=false){
+ const box=node('article','','card'),body=node('div','','card-body');
+ if(s.image){const im=node('img');im.src=s.image;im.alt='';im.width=640;im.height=320;im.loading='lazy';box.append(im);}
+ const title=node('div');title.append(node('h2',s.titleEn),node('p',s.titleZh,'course-zh'));
+ const schedule=node('div');schedule.append(node('p',time(s)),node('p',s.centre,'subtle'));
+ const state=node('div','','state-line');
+ if(example){state.append(node('span','Not open · 尚未开放','subtle'),node('strong',s.price));body.append(title,schedule,state);box.append(body);return box;}
+ state.append(node('span',s.remaining?s.remaining+' '+(s.remaining===1?'seat left':'seats left')+' · 剩 '+s.remaining+' 位':'Full · 已满','state'+(s.remaining?'':' full')),node('strong',s.price||'Price to be confirmed · 价格待定'));
+ body.append(title,schedule,state,btn(s.remaining?'Book class · 预约课程':'Join waitlist · 加入候补',()=>detail(s)));box.append(body);return box;
+}
+let loadRequest=0;
+async function load(){
+ const request=++loadRequest;
+ if(!cards.childElementCount)el('notice').textContent='Loading classes… 正在读取课程';
+ try{
+  const {sessions,examples}=await api('customer/classes');
+  if(request!==loadRequest)return;
+  sessions.forEach(s=>classes.set(s.id,s));
+  cards.replaceChildren(...(sessions.length?sessions.map(s=>card(s)):examples.map(s=>card(s,true))));
+  el('notice').textContent=sessions.length?'':'No classes are open for booking right now. 暂无开放预约的课程。';
+  const choice=new URL(location.href).searchParams.get('class');
+  if(request===1&&choice&&sessions.some(s=>s.id===choice))detail(classes.get(choice));
+ }catch{
+  if(request!==loadRequest)return;
+  cards.replaceChildren();
+  el('notice').replaceChildren(document.createTextNode('Classes could not be loaded. 课程暂时无法读取。 '),btn('Try again · 重试',load,'quiet'));
+ }
+}
+el('show-account').addEventListener('click',accountView);
+el('close-booking').addEventListener('click',()=>panel.close());
+panel.addEventListener('close',()=>{if(!panel.open)revision++;});
+void load();

@@ -6,8 +6,16 @@ import html from './console.html';
 import guide from './review-guide.html';
 import guideCSS from './review-guide.css';
 import guideJS from './review-guide.guidejs';
+import customerClasses from './customer-classes.html';
+import customerCSS from './customer-classes.css';
+import customerJS from './customer-classes.guidejs';
+import {programmes} from '../src/data/programmes.ts';
+const programmeBySlug=new Map(programmes.map(p=>[p.slug,p]));
 import brandAssets from './dist/brand-assets.mjs';
 const guideAssets={
+ '/classes/':[customerClasses,'text/html; charset=utf-8'],
+ '/classes/styles.css':[customerCSS,'text/css; charset=utf-8'],
+ '/classes/catalogue.js':[customerJS,'text/javascript; charset=utf-8'],
  '/review/start/':[guide,'text/html; charset=utf-8'],
  '/review/guide.css':[guideCSS,'text/css; charset=utf-8'],
  '/review/guide.js':[guideJS,'text/javascript; charset=utf-8']
@@ -35,6 +43,7 @@ export function createHandler(rows=planned){
     return new Response(asset,{headers:{...headers,'Content-Type':type,'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
    }
    if(request.method==='GET'){
+    if(url.pathname==='/classes')return new Response(null,{status:308,headers:{...headers,Location:'/classes/'+url.search}});
     const aliases={'/review/logo.png':'/images/brand/protrain-haus-logo.png','/review/course.webp':'/images/courses/topics/chinese-pastry-dim-sum.webp'};
     const tasks={'/preview/account/':'account','/preview/certificates/':'certificates','/preview/admin/':'manager'};
     if(Object.hasOwn(tasks,url.pathname))return new Response(null,{status:302,headers:{...headers,Location:'/review/start/?task='+tasks[url.pathname]}});
@@ -54,6 +63,44 @@ export function createHandler(rows=planned){
    // The outer owner sign-in was verified above. Synthetic review sessions do not
    // replace that boundary. Owner control-plane routes are unavailable while a
    // scoped scenario session is active (including expired cookies).
+   if(url.pathname==='/api/customer/classes'&&request.method==='GET'){
+    // Publishing is a staff action. A customer read neither seeds nor changes stock.
+    const {results}=await env.DB.prepare(`SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,c.name_en AS centre,
+     MAX(0,s.capacity-(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show'))) AS remaining
+     FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id
+     WHERE s.status='open' AND s.capacity IS NOT NULL AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id)
+     ORDER BY s.date,s.start,s.id`).all();
+    const initialized=results.length>0||await env.DB.prepare('SELECT 1 AS ready FROM pth_cloud_sessions LIMIT 1').first();
+    // Show a small, explicitly unbookable programme sample even before a staff
+    // member prepares the isolated slots. Do not invent images, prices or seats.
+    const examples=initialized?[]:rows.filter(s=>programmeBySlug.get(s.programme)?.image).filter(
+     (s,i,all)=>all.findIndex(x=>x.programme===s.programme)===i
+    ).slice(0,3).map(s=>({id:s.id,date:s.date,start:s.start,end:s.end,titleEn:s.titleEn,titleZh:s.titleZh,
+     image:programmeBySlug.get(s.programme).image,price:programmeBySlug.get(s.programme).price??null}));
+    return json({examples,sessions:results.map(s=>{
+     const p=programmeBySlug.get(s.programme);
+     const fixedDemoFee=['2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events'].includes(s.id);
+     return {id:s.id,date:s.date,start:s.start,end:s.end,titleEn:s.title_en,titleZh:s.title_zh,
+      centre:s.centre,remaining:s.remaining,image:p?.image??null,price:fixedDemoFee?'S$158':p?.price??null};
+    })});
+   }
+   if(url.pathname==='/api/customer/session'&&request.method==='POST'){
+    // Only the independently authenticated owner of this private Site can
+    // start the fixed synthetic customer journey; never accept identity input.
+    const data=await body(request);
+    if(Object.keys(data).length)return json({error:'invalid_input'},400);
+    if(reviewCookiePresent(request)){
+     let actor;
+     try{actor=await identity.current(request);}catch(error){
+      if(!(error instanceof CloudBookingError)||error.status!==401)throw error;
+     }
+     if(actor?.role==='guest')return json({ready:true});
+     if(actor)return json({error:'staff_session_active'},409);
+    }
+    const {code}=await identity.issue('demo-review-ordinary','guest','demo-customer-flow');
+    const {cookie}=await identity.redeem(code);
+    return json({ready:true},200,{'Set-Cookie':cookie});
+   }
    if(url.pathname==='/api/review/logout'&&request.method==='POST'){
     try{await identity.logout(request);}catch(e){if(!(e instanceof CloudBookingError)||e.status!==401)throw e;}
     return json({ended:true},200,{'Set-Cookie':expiredCookie()});

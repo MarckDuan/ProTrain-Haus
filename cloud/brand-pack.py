@@ -13,7 +13,7 @@ def add(url,raw,mime,compress=False):
  if url in assets: raise ValueError(f'duplicate {url}')
  if compress: raw=gzip.compress(raw,compresslevel=9,mtime=0)
  assets[url]=[mime,'gzip' if compress else 'raw',base64.b64encode(raw).decode()]
-bar='<aside class="cloud-staging-bar" aria-label="Private test navigation"><div class="page-shell cloud-staging-inner"><a href="/">ProTrain Haus · 官网预览</a><span>Private test only · 非正式官网</span><a class="cloud-staging-cta" href="/review/start/">Booking &amp; operations · 预约与管理</a></div></aside>'
+bar='<aside class="cloud-staging-bar" aria-label="Private test navigation"><div class="page-shell cloud-staging-inner"><a href="/">ProTrain Haus · 官网预览</a><span>Private test only · 非正式官网</span><a class="cloud-staging-cta" href="/classes/">Book a class · 预约课程</a></div></aside>'
 for p in sorted(root.rglob('index.html')):
  path=p.relative_to(root).as_posix()
  if path.startswith('preview/'): continue

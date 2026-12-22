@@ -411,3 +411,40 @@ test('D1 brand delivery is authenticated and read-only calendar metadata stays s
   const image=await get('/images/categories/01-home-beauty-wellness-hero.png');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/webp');assert((await image.arrayBuffer()).byteLength>1000);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
+
+test('D1 customer catalogue reads only published class data; no setup write or customer identity input',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'pth-customer-test-'));const mf=start(folder);
+ try{
+  await migrate(mf);
+  const catalogue='/api/customer/classes',session='/api/customer/session';
+  assert.equal((await api(mf,catalogue,undefined,{anon:true})).status,401);
+  assert.equal((await api(mf,session,{}, {anon:true})).status,401);
+  assert.deepEqual((await api(mf,catalogue)).data.sessions,[]);
+  assert.equal((await api(mf,'/api/overview')).data.sessions,0);
+  assert.equal((await api(mf,session,{}, {headers:{Origin:'https://unrelated.test'}})).status,403);
+  assert.equal((await api(mf,session,{actorId:'demo-manager'})).status,400);
+  await api(mf,'/api/seed',{});
+  const shown=(await api(mf,catalogue)).data.sessions;
+  assert.equal(shown.length,2);
+  const first=shown.find(s=>s.id===classId);
+  assert.equal(first.remaining,2);
+  assert.equal(first.price,'S$158');
+  assert.equal(first.image,'/images/courses/topics/chinese-pastry-dim-sum.webp');
+  assert.deepEqual(Object.keys(first).sort(),['id','date','start','end','titleEn','titleZh','centre','remaining','image','price'].sort());
+  const staffCode=(await api(mf,'/api/review/issue',{actorId:'demo-manager',kind:'staff'})).data.code;
+  const staff=(await api(mf,'/api/review/redeem',{code:staffCode})).cookie;
+  assert.equal((await api(mf,session,{}, {headers:{Cookie:staff}})).data.error,'staff_session_active');
+  const guest=await api(mf,session,{});
+  assert.deepEqual(guest.data,{ready:true});
+  assert.match(guest.setCookie,/HttpOnly/i);
+  assert.match(guest.setCookie,/SameSite=Strict/i);
+  const headers={Cookie:guest.cookie};
+  assert.equal((await api(mf,session,{}, {headers})).cookie,undefined);
+  assert.equal((await api(mf,'/api/scoped/me',undefined,{headers})).data.role,'guest');
+  assert.equal((await api(mf,'/api/scoped/roster?sessionId='+classId,undefined,{headers})).status,403);
+  const booking=(await api(mf,'/api/scoped/reserve',{sessionId:classId,requestKey:'demo-customer-catalogue-test'},{headers})).data.booking;
+  assert.equal(booking.status,'requested');
+  assert.equal((await api(mf,catalogue)).data.sessions.find(s=>s.id===classId).remaining,1);
+  assert.equal((await api(mf,'/api/scoped/account',undefined,{headers})).data.bookings[0].id,booking.id);
+ }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
+});
