@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Book a class · ProTrain Haus</title>
+<link rel="stylesheet" href="/classes/styles.css">
+<script defer src="/classes/catalogue.js"></script>
+</head>
+<body>
+<header class="site-head"><div class="shell head-inner">
+<a class="brand" href="/"><img src="/review/logo.png" alt="ProTrain Haus" width="148" height="44"></a>
+<button id="show-account" class="quiet" type="button">My bookings <span lang="zh">我的预约</span></button>
+</div></header>
+<aside class="preview">Private preview · No real bookings or charges <span lang="zh">内部测试 · 不实际订课或扣款</span></aside>
+<main class="shell">
+<section class="intro"><h1>Book a class</h1><p lang="zh">选择想上的课程</p></section>
+<p id="notice" role="status" aria-live="polite"></p>
+<div id="classes" class="cards"></div>
+<noscript><p>Enable JavaScript to view test availability. 请启用 JavaScript 查看测试名额。</p></noscript>
+</main>
+<dialog id="booking" aria-labelledby="dialog-title">
+<div class="dialog-top"><h2 id="dialog-title"></h2><button id="close-booking" class="quiet" aria-label="Close · 关闭" type="button">×</button></div>
+<div id="booking-content"></div>
+</dialog>
+</body>
+</html>

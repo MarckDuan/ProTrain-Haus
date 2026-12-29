@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/digital.css';
+---
+<BaseLayout title="Certificate verification preview | ProTrain Haus" description="Test certificate verification only, no real professional qualification or personal data.">
+ <div class="digital-page page-shell">
+  <p class="digital-preview">DEVELOPMENT PREVIEW · 证书验证测试，非正式证书</p>
+  <header class="directory-heading digital-intro"><p class="eyebrow">LEARNING RECORDS</p><h1>Certificate verification</h1><p class="directory-heading__zh">证书查询与验证</p><p class="directory-heading__intro">Check the status of a test attendance record. <span lang="zh">查询测试出勤记录的状态，不验证个人身份或真实专业资格。</span></p></header>
+  <p id="certificate-static" class="digital-note">Verification is available only in the connected local test environment. 仅在本地联动测试环境中验证。</p>
+  <section id="certificate-connected" class="digital-panel" hidden>
+   <h2>Verify a test record <span class="digital-zh">验证测试记录</span></h2>
+   <p class="digital-zh">Use a test code from the verified customer account. Do not enter names, identity numbers or other personal data. 使用客户查询页内的测试编号；请勿输入个人资料。</p>
+   <form id="certificate-form" class="digital-filters"><label>Test certificate code 测试证书编号<input id="certificate-code" maxlength="33" autocomplete="off" required placeholder="PTH-TEST-…" /></label><button type="submit" class="digital-primary">Verify 验证</button></form>
+   <div id="certificate-result" class="digital-note" role="status" tabindex="-1" hidden></div>
+  </section>
+  <div class="digital-actions"><a class="digital-secondary" href="/preview/account/">My classes &amp; credits 我的课程与课时</a><a class="digital-secondary" href="/calendar/">Course calendar 课程日历</a></div>
+ </div>
+ <script>import '../../../utils/certificate-preview';</script>
+</BaseLayout>

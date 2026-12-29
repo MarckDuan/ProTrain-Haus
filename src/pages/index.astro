@@ -22,6 +22,11 @@ const categories = (await getCollection('categories'))
       </p>
     </header>
 
+    <div class="digital-actions" aria-label="Course and programme shortcuts">
+      <a href="/calendar/" class="digital-primary">Course calendar <span lang="zh">课程日历</span></a>
+      <a href="/programmes/" class="digital-secondary">All programmes <span lang="zh">课程与服务</span></a>
+    </div>
+
     <div class="category-grid">
       {categories.map((category, index) => (
         <CategoryCard category={category} priority={index === 0} index={index} />
