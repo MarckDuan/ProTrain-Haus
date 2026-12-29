@@ -32,9 +32,9 @@ test('actual Miniflare D1: migrations, concurrent capacity, duplicate/idempotenc
   r=await api(mf,'/api/overview');assert.equal(r.data.sessions,0);
   r=await api(mf,'/api/seed',{});assert.equal(r.status,200);assert.equal(r.data.planned.count,151);assert.equal(r.data.open.length,2);
   const list=await Promise.all(Array.from({length:20},(_,i)=>api(mf,'/api/reserve',{sessionId:classId,learnerId:'demo-learner-'+i,requestKey:'demo-request-'+i})));
-  assert(list.every(x=>x.status===201));assert.equal(list.filter(x=>x.data.booking.status==='requested').length,2);assert.equal(list.filter(x=>x.data.booking.status==='waitlisted').length,18);
+  assert(list.every(x=>x.status===201));assert.equal(list.filter(x=>x.data.booking.status==='requested').length,8);assert.equal(list.filter(x=>x.data.booking.status==='waitlisted').length,12);
   let roster=(await api(mf,'/api/roster?sessionId='+classId)).data;
-  assert.equal(roster.session.occupied,2);assert.equal(roster.session.remaining,0);assert.equal(roster.session.waiting,18);
+  assert.equal(roster.session.occupied,8);assert.equal(roster.session.remaining,0);assert.equal(roster.session.waiting,12);
   const first=roster.bookings[0],oldest=roster.bookings.find(b=>b.status==='waitlisted');
   const replay=await api(mf,'/api/reserve',{sessionId:classId,learnerId:first.learner_id,requestKey:first.seq?list.find(x=>x.data.booking.id===first.id).data.booking.request_key:'never'});
   assert.equal(replay.status,200);assert.equal(replay.data.booking.id,first.id);assert.equal(replay.data.replayed,true);
@@ -44,13 +44,13 @@ test('actual Miniflare D1: migrations, concurrent capacity, duplicate/idempotenc
   const confirmation=await api(mf,'/api/status',{bookingId:first.id,target:'confirmed',version:1});assert.equal(confirmation.status,200);assert.equal(confirmation.data.booking.version,2);
   const stale=await api(mf,'/api/status',{bookingId:first.id,target:'cancelled',version:1});assert.equal(stale.status,409);assert.equal(stale.data.error,'stale_version');
   const cancellation=await api(mf,'/api/status',{bookingId:first.id,target:'cancelled',version:2});assert.equal(cancellation.status,200);assert.equal(cancellation.data.promoted[0].id,oldest.id);
-  roster=(await api(mf,'/api/roster?sessionId='+classId)).data;assert.equal(roster.session.occupied,2);assert.equal(roster.session.waiting,17);assert.equal(roster.bookings.find(b=>b.id===oldest.id).status,'requested');
+  roster=(await api(mf,'/api/roster?sessionId='+classId)).data;assert.equal(roster.session.occupied,8);assert.equal(roster.session.waiting,11);assert.equal(roster.bookings.find(b=>b.id===oldest.id).status,'requested');
   assert.equal((await api(mf,'/api/roster?sessionId='+otherId)).data.bookings.length,0);
   assert.equal((await api(mf,'/api/seed',{})).status,200);assert.equal((await api(mf,'/api/overview')).data.bookings,20);
   const overview=(await api(mf,'/api/overview')).data;assert.equal(overview.audit,23);
   await mf.dispose();mf=start(folder);
   const restarted=(await api(mf,'/api/roster?sessionId='+classId)).data;
-  assert.equal(restarted.bookings.length,20);assert.equal(restarted.session.occupied,2);assert.equal(restarted.session.waiting,17);
+  assert.equal(restarted.bookings.length,20);assert.equal(restarted.session.occupied,8);assert.equal(restarted.session.waiting,11);
   assert.equal(restarted.bookings.find(b=>b.id===first.id).status,'cancelled');
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
@@ -65,14 +65,14 @@ test('D1 shared four-class credits: authorization, atomic seat+credit concurrenc
   const again=await post('issue',input);assert.equal(again.status,200);assert.equal(again.data.entitlement.id,eid);
   assert.equal((await post('issue',{...input,ownerId:'demo-different'})).status,409);
   const reserve=(sessionId,learnerId,requestKey)=>post('reserve',{sessionId,learnerId,requestKey,entitlementId:eid});
-  assert.equal((await reserve(classId,'demo-owner','demo-no-eligibility')).status,409);
-  await post('designate',{sessionId:classId,product:'four_class'});await post('designate',{sessionId:otherId,product:'four_class'});
+  assert.equal((await reserve(otherId,'demo-owner','demo-no-eligibility')).status,409);
+  await post('designate',{sessionId:classId,product:'four_class'});assert.equal((await post('designate',{sessionId:otherId,product:'four_class'})).status,409);
   assert.equal((await reserve(classId,'demo-friend-unauthorized','demo-no-grant')).status,409);
   assert.equal((await post('authorize',{entitlementId:eid,ownerId:'demo-different',learnerId:'demo-friend-0'})).status,409);
   for(let i=0;i<10;i++)assert.equal((await post('authorize',{entitlementId:eid,ownerId:'demo-owner',learnerId:'demo-friend-'+i})).status,200);
-  // Deliberately leave six local synthetic seats for four credits: the ledger, not seat capacity, is the bottleneck.
-  const fixtureDb=await mf.getD1Database('DB');await fixtureDb.prepare("UPDATE pth_cloud_sessions SET capacity=3 WHERE status='open'").run();
-  const concurrent=await Promise.all(Array.from({length:10},(_,i)=>reserve(i%2?otherId:classId,'demo-friend-'+i,'demo-credit-'+i)));
+  // Deliberately leave six local synthetic helper seats for four credits: the ledger, not seat capacity, is the bottleneck.
+  const fixtureDb=await mf.getD1Database('DB');await fixtureDb.prepare("UPDATE pth_cloud_sessions SET capacity=6 WHERE programme='chinese-pastry' AND status='open'").run();
+  const concurrent=await Promise.all(Array.from({length:10},(_,i)=>reserve(classId,'demo-friend-'+i,'demo-credit-'+i)));
   const accepted=concurrent.filter(r=>r.status===201);assert.equal(accepted.length,4);assert.equal(concurrent.filter(r=>r.status===409).length,6);
   assert.equal((await api(mf,'/api/overview')).data.bookings,4);
   let s=(await api(mf,'/api/credits?entitlementId='+eid)).data;assert.equal(s.available,0);assert.equal(s.periods[0].held,4);
@@ -95,7 +95,7 @@ test('D1 shared four-class credits: authorization, atomic seat+credit concurrenc
   await mf.dispose();mf=start(folder);s=(await api(mf,'/api/credits?entitlementId='+eid)).data;assert.deepEqual(s,before);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
-test('D1 annual dates: one class per anniversary month, no transfer, no expiry-day booking',async()=>{
+test('D1 annual anniversary dates, no direct annual spending outside household flow, exclusive package expiry',async()=>{
  const folder=mkdtempSync(join(tmpdir(),'pth-annual-test-'));const mf=start(folder);
  try{
   await migrate(mf);await api(mf,'/api/seed',{});
@@ -103,17 +103,15 @@ test('D1 annual dates: one class per anniversary month, no transfer, no expiry-d
   const issue=await post('issue',{product:'annual',ownerId:'demo-annual',reference:'demo-annual-ref',startDate:'2026-12-31'});
   assert.equal(issue.status,201);const e=issue.data.entitlement;assert.equal(e.periods.length,12);assert.equal(e.periods[1].start_date,'2027-01-31');assert.equal(e.periods[1].end_date,'2027-02-28');
   assert.equal((await post('authorize',{entitlementId:e.id,ownerId:'demo-annual',learnerId:'demo-friend'})).status,409);
-  await post('designate',{sessionId:classId,product:'annual'});await post('designate',{sessionId:otherId,product:'annual'});
+  await post('designate',{sessionId:classId,product:'annual'});assert.equal((await post('designate',{sessionId:otherId,product:'annual'})).status,409);
   const reserve=(sid,key,learner='demo-annual',entitlement=e.id)=>post('reserve',{sessionId:sid,learnerId:learner,requestKey:key,entitlementId:entitlement});
   assert.equal((await reserve(classId,'demo-annual-friend','demo-friend')).status,409);
-  const pair=await Promise.all([reserve(classId,'demo-annual-a'),reserve(otherId,'demo-annual-b')]);assert.equal(pair.filter(r=>r.status===201).length,1);assert.equal(pair.filter(r=>r.status===409).length,1);
-  const booked=pair.find(r=>r.status===201).data.booking;
-  assert.equal((await api(mf,'/api/status',{bookingId:booked.id,target:'cancelled',version:1})).status,200);
-  assert.equal((await reserve(booked.session_id===classId?otherId:classId,'demo-annual-rebook')).status,201);
+  // Annual holds require a linked helper. See phase3-test.mjs for 2+2 and 4+0.
+  assert.equal((await reserve(classId,'demo-annual-a')).status,409);
   const expired=await post('issue',{product:'four_class',ownerId:'demo-expired',reference:'demo-expired-ref',startDate:'2027-01-01',endDate:'2027-01-29'});
   await post('designate',{sessionId:classId,product:'four_class'});
   assert.equal((await reserve(classId,'demo-expired-credit','demo-expired',expired.data.entitlement.id)).status,409);
-  const s=(await api(mf,'/api/credits?entitlementId='+e.id)).data;assert.equal(s.periods[0].available,0);assert.equal(s.periods[1].available,1);
+  const s=(await api(mf,'/api/credits?entitlementId='+e.id)).data;assert.equal(s.periods[0].available,1);assert.equal(s.periods[1].available,1);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
 test('D1 additive migration preserves pre-existing booking and audit records',async()=>{
@@ -162,7 +160,7 @@ test('D1 named review sessions: one-time codes, scoped guest and centre staff op
   assert.equal((await scoped(teacher.cookie,'roster?sessionId='+otherId)).status,200);
   assert.equal((await api(mf,'/api/overview',undefined,{headers:{Cookie:teacher.cookie}})).status,403);
   assert.equal((await api(mf,'/api/scoped/me',undefined,{headers:{Cookie:teacher.cookie},anon:true})).status,401);
-  const result=await scoped(guest.cookie,'reserve',{sessionId:otherId,requestKey:'demo-scope-book'});
+  const result=await scoped(guest.cookie,'reserve',{sessionId:otherId,employerConfirmed:true,requestKey:'demo-scope-book'});
   assert.equal(result.status,200);const b=result.data.booking;assert(!('learner_id' in b));assert.equal(b.status,'requested');
   const account=await scoped(guest.cookie,'account');assert.equal(account.data.bookings.length,1);
   assert.equal((await scoped(other.cookie,'account')).data.bookings.length,0);
@@ -213,7 +211,7 @@ test('D1 simulated checkout/refund and reminder outbox: atomic purchase, scope, 
   assert(pair.every(r=>r.status===200));assert.equal(pair[0].data.payment.id,pair[1].data.payment.id);assert.equal(pair.filter(r=>!r.data.replayed).length,1);
   const receipt=pair[0].data.payment.id;
   assert.equal((await pay(guest,'single','finance-another','succeeded',booking.id)).status,409);
-  assert.equal((await scoped(manager,'refund',{paymentId:receipt})).status,409);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:receipt})).status,409);
   assert.equal((await scoped(guest,'refund',{paymentId:receipt})).status,403);
   assert.equal((await scoped(teacher,'payments')).status,403);
   assert.equal((await scoped(other,'account')).data.payments.length,0);
@@ -227,8 +225,8 @@ test('D1 simulated checkout/refund and reminder outbox: atomic purchase, scope, 
   assert.equal((await scoped(guest,'account')).data.outbox.length,2);
   assert.equal((await scoped(teacher,'reminders?sessionId='+classId)).status,403);
   await scoped(manager,'status',{bookingId:booking.id,target:'cancelled',version:2});
-  const refund=await scoped(manager,'refund',{paymentId:receipt});assert.equal(refund.data.payment.status,'refunded');
-  assert.equal((await scoped(manager,'refund',{paymentId:receipt})).data.replayed,true);
+  const refund=await scoped(manager,'refund',{approvedException:true,paymentId:receipt});assert.equal(refund.data.payment.status,'refunded');
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:receipt})).data.replayed,true);
   const out=(await scoped(guest,'account')).data.outbox;assert.deepEqual(out.map(o=>o.state),['withdrawn','withdrawn','prepared']);
   const packageFail=await pay(guest,'four_class','finance-package-failed','failed');assert.equal(packageFail.data.payment.entitlement_id,null);assert.equal((await scoped(guest,'account')).data.entitlements.length,0);
   const purchase=await Promise.all([pay(guest,'four_class','finance-four-a'),pay(guest,'four_class','finance-four-b')]);
@@ -239,14 +237,14 @@ test('D1 simulated checkout/refund and reminder outbox: atomic purchase, scope, 
   assert.equal((await scoped(guest,'account')).data.entitlements.find(e=>e.product==='annual').periods.length,12);
   await scoped(manager,'credits/designate',{sessionId:classId,product:'four_class'});
   const credit=(await scoped(guest,'credits/reserve',{sessionId:classId,entitlementId:four.entitlement_id,requestKey:'finance-credit'})).data.booking;
-  assert.equal((await scoped(manager,'refund',{paymentId:four.id})).status,409);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:four.id})).status,409);
   await scoped(manager,'status',{bookingId:credit.id,target:'cancelled',version:1});
-  assert.equal((await scoped(manager,'refund',{paymentId:four.id})).status,200);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:four.id})).status,200);
   const account=(await scoped(guest,'account')).data;assert.equal(account.entitlements.find(e=>e.id===four.entitlement_id).available,0);
   assert.equal((await scoped(guest,'credits/reserve',{sessionId:classId,entitlementId:four.entitlement_id,requestKey:'finance-revoked'})).status,409);
-  assert.equal((await scoped(manager,'refund',{paymentId:annual.id})).status,200);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:annual.id})).status,200);
   const otherPurchase=(await pay(other,'four_class','finance-other-four')).data.payment;
-  const race=await Promise.all([scoped(manager,'refund',{paymentId:otherPurchase.id}),scoped(other,'credits/reserve',{sessionId:classId,entitlementId:otherPurchase.entitlement_id,requestKey:'refund-race-hold'})]);
+  const race=await Promise.all([scoped(manager,'refund',{approvedException:true,paymentId:otherPurchase.id}),scoped(other,'credits/reserve',{sessionId:classId,entitlementId:otherPurchase.entitlement_id,requestKey:'refund-race-hold'})]);
   assert.equal(race.filter(r=>r.status===200).length,1);
   assert.equal(race.filter(r=>r.status===409).length,1);
   const db=await mf.getD1Database('DB');
@@ -275,9 +273,9 @@ test('D1 annual member activities and reviewed attendance certificates: atomic r
   assert.equal((await scoped(manager,'certificates/configure',{sessionId:event,enabled:true})).status,409);
   const buy=async(cookie,key)=> (await scoped(cookie,'checkout',{product:'annual',outcome:'succeeded',requestKey:key})).data.payment;
   const raceMember=await login('demo-event-race','guest'),racePayment=await buy(raceMember,'event-race-pay');
-  const race=await Promise.all([scoped(manager,'refund',{paymentId:racePayment.id}),scoped(raceMember,'activities/register',{sessionId:event,requestKey:'event-race-reg'})]);
+  const race=await Promise.all([scoped(manager,'refund',{approvedException:true,paymentId:racePayment.id}),scoped(raceMember,'activities/register',{sessionId:event,requestKey:'event-race-reg'})]);
   assert.equal(race.filter(r=>r.status===200).length,1);assert.equal(race.filter(r=>r.status===409).length,1);
-  if(race[1].status===200){await scoped(manager,'status',{bookingId:race[1].data.booking.id,target:'cancelled',version:1});assert.equal((await scoped(manager,'refund',{paymentId:racePayment.id})).status,200);}
+  if(race[1].status===200){await scoped(manager,'status',{bookingId:race[1].data.booking.id,target:'cancelled',version:1});assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:racePayment.id})).status,200);}
   const a=await buy(guest,'event-annual-a'),b=await buy(other,'event-annual-b');
   await scoped(manager,'credits/issue',{product:'annual',ownerId:'demo-event-expired',reference:'demo-event-expired',startDate:'2025-01-01'});
   const reg=(cookie,key)=>scoped(cookie,'activities/register',{sessionId:event,requestKey:key});
@@ -294,15 +292,15 @@ test('D1 annual member activities and reviewed attendance certificates: atomic r
   assert.equal((await scoped(winner,'account')).data.entitlements[0].available,12);
   assert.equal((await scoped(winner,'account')).data.bookings[0].member_activity,true);
   assert.equal((await scoped(winner,'checkout',{product:'single',bookingId:booking.id,outcome:'succeeded',requestKey:'event-pay'})).status,409);
-  assert.equal((await scoped(manager,'refund',{paymentId:payment.id})).status,409);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:payment.id})).status,409);
   assert.equal((await scoped(teacher,'roster?sessionId='+event)).status,403);
   await scoped(manager,'status',{bookingId:booking.id,target:'cancelled',version:1});
-  assert.equal((await scoped(manager,'refund',{paymentId:payment.id})).status,200);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:payment.id})).status,200);
   assert.equal((await reg(winner,'event-refunded')).status,409);
   const next=(await reg(loser,'event-next')).data.booking;
   assert(next);await scoped(manager,'status',{bookingId:next.id,target:'confirmed',version:1});await scoped(manager,'status',{bookingId:next.id,target:'attended',version:2});
   assert.equal((await scoped(manager,'certificates/issue',{bookingId:next.id,reviewed:true})).status,409);
-  assert.equal((await scoped(manager,'refund',{paymentId:(loser===guest?a:b).id})).status,409);
+  assert.equal((await scoped(manager,'refund',{approvedException:true,paymentId:(loser===guest?a:b).id})).status,409);
   // Ordinary attendance cannot issue until eligible and explicitly reviewed.
   const ordinary=(await scoped(nonmember,'reserve',{sessionId:classId,requestKey:'cert-regular'})).data.booking;
   assert.equal((await scoped(manager,'certificates/issue',{bookingId:ordinary.id,reviewed:true})).status,409);
@@ -402,12 +400,12 @@ test('D1 brand delivery is authenticated and read-only calendar metadata stays s
   assert.equal((await api(mf,'/api/overview')).data.sessions,0);
   await api(mf,'/api/seed',{});
   const meta=(await api(mf,'/api/review/calendar')).data.sessions;
-  assert.equal(meta.length,151);assert.equal(meta.find(x=>x.id===classId).remaining,2);
+  assert.equal(meta.length,151);assert.equal(meta.find(x=>x.id===classId).remaining,8);
   assert.deepEqual(Object.keys(meta.find(x=>x.id===classId)).sort(),['id','status','capacity','centre_name_en','centre_name_zh','member_activity','remaining'].sort());
   assert.equal((await api(mf,'/api/scoped/account')).status,401);
   const booking=await api(mf,'/api/reserve',{sessionId:classId,learnerId:'demo-brand-booking',requestKey:'brand-reservation'});
   assert.equal(booking.status,201);
-  assert.equal((await api(mf,'/api/review/calendar')).data.sessions.find(x=>x.id===classId).remaining,1);
+  assert.equal((await api(mf,'/api/review/calendar')).data.sessions.find(x=>x.id===classId).remaining,7);
   const image=await get('/images/categories/01-home-beauty-wellness-hero.png');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/webp');assert((await image.arrayBuffer()).byteLength>1000);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
@@ -432,11 +430,11 @@ test('D1 customer catalogue reads only published class data; no setup write or c
   const shown=(await api(mf,catalogue)).data.sessions;
   assert.equal(shown.length,2);
   const first=shown.find(s=>s.id===classId);
-  assert.equal(first.remaining,2);
+  assert.equal(first.remaining,8);
   assert.equal(first.price,'S$158');
   assert.deepEqual([...first.creditProducts].sort(),['annual','four_class']);
   assert.equal(first.image,'/images/courses/topics/chinese-pastry-dim-sum.webp');
-  assert.deepEqual(Object.keys(first).sort(),['id','date','start','end','titleEn','titleZh','centre','remaining','image','price','checkoutEnabled','creditProducts','activity'].sort());
+  assert.deepEqual(Object.keys(first).sort(),['id','date','start','end','titleEn','titleZh','centre','remaining','image','price','checkoutEnabled','creditProducts','activity','employersOnly'].sort());
   const staffCode=(await api(mf,'/api/review/issue',{actorId:'demo-manager',kind:'staff'})).data.code;
   const staff=(await api(mf,'/api/review/redeem',{code:staffCode})).cookie;
   assert.equal((await api(mf,session,{}, {headers:{Cookie:staff}})).data.error,'staff_session_active');
@@ -451,7 +449,7 @@ test('D1 customer catalogue reads only published class data; no setup write or c
   assert.equal((await api(mf,'/api/scoped/roster?sessionId='+classId,undefined,{headers})).status,403);
   const booking=(await api(mf,'/api/scoped/reserve',{sessionId:classId,requestKey:'demo-customer-catalogue-test'},{headers})).data.booking;
   assert.equal(booking.status,'requested');
-  assert.equal((await api(mf,catalogue)).data.sessions.find(s=>s.id===classId).remaining,1);
+  assert.equal((await api(mf,catalogue)).data.sessions.find(s=>s.id===classId).remaining,7);
   assert.equal((await api(mf,'/api/scoped/account',undefined,{headers})).data.bookings[0].id,booking.id);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });
@@ -485,6 +483,6 @@ test('customer cancellation is owner-scoped, versioned, and atomically releases 
   assert.equal(account.entitlements[0].available,4);
   assert.equal(account.entitlements[0].periods[0].held,0);
   assert.equal((await api(mf,path,payload,customer)).status,409);
-  assert.equal((await api(mf,'/api/customer/classes')).data.sessions.find(s=>s.id===classId).remaining,2);
+  assert.equal((await api(mf,'/api/customer/classes')).data.sessions.find(s=>s.id===classId).remaining,8);
  }finally{await mf.dispose();rmSync(folder,{recursive:true,force:true});}
 });

@@ -23,6 +23,8 @@ function show(title){
  content.replaceChildren();if(!panel.open)panel.showModal();return revision;
 }
 function errorMessage(e){
+ if(e.code==='change_unavailable')return 'Change unavailable. Check your bookings. 暂时无法变更，请查看最新预约。'
+ if(e.code==='notice_review')return 'Please check with staff first. 请先联系工作人员核对取消时间。'
  if(e.code==='employers_only')return 'Employers only · 仅限雇主本人或其他雇主参加。'
  if(e.code==='credit_unavailable')return 'Not enough credits · 课时不足或已过期，请重新选择。'
  if(e.code==='duplicate_name')return 'Name already saved · 已有同名学员，请加姓氏区分。'
@@ -153,16 +155,44 @@ function shop(){
  show('Buy classes · 购买课程');
  for(const [id,product] of Object.entries(products)){
   const row=node('section','','booking-row');
-  row.append(node('strong',product.label),node('p',id==='annual'?'12 credits, one per month. Up to 4 rollovers. Share available credits among your own helpers only.':'Share 4 credits with anyone for eligible classes.'),node('p',id==='annual'?'全年12节，每月新增1节，最多顺延4次。仅限同一雇主名下的女佣共享，可轮流上课，也可在同月集中使用或分配。每人每场扣1节。':'适用课程共4节，可与任何人共享。每人每场扣1节。'),node('p',product.amount+' · Test only · 模拟购买'),btn('Choose '+product.label,()=>paymentView(id),'quiet'));
+  row.append(node('strong',product.label),node('p',id==='annual'?'12 credits, one per month. Up to 4 rollovers. Share accrued credits among your own helpers only. No borrowing from future months.':'Four credits valid for three months from purchase. Share with friends on eligible classes.'),node('p',id==='annual'?'全年12节，每月新增1节，最多顺延4次。仅限同一雇主名下的女佣共享，可轮流上课，也可在同月集中使用或分配，不能预支。每人每场扣1节。':'购买起三个月内有效，四节课时可与朋友共享，适用于指定课程。每人每场扣1节。'),node('p',product.amount+' · Test only · 模拟购买'),btn('Choose '+product.label,()=>paymentView(id),'quiet'));
   content.append(row);
  }
+ content.append(node('p','Cancel at least one day ahead. One reschedule per booking. A seat may be transferred under the original terms. Membership ownership stays with the buyer. No routine refunds. Statutory rights are unaffected.'),node('p','取消预约须至少提前一天，每个预约仅可改期一次。名额可转让，承接雇主须遵守原购买条款，年会归属不变。常规不退款，法定权利不受影响。'));
  content.append(btn('My bookings · 我的预约',accountView,'quiet'));
+}
+function seatChange(b,choices,move){
+ show(move?'Reschedule · 改期':'Transfer seat · 转让名额')
+ content.append(node('strong',b.title_en),node('p',time(b)),node('p',move?
+  'One change only. Your held credit moves with this booking. 每个预约仅可改期一次，沿用原锁定课时。':
+  'The original terms still apply. This transfers the seat only. 承接方须遵守原购买条款，课包和会员归属不变。'))
+ const select=node('select')
+ select.setAttribute('aria-label',move?'New date · 新日期':'New learner · 新学员')
+ for(const option of choices)select.add(new Option(move?time(option)+' · '+option.centre:option.name,option.id))
+ content.append(select)
+ const msg=live(content)
+ content.append(operation(move?'Confirm new date · 确认改期':'Accept terms and transfer · 同意原条款并转让',async rev=>{
+  await api('scoped/account/seat',{bookingId:b.id,version:b.version,...(move?{sessionId:select.value}:{person:select.value,acceptTerms:true})})
+  void load()
+  if(showing(rev))await accountView(move?'Date changed · 改期成功':'Seat transferred · 名额已转让')
+ },msg),btn('Keep booking · 保留原预约',accountView,'quiet'))
+}
+function seatOptions(row,b,data){
+ const pass=data.passes.find(p=>p.id===b.passId)
+ if(!pass||b.status!=='requested'||b.credit_state!=='held'||!b.clearNotice)return
+ const booked=(session,person)=>data.bookings.some(x=>x.session_id===session&&x.person===person&&x.status!=='cancelled')
+ const people=data.people.filter(p=>p.kind!=='self'&&(pass.product==='four_class'||p.kind==='helper')&&!booked(b.session_id,p.id))
+ const dates=[...classes.values()].filter(s=>s.id!==b.session_id&&s.titleEn===b.title_en&&s.remaining&&!s.activity&&
+  s.creditProducts.includes(pass.product)&&s.date>=pass.start&&s.date<pass.end&&Date.parse(s.date+'T'+s.start+':00+08:00')-Date.now()>=86400000&&!booked(s.id,b.person))
+ if(!b.moved&&dates.length)row.append(btn('Reschedule · 改期',()=>seatChange(b,dates,true),'quiet'))
+ if(people.length)row.append(btn('Transfer seat · 转让名额',()=>seatChange(b,people,false),'quiet'))
 }
 function cancelView(b,paid){
  show('Cancel booking? · 取消预约？');
+ content.append(node('p','Cancel at least one day ahead. One reschedule per booking. 取消须至少提前一天，每个预约仅可改期一次。'));
  content.append(node('strong',b.title_en+' · '+(b.personName||'')),node('p',time(b)));
  if(b.credit_state==='held')content.append(node('p','Your held credit will return. 已锁定课时将退回。'));
- if(paid)content.append(node('p','Any test refund is handled separately by staff. 模拟退款由工作人员另行处理。'));
+ if(paid)content.append(node('p','No routine refund. Statutory rights are unaffected. 常规不退款，法定权利不受影响。'));
  const status=live(content);
  content.append(operation('Confirm cancellation · 确认取消',async rev=>{
   await api('scoped/account/cancel',{bookingId:b.id,version:b.version});
@@ -193,9 +223,11 @@ async function accountView(message=''){
    if(b.credit_state==='held')row.append(node('p','1 credit held · 已锁定 1 节课时'));
    if(b.credit_state==='released')row.append(node('p','Credit returned · 课时已退回'));
    const paid=data.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
-   if(paid)row.append(node('p',paid.status==='refunded'?'Test refund recorded · 已记录模拟退款':b.status==='cancelled'?'Refund handled separately · 模拟退款需另行处理':'Test payment recorded · 已记录模拟付款 '+money(paid.amount_cents)));
+   if(paid)row.append(node('p',paid.status==='refunded'?'Test refund recorded · 已记录模拟退款':b.status==='cancelled'?'No automatic refund · 取消不自动退款':'Test payment recorded · 已记录模拟付款 '+money(paid.amount_cents)));
    if(canPay(b,data))row.append(btn('Continue to test payment · 继续模拟付款',()=>paymentView('single',b,s),'quiet'));
-   if(active(b))row.append(btn('Cancel booking · 取消预约',()=>cancelView({...b,personName:data.people.find(p=>p.id===b.person)?.name},paid&&paid.status!=='refunded'),'quiet'));
+   seatOptions(row,b,data)
+   if(active(b)&&!b.clearNotice)row.append(node('p','Check with staff before cancelling. 请先联系工作人员核对取消时间。'))
+   if(active(b)&&b.clearNotice)row.append(btn('Cancel booking · 取消预约',()=>cancelView({...b,personName:data.people.find(p=>p.id===b.person)?.name},paid&&paid.status!=='refunded'),'quiet'));
    content.append(row);
   }
  }catch(e){if(showing(v))content.replaceChildren(node('p',errorMessage(e)),btn('Try again · 重试',accountView));}
@@ -311,6 +343,7 @@ function balances(data,top){
  for(const p of data.passes){
  const annual=p.product==='annual'
  top.append(node('strong',products[p.product].label+' · '+p.balance+' available / 可用课时'))
+ if(!annual&&p.end)top.append(node('p',p.start+' – '+p.end+' (exclusive · 到期日不含当天)'))
  if(annual){
  top.append(node('p','Carried over · 已累计 '+p.rolled+' 节 · 剩余顺延机会 '+p.left+' 次'),node('p',p.start+' – '+p.end+' (exclusive · 到期日不含当天)'))
  const helpers=data.people.filter(x=>x.kind==='helper').map(x=>x.name)

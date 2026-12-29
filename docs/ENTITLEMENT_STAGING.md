@@ -1,3 +1,14 @@
+# Entitlement staging update · 2026-12-29
+
+Current implementation and test limits are in [Phase 3 status](PHASE3_STATUS.md). These terms supersede the original December 10 prototype assumptions below.
+
+- S$568 buys four eligible credits for three calendar months from purchase. Sharing with friends is allowed.
+- S$998 buys 12 monthly credits over a year. Up to four carryovers. Helpers under the same employer share accrued credits only. The membership remains with its purchaser.
+- A booking may change date once. Cancellation requires at least one day of notice. Seat transfers retain original terms. No routine cash refund. Keep statutory rights and controlled exceptions. No automatic penalty for unsettled cases.
+- Employer-only classes cost S$99 separately. Member activities use separate capacity and do not consume a class credit.
+
+## Historical prototype notes (superseded for the rules above)
+
 # Entitlement staging milestone, 2026-12-10 Singapore
 Development branch only; synthetic IDs; no real purchase or customer data.
 

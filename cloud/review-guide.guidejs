@@ -246,7 +246,7 @@ async function renderFinance(session){
   row.append(node('p','Recorded · 记录时间 '+new Intl.DateTimeFormat('en-SG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Singapore'}).format(new Date(p.at.replace(' ','T')+'Z'))+' SGT','muted'));
   if(actor.role==='manager'){
    row.append(node('p',personNames[p.learner_id]||'Synthetic participant · 示例学员','muted'));
-   if(p.status==='succeeded')row.append(button('Review full refund · 审核全额退款',async()=>{await api('scoped/refund',{paymentId:p.id});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or unused credits and activity rights only · 仅已取消课程或未使用课时及活动权益。','muted'));
+   if(p.status==='succeeded')row.append(button('Approved exception only · 仅限已批准例外退款',async()=>{if(!window.confirm('Record an approved test exception? 常规不退款。确认已有例外批准并记录模拟退款？'))return;await api('scoped/refund',{paymentId:p.id,approvedException:true});await render();notify('Test refund recorded. No money moved. 已记录模拟退款。');},true),node('p','Cancelled class or unused credits and activity rights only · 仅已取消课程或未使用课时及活动权益。','muted'));
   }
   panel.append(row);
  }

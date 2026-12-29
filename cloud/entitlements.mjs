@@ -16,6 +16,11 @@ const used="('held','redeemed','review')";
 export function normalizeIssue({product,ownerId,reference,startDate,endDate=null}){
  if(!products.includes(product)||!demo(ownerId)||!demo(reference)||!date(startDate)||!(endDate===null||date(endDate)&&endDate>startDate))fail('invalid_input','Use synthetic IDs and a valid date range');
  if(product==='annual'){const expected=plusMonths(startDate,12);if(endDate!==null&&endDate!==expected)fail('invalid_date','Annual test membership uses 12 anniversary months');endDate=expected;}
+ if(product==='four_class'){
+  const limit=plusMonths(startDate,3);
+  if(endDate!==null&&endDate>limit)fail('invalid_date','Four-class packages last at most three calendar months');
+  endDate??=limit;
+ }
  return {product,ownerId,reference,startDate,endDate};
 }
 export function issueSteps(q,{product,ownerId,reference,startDate,endDate},e,actor,paymentId=null){
@@ -39,6 +44,11 @@ export function cloudEntitlements(db,session){
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='redeemed') redeemed,
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='review') review
     FROM pth_cloud_entitlement_periods p WHERE entitlement_id=? ORDER BY period`,e.id);
+  // Read old unbounded packages without changing receipts or previous bookings.
+  if(e.product==='four_class'&&!e.end_date){
+   e.end_date=plusMonths(e.start_date,3);
+   for(const p of periods)p.end_date??=e.end_date;
+  }
   const enriched=periods.map(p=>({...p,available:e.status==='active'?p.credit_limit-p.held-p.redeemed-p.review:0}));
   return {...e,authorized_learners:(await list('SELECT learner_id FROM pth_cloud_entitlement_learners WHERE entitlement_id=? ORDER BY learner_id',e.id)).map(x=>x.learner_id),periods:enriched,available:enriched.reduce((v,p)=>v+p.available,0)};
  }
@@ -49,7 +59,7 @@ export function cloudEntitlements(db,session){
   const statements=issueSteps(q,cfg,e,actor);
   statements.push(q('SELECT * FROM pth_cloud_entitlements WHERE reference=?',reference));
   const result=await db.batch(statements),record=rows(result.at(-1))[0];
-  if(!record||record.product!==product||record.owner_id!==ownerId||record.start_date!==startDate||record.end_date!==cfg.endDate)fail('idempotency_conflict','Reference belongs to a different synthetic entitlement',409);
+  if(!record||record.product!==product||record.owner_id!==ownerId||record.start_date!==startDate||(record.end_date??(product==='four_class'?plusMonths(record.start_date,3):null))!==cfg.endDate)fail('idempotency_conflict','Reference belongs to a different synthetic entitlement',409);
   return {entitlement:await summary(record.id),replayed:!changed(result[0])};
  }
  async function authorize({entitlementId,ownerId,learnerId},actor="demo-engineer"){
@@ -75,13 +85,15 @@ export function cloudEntitlements(db,session){
  async function reserve({sessionId,learnerId,entitlementId,requestKey},actor="demo-engineer"){
   if(!id(sessionId)||!demo(learnerId)||!id(entitlementId)||!id(requestKey))fail('invalid_input','Use synthetic learner and valid test identifiers');
   const booking=crypto.randomUUID(),mutation=crypto.randomUUID();
+  const info=await first('SELECT product,start_date,end_date FROM pth_cloud_entitlements WHERE id=?',entitlementId);
+  const limit=info?.product==='four_class'?(info.end_date??plusMonths(info.start_date,3)):null;
   // Select period based on the class date (not registration date); explicit
   // eligibility, authorized learner, and aggregate period capacity in one write.
   const validPeriod=`SELECT p.id FROM pth_cloud_entitlement_periods p JOIN pth_cloud_entitlements e ON e.id=p.entitlement_id
     JOIN pth_cloud_entitlement_learners l ON l.entitlement_id=e.id AND l.learner_id=?
     JOIN pth_cloud_entitlement_eligibility g ON g.product=e.product AND g.session_id=s.id
     WHERE s.title_en NOT LIKE 'A Table for Three%' AND e.id=? AND e.status='active' AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AND e.product='four_class'
-      AND s.date>=p.start_date AND (p.end_date IS NULL OR s.date<p.end_date)
+      AND s.date>=p.start_date AND s.date<? AND (p.end_date IS NULL OR s.date<p.end_date)
       AND (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state IN ${used})<p.credit_limit`;
   const result=await db.batch([
    q(`INSERT INTO pth_cloud_bookings(id,session_id,learner_id,request_key,status,last_mutation)
@@ -90,9 +102,9 @@ export function cloudEntitlements(db,session){
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted')
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.request_key=?)
        AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.learner_id=? AND b.status IN ${active})
-       AND EXISTS(${validPeriod})`,booking,learnerId,requestKey,mutation,sessionId,requestKey,learnerId,learnerId,entitlementId),
+       AND EXISTS(${validPeriod})`,booking,learnerId,requestKey,mutation,sessionId,requestKey,learnerId,learnerId,entitlementId,limit),
    q(`INSERT INTO pth_cloud_entitlement_uses(booking_id,entitlement_id,period_id,state,last_mutation)
-       SELECT b.id,?,(${validPeriod}),'held',? FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id WHERE b.id=? AND b.last_mutation=?`,entitlementId,learnerId,entitlementId,mutation,booking,mutation),
+       SELECT b.id,?,(${validPeriod}),'held',? FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id WHERE b.id=? AND b.last_mutation=?`,entitlementId,learnerId,entitlementId,limit,mutation,booking,mutation),
    q("INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status) SELECT last_mutation,id,session_id,?,'reserve_credit',NULL,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?",actor,booking,mutation),
    q("INSERT INTO pth_cloud_entitlement_audit(mutation_id,entitlement_id,booking_id,session_id,action,detail,actor) SELECT u.last_mutation,u.entitlement_id,b.id,b.session_id,'held',u.period_id,? FROM pth_cloud_entitlement_uses u JOIN pth_cloud_bookings b ON b.id=u.booking_id WHERE b.id=? AND u.last_mutation=?",actor,booking,mutation),
    q('SELECT b.*,u.entitlement_id,u.period_id,u.state AS credit_state FROM pth_cloud_bookings b LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.request_key=?',requestKey)
