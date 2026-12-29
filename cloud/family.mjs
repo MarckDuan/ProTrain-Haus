@@ -125,7 +125,7 @@ export async function family(db,store,actor,d=null){
  return {total}
 }
 
-// A tentative, credit-backed seat can move without cancelling/rebuying it.
+// A pending or confirmed credit-backed seat can move without cancelling/rebuying it.
 // The booking id, original contract, credit hold and version history stay together.
 export function noticeClear(date,start,now=Date.now()){
  const sg=new Date(now+28800000).toISOString().slice(0,10)
@@ -141,7 +141,7 @@ export async function changeSeat(db,store,actor,d){
  const b=await q(`SELECT b.*,u.entitlement_id,s.date,s.start,s.title_en,s.programme
  FROM pth_cloud_bookings b JOIN pth_cloud_entitlement_uses u ON u.booking_id=b.id
  JOIN pth_cloud_entitlements e ON e.id=u.entitlement_id JOIN pth_cloud_sessions s ON s.id=b.session_id
- WHERE b.id=? AND b.version=? AND b.status='requested' AND u.state='held' AND e.owner_id=? AND e.status='active'
+ WHERE b.id=? AND b.version=? AND b.status IN ('requested','confirmed') AND u.state='held' AND e.owner_id=? AND e.status='active'
  AND (b.learner_id=? OR EXISTS(SELECT 1 FROM pth_people WHERE owner=? AND id=b.learner_id))`,bookingId,version,actor.id,actor.id,actor.id).first()
  if(!b||!noticeClear(b.date,b.start))reject('change_unavailable')
  const pass=await store.credits.summary(b.entitlement_id)
@@ -151,12 +151,13 @@ export async function changeSeat(db,store,actor,d){
  if((move?dest===b.session_id:learner===b.learner_id)||target.title_en!==b.title_en||
     target.programme!==b.programme||!noticeClear(target.date,target.start)||
     target.date<pass.start_date||target.date>=pass.end_date||today()>=pass.end_date)reject('change_unavailable')
- const mid=uuid(),action=move?'reschedule':'transfer_seat'
+ const mid=uuid(),promotion=uuid(),action=move?'reschedule':'transfer_seat'
  // Validate seats, ownership, waitlists, eligibility and the once-only rule
  // inside the write. Do not skip a queue or affect another account.
  const result=await db.batch([
   q(`UPDATE pth_cloud_bookings SET session_id=?,learner_id=?,version=version+1,last_mutation=?
-    WHERE id=? AND version=? AND status='requested' AND session_id=? AND learner_id=?
+    WHERE id=? AND version=? AND status=? AND session_id=? AND learner_id=?
+    AND EXISTS(SELECT 1 FROM pth_cloud_sessions WHERE id=? AND status='open' AND date=? AND start=?)
     AND EXISTS(SELECT 1 FROM pth_cloud_entitlement_uses u JOIN pth_cloud_entitlements e ON e.id=u.entitlement_id
      JOIN pth_cloud_entitlement_eligibility g ON g.product=e.product AND g.session_id=?
      JOIN pth_people p ON p.owner=e.owner_id AND p.id=?
@@ -167,14 +168,31 @@ export async function changeSeat(db,store,actor,d){
       AND (?=0 OR (SELECT count(*) FROM pth_cloud_bookings WHERE session_id=s.id AND status IN ${busy})<s.capacity))
     AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings WHERE session_id=? AND learner_id=? AND status<>'cancelled')
     AND (?=0 OR (NOT EXISTS(SELECT 1 FROM pth_cloud_audit WHERE booking_id=? AND action='reschedule')
-      AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings WHERE session_id IN (?,?) AND status='waitlisted')))`,
-    dest,learner,mid,bookingId,version,b.session_id,b.learner_id,dest,learner,bookingId,actor.id,pass.id,
-    dest,target.date,target.start,Number(move),dest,learner,Number(move),bookingId,dest,b.session_id),
+      AND NOT EXISTS(SELECT 1 FROM pth_cloud_bookings WHERE session_id=? AND status='waitlisted')))`,
+    dest,learner,mid,bookingId,version,b.status,b.session_id,b.learner_id,
+    b.session_id,b.date,b.start,dest,learner,bookingId,actor.id,pass.id,
+    dest,target.date,target.start,Number(move),dest,learner,Number(move),bookingId,dest),
   q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
    SELECT last_mutation,id,session_id,?,?,status,status FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,actor.id,action,bookingId,mid),
   q(`INSERT INTO pth_cloud_entitlement_audit(mutation_id,entitlement_id,booking_id,session_id,action,detail,actor)
    SELECT last_mutation,?,id,session_id,?,?,? FROM pth_cloud_bookings WHERE id=? AND last_mutation=?`,
-   pass.id,action,JSON.stringify({from:b.session_id,to:dest,oldLearner:b.learner_id,learner,termsAccepted:!move}),actor.id,bookingId,mid)
+   pass.id,action,JSON.stringify({from:b.session_id,to:dest,oldLearner:b.learner_id,learner,termsAccepted:!move}),actor.id,bookingId,mid),
+  // Only a committed date change frees a seat. Transfers keep the same seat.
+  ...(move?[
+   q(`UPDATE pth_cloud_bookings SET status='requested',version=version+1,last_mutation=?
+      WHERE seq=(SELECT w.seq FROM pth_cloud_bookings w JOIN pth_cloud_sessions s ON s.id=w.session_id
+        WHERE w.session_id=? AND w.status='waitlisted' AND s.status='open'
+        AND EXISTS(SELECT 1 FROM pth_cloud_bookings WHERE id=? AND last_mutation=?)
+        AND (SELECT count(*) FROM pth_cloud_bookings WHERE session_id=s.id AND status IN ${busy})<s.capacity
+        ORDER BY w.seq LIMIT 1)`,promotion,b.session_id,bookingId,mid),
+   q(`INSERT INTO pth_cloud_audit(mutation_id,booking_id,session_id,actor,action,from_status,to_status)
+      SELECT last_mutation,id,session_id,?,'waitlist_promoted','waitlisted','requested'
+      FROM pth_cloud_bookings WHERE last_mutation=?`,actor.id,promotion),
+   // Confirmation uses the current booking date. Retire an old 24h reminder
+   // until staff prepare it for the replacement date. There is no dispatcher.
+   q(`UPDATE pth_cloud_reminder_outbox SET state='withdrawn' WHERE booking_id=? AND kind='reminder'
+      AND state='prepared' AND EXISTS(SELECT 1 FROM pth_cloud_bookings WHERE id=? AND last_mutation=?)`,bookingId,bookingId,mid)
+  ]:[])
  ])
  if(!result[0].meta.changes)reject('change_unavailable')
  return {changed:true}

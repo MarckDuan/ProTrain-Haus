@@ -179,7 +179,7 @@ function seatChange(b,choices,move){
 }
 function seatOptions(row,b,data){
  const pass=data.passes.find(p=>p.id===b.passId)
- if(!pass||b.status!=='requested'||b.credit_state!=='held'||!b.clearNotice)return
+ if(!pass||!['requested','confirmed'].includes(b.status)||b.credit_state!=='held'||!b.clearNotice)return
  const booked=(session,person)=>data.bookings.some(x=>x.session_id===session&&x.person===person&&x.status!=='cancelled')
  const people=data.people.filter(p=>p.kind!=='self'&&(pass.product==='four_class'||p.kind==='helper')&&!booked(b.session_id,p.id))
  const dates=[...classes.values()].filter(s=>s.id!==b.session_id&&s.titleEn===b.title_en&&s.remaining&&!s.activity&&
