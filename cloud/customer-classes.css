@@ -47,3 +47,8 @@ dialog::backdrop{background:rgba(33,31,29,.52)}
 .booking-row button+button{margin-left:8px}
 .test-option summary{font-size:.9rem;color:var(--muted);cursor:pointer;padding:7px 0}
 .dialog-top h2 span{display:block;margin-top:3px;color:var(--muted);font:500 .95rem/1.35 var(--sans)}
+#booking-content input:not([type=checkbox]),#booking-content select{font:inherit;max-width:100%;width:100%;padding:.65rem;border:1px solid #aaa;border-radius:8px;background:white;color:#202020;margin:.45rem 0}
+#booking-content label,#booking-content summary{cursor:pointer;font-weight:600}
+#booking-content input[type=checkbox]{width:1.2rem;height:1.2rem;vertical-align:middle;margin:0 .75rem 0 0;accent-color:#b31320}
+#booking-content button:disabled{opacity:.5}
+.cards{align-items:stretch}.card{display:flex;flex-direction:column}.card-body{flex:1;display:flex;flex-direction:column}.state-line{margin-top:auto}

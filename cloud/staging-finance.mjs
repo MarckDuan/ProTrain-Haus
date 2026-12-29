@@ -6,20 +6,35 @@ const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const fees=Object.freeze({single:15800,four_class:56800,annual:99800});
 const projection="p.id,p.learner_id,p.product,p.booking_id,p.entitlement_id,p.amount_cents,p.outcome,p.at,CASE WHEN r.id IS NOT NULL THEN 'refunded' ELSE p.outcome END AS status";
 const joins=" FROM pth_cloud_payment_attempts p LEFT JOIN pth_cloud_payment_refunds r ON r.payment_id=p.id";
+const employerProjection="p.id,p.learner_id,p.product,p.booking_id,p.entitlement_id,p.amount_cents,p.outcome,p.at,CASE WHEN p.refund_at IS NOT NULL THEN 'refunded' ELSE p.outcome END AS status"
 export function cloudFinance(db){
  const q=(sql,...args)=>db.prepare(sql).bind(...args),rows=r=>r.results;
- async function payments(learner=null){return rows(await q('SELECT '+projection+joins+' WHERE (? IS NULL OR p.learner_id=?) ORDER BY p.rowid',learner,learner).all());}
+ async function payments(learner=null){return rows(await q('SELECT '+projection+joins+' WHERE (? IS NULL OR p.learner_id=?) UNION ALL SELECT '+employerProjection+' FROM pth_employer_receipts p WHERE (? IS NULL OR p.learner_id=?) ORDER BY at',learner,learner,learner,learner).all());}
  async function checkout({product,bookingId=null,requestKey,outcome},actor){
   if(!Object.hasOwn(fees,product)||!validId(requestKey)||!['failed','succeeded'].includes(outcome)||!(product==='single'?validId(bookingId):bookingId===null))fail('invalid_input','Choose a synthetic product and outcome');
   const id=crypto.randomUUID(),entitlementId=crypto.randomUUID(),amount=fees[product];
+  if(product==='single'&&await q("SELECT 1 FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id WHERE b.id=? AND s.title_en LIKE 'A Table for Three%'",bookingId).first()){
+   const result=await db.batch([
+    q(`INSERT OR IGNORE INTO pth_employer_receipts(id,request_key,learner_id,booking_id,outcome)
+    SELECT ?,?,?,b.id,? FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id
+    WHERE b.id=? AND b.learner_id=? AND b.status IN ('requested','confirmed') AND s.status='open'
+    AND NOT EXISTS(SELECT 1 FROM pth_people WHERE id=b.learner_id)
+    AND NOT EXISTS(SELECT 1 FROM pth_cloud_entitlement_uses WHERE booking_id=b.id)
+    AND NOT EXISTS(SELECT 1 FROM pth_cloud_payment_attempts WHERE booking_id=b.id AND outcome='succeeded')
+    AND NOT EXISTS(SELECT 1 FROM pth_employer_receipts WHERE booking_id=b.id AND outcome='succeeded')`,id,requestKey,actor,outcome,bookingId,actor),
+    q('SELECT '+employerProjection+' FROM pth_employer_receipts p WHERE request_key=? AND booking_id=? AND learner_id=? AND outcome=?',requestKey,bookingId,actor,outcome)])
+   const payment=rows(result[1])[0]
+   if(!payment)fail('checkout_unavailable','Payment unavailable',409)
+   return {payment,replayed:!result[0].meta.changes}
+  }
   // All eligibility and duplicate decisions evaluate within the serialized D1 batch.
   const eligible=product==='single'
-   ? "EXISTS(SELECT 1 FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id WHERE b.id=? AND b.learner_id=? AND b.status IN ('requested','confirmed') AND s.status='open' AND s.id IN ('2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events') AND NOT EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AND NOT EXISTS(SELECT 1 FROM pth_cloud_entitlement_uses u WHERE u.booking_id=b.id) AND NOT EXISTS(SELECT 1 FROM pth_cloud_payment_attempts p WHERE p.booking_id=b.id AND p.outcome='succeeded'))"
-   : "NOT EXISTS(SELECT 1 FROM pth_cloud_entitlements e WHERE e.owner_id=? AND e.product=? AND e.status='active')";
+   ? "EXISTS(SELECT 1 FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id WHERE b.id=? AND b.learner_id=? AND b.status IN ('requested','confirmed') AND s.status='open' AND s.id IN ('2027-01-29-0930-chinese-pastry') AND NOT EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AND NOT EXISTS(SELECT 1 FROM pth_cloud_entitlement_uses u WHERE u.booking_id=b.id) AND NOT EXISTS(SELECT 1 FROM pth_cloud_payment_attempts p WHERE p.booking_id=b.id AND p.outcome='succeeded'))"
+   : "NOT EXISTS(SELECT 1 FROM pth_cloud_entitlements e WHERE e.owner_id=? AND e.product=? AND e.status='active' AND e.product='annual' AND e.end_date>date('now','+8 hours'))";
   const args=product==='single'?[bookingId,actor]:[actor,product];
   const steps=[q("INSERT OR IGNORE INTO pth_cloud_payment_attempts(id,request_key,learner_id,product,booking_id,amount_cents,outcome) SELECT ?,?,?,?,?,?,? WHERE "+eligible,id,requestKey,actor,product,bookingId,amount,outcome,...args)];
   if(product!=='single'&&outcome==='succeeded'){
-   const cfg=normalizeIssue({product,ownerId:actor,reference:'demo-pay-'+id,startDate:'2027-01-01'});
+   const cfg=normalizeIssue({product,ownerId:actor,reference:'demo-pay-'+id,startDate:new Date(Date.now()+28800000).toISOString().slice(0,10)});
    steps.push(...issueSteps(q,cfg,entitlementId,actor,id));
    steps.push(q('UPDATE pth_cloud_payment_attempts SET entitlement_id=? WHERE id=? AND EXISTS(SELECT 1 FROM pth_cloud_entitlements WHERE id=?)',entitlementId,id,entitlementId));
   }
@@ -33,6 +48,12 @@ export function cloudFinance(db){
  async function refund({paymentId},actor){
   if(!validId(paymentId))fail('invalid_input','Invalid test receipt');
   const id=crypto.randomUUID();
+  if(await q('SELECT 1 FROM pth_employer_receipts WHERE id=?',paymentId).first()){
+   const result=await db.batch([q("UPDATE pth_employer_receipts SET refund_at=CURRENT_TIMESTAMP,refund_actor=? WHERE id=? AND outcome='succeeded' AND refund_at IS NULL AND booking_id IN (SELECT id FROM pth_cloud_bookings WHERE status='cancelled')",actor,paymentId),q('SELECT '+employerProjection+' FROM pth_employer_receipts p WHERE id=? AND refund_at IS NOT NULL',paymentId)])
+   const payment=rows(result[1])[0]
+   if(!payment)fail('refund_unavailable','Cancel first',409)
+   return {payment,replayed:!result[0].meta.changes}
+  }
   // Only cancelled single classes or wholly unused packages may be fully refunded.
   // Refund and entitlement deactivation are atomic; a concurrent hold wins or loses as a unit.
   const result=await db.batch([

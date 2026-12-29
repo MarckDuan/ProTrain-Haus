@@ -1,5 +1,6 @@
 // Server-side synthetic reviewer routes. Not a public customer/staff API.
 // No route relies on a role, centre or learner selected by the client.
+import {family,limits,changeLimit} from './family.mjs';
 import {CloudBookingError} from './staging-store.mjs';
 const fail=(code,message,status=400)=>{throw new CloudBookingError(code,message,status);};
 const scopedId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
@@ -29,13 +30,13 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
   if(path==='/api/scoped/payments'){manager(actor);return {payments:await store.finance.payments()};}
   if(path==='/api/scoped/reminders'){manager(actor);const id=url.searchParams.get('sessionId');await allowedSession(id);return {outbox:await store.finance.outbox(null,id)};}
   if(path==='/api/scoped/calendar'){
-   return {sessions:await list("SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,s.centre_id,s.status,s.capacity,s.schedule_version,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show')) AS occupied,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted') AS waiting,COALESCE(c.name_en,'Test centre') AS centre_name_en,COALESCE(c.name_zh,'测试中心') AS centre_name_zh,(s.id IN ('2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events')) AS test_checkout_enabled,EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS member_activity,COALESCE((SELECT c.enabled FROM pth_cloud_certificate_eligibility c WHERE c.session_id=s.id),0) AS certificate_enabled FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id WHERE (? IS NULL OR s.centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null)};
+   const sessions=await list("SELECT s.id,s.date,s.start,s.end,s.programme,s.title_en,s.title_zh,s.centre_id,s.status,s.capacity,s.schedule_version,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status IN ('requested','confirmed','attended','no_show')) AS occupied,(SELECT COUNT(*) FROM pth_cloud_bookings b WHERE b.session_id=s.id AND b.status='waitlisted') AS waiting,COALESCE(c.name_en,'Test centre') AS centre_name_en,COALESCE(c.name_zh,'测试中心') AS centre_name_zh,((s.id='2027-01-29-0930-chinese-pastry' OR s.title_en LIKE 'A Table for Three%')) AS test_checkout_enabled,EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AS member_activity,COALESCE((SELECT c.enabled FROM pth_cloud_certificate_eligibility c WHERE c.session_id=s.id),0) AS certificate_enabled FROM pth_cloud_sessions s LEFT JOIN pth_cloud_centres c ON c.id=s.centre_id WHERE (? IS NULL OR s.centre_id=?) ORDER BY date,start",actor.role==='instructor'?actor.centre_id:null,actor.role==='instructor'?actor.centre_id:null);await limits(db,sessions);return {sessions};
   }
   if(path==='/api/scoped/account'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
-   const bookings=await list(`SELECT b.id,b.session_id,b.status,b.version,s.title_en,s.date,s.start,s.end,(s.id IN ('2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events') AND s.status='open') AS checkout_enabled,u.state AS credit_state,EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AS member_activity FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? ORDER BY b.seq`,actor.id);
+   const bookings=await list(`SELECT b.learner_id,b.id,b.session_id,b.status,b.version,s.title_en,s.date,s.start,s.end,((s.id='2027-01-29-0930-chinese-pastry' OR s.title_en LIKE 'A Table for Three%') AND s.status='open') AS checkout_enabled,u.state AS credit_state,EXISTS(SELECT 1 FROM pth_cloud_activity_registrations a WHERE a.booking_id=b.id) AS member_activity FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id LEFT JOIN pth_cloud_entitlement_uses u ON b.id=u.booking_id WHERE b.learner_id=? OR b.learner_id IN (SELECT id FROM pth_people WHERE owner=?) ORDER BY b.seq`,actor.id,actor.id);
    const ids=await list('SELECT entitlement_id FROM pth_cloud_entitlement_learners WHERE learner_id=? ORDER BY entitlement_id',actor.id);
-   return {bookings:bookings.map(b=>({...publicBooking(b),title_en:b.title_en,date:b.date,start:b.start,end:b.end,checkout_enabled:Boolean(b.checkout_enabled)})),certificates:await store.members.certificates(actor.id),payments:await store.finance.payments(actor.id),outbox:await store.finance.outbox(actor.id),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
+   return {...await family(db,store,actor),bookings:bookings.map(b=>({...publicBooking(b),person:b.learner_id,title_en:b.title_en,date:b.date,start:b.start,end:b.end,checkout_enabled:Boolean(b.checkout_enabled)})),certificates:await store.members.certificates(actor.id),payments:await store.finance.payments(actor.id),outbox:await store.finance.outbox(actor.id),entitlements:await Promise.all(ids.map(async x=>publicCredit(await store.credits.summary(x.entitlement_id))))};
   }
   if(path==='/api/scoped/credits'){
    const id=url.searchParams.get('entitlementId');await creditAccess(id);
@@ -44,11 +45,15 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
   if(path==='/api/scoped/roster'){
    if(actor.role==='guest')fail('forbidden','Staff access required',403);
    const session=await allowedSession(url.searchParams.get('sessionId'));
-   return {session,bookings:await store.bookings(session.id)};
+   const bookings=await store.bookings(session.id);
+   const roster=await list('SELECT b.id,p.name,p.kind,e.product FROM pth_cloud_bookings b LEFT JOIN pth_people p ON p.id=b.learner_id LEFT JOIN pth_cloud_entitlement_uses u ON u.booking_id=b.id LEFT JOIN pth_cloud_entitlements e ON e.id=u.entitlement_id WHERE b.session_id=?',session.id);
+   return {session,bookings:bookings.map(b=>({...b,...roster.find(r=>r.id===b.id)}))};
   }
  }
  if(req.method==='POST'){
   const data=await body(req);
+  if(path==='/api/scoped/family')return family(db,store,actor,data)
+  if(path==='/api/scoped/limit')return changeLimit(db,data,actor)
   if(path==='/api/scoped/centres/register'){manager(actor);only(data,[]);return store.centres.registerSatellite(actor.id);}
   if(path==='/api/scoped/centres/schedule'){manager(actor);only(data,['sessionId','centreId','capacity','version','publish']);return store.centres.configure(data,actor.id);}
   if(path==='/api/scoped/activities/open'){manager(actor);only(data,[]);return store.members.openActivity(actor.id);}
@@ -64,18 +69,21 @@ export async function scopedReview({req,url,db,store,actor,identity,body}){
   if(path==='/api/scoped/account/cancel'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
    only(data,['bookingId','version']);
-   const r=await store.changeStatus({...data,target:'cancelled'},actor.id,null,actor.id);
+   const linked=await first('SELECT p.id FROM pth_people p JOIN pth_cloud_bookings b ON b.learner_id=p.id WHERE b.id=? AND p.owner=?',data.bookingId,actor.id);
+   const person=linked?.id??actor.id
+   const r=await store.changeStatus({...data,target:'cancelled'},person,null,person);
    return {booking:publicBooking(r.booking)};
   }
   if(path==='/api/scoped/reserve'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
-   only(data,['sessionId','requestKey']);
+   only(data,['sessionId','requestKey','employerConfirmed']);
    const r=await store.reserve({...data,learnerId:actor.id},actor.id);
    return {booking:publicBooking(r.booking),replayed:r.replayed,session:r.session};
   }
   if(path==='/api/scoped/credits/reserve'){
    if(actor.role!=='guest')fail('forbidden','Customer review identity required',403);
    only(data,['sessionId','requestKey','entitlementId']);await creditAccess(data.entitlementId);
+   if(await first("SELECT 1 FROM pth_cloud_entitlements WHERE id=? AND product='annual'",data.entitlementId))fail('household_only','Select household helpers in the class list',409);
    const r=await store.credits.reserve({...data,learnerId:actor.id},actor.id);
    return {booking:publicBooking(r.booking),replayed:r.replayed,entitlement:publicCredit(r.entitlement),session:r.session};
   }

@@ -15,7 +15,7 @@ const isDemo=v=>typeof v==='string'&&/^demo-[a-z0-9-]{1,60}$/.test(v);
 const cleanId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const rows=result=>result?.results??[];
 const changes=result=>Number(result?.meta?.changes??0);
-const fixtureClasses=[{id:'2027-01-29-0930-chinese-pastry',centre:'demo-main',capacity:2},{id:'2027-01-15-0930-special-events',centre:'demo-branch',capacity:2}];
+const fixtureClasses=[{id:'2027-01-29-0930-chinese-pastry',centre:'demo-main',capacity:8},{id:'2027-01-15-0930-special-events',centre:'demo-branch',capacity:2}];
 export function cloudBookingStore(db){
  if(!db||typeof db.batch!=='function')fail('binding_unavailable','Cloud test database is not configured',503);
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
@@ -28,9 +28,11 @@ export function cloudBookingStore(db){
    await db.batch(planned.slice(i,i+30).map(r=>q(`INSERT OR IGNORE INTO pth_cloud_sessions(id,date,start,end,programme,title_en,title_zh) VALUES(?,?,?,?,?,?,?)`,r.id,r.date,r.start,r.end,r.programme,r.titleEn,r.titleZh)));
   }
   await db.batch(fixtureClasses.map(f=>q("UPDATE pth_cloud_sessions SET status='open',capacity=?,centre_id=? WHERE id=? AND status='planned' AND schedule_version=1",f.capacity,f.centre,f.id)));
+  await db.batch(['four_class','annual'].map(p=>q("INSERT OR IGNORE INTO pth_cloud_entitlement_eligibility(id,session_id,product) SELECT lower(hex(randomblob(16))),id,? FROM pth_cloud_sessions WHERE programme IN ('chinese-techniques','chinese-pastry')",p)));
   return {planned:await first('SELECT COUNT(*) AS count FROM pth_cloud_sessions'),open:await list("SELECT id,date,title_en,title_zh,capacity,centre_id FROM pth_cloud_sessions WHERE status='open' ORDER BY date")};
  }
- async function reserve({sessionId,learnerId,requestKey},actor="demo-guest"){
+ async function reserve({sessionId,learnerId,requestKey,employerConfirmed},actor="demo-guest"){
+  if(cleanId(sessionId)&&/^A Table for Three/i.test((await session(sessionId)).title_en)&&(actor!==learnerId||employerConfirmed!==true||await first('SELECT 1 FROM pth_people WHERE id=?',learnerId)))fail('employers_only','Employer confirmation required',409);
   if(!cleanId(sessionId)||!isDemo(learnerId)||!cleanId(requestKey))fail('invalid_input','Only synthetic demo learner IDs and valid test requests are accepted');
   const id=crypto.randomUUID(),mutation=crypto.randomUUID();
   const result=await db.batch([
@@ -58,6 +60,7 @@ export function cloudBookingStore(db){
  async function changeStatus({bookingId,target,version},actor="demo-manager",centre=null,learner=null){
   if(!cleanId(bookingId)||!Number.isInteger(version)||version<1||!['confirmed','cancelled','attended','no_show'].includes(target))fail('invalid_input','Invalid test booking status or version');
   if(learner!==null&&(!isDemo(learner)||actor!==learner||target!=='cancelled'))fail('forbidden','Only cancel your own booking',403);
+  if(target!=='cancelled'&&await first("SELECT 1 FROM pth_cloud_bookings b JOIN pth_cloud_sessions s ON s.id=b.session_id JOIN pth_people p ON p.id=b.learner_id WHERE b.id=? AND s.title_en LIKE 'A Table for Three%' AND p.kind<>'employer'",bookingId))fail('employers_only','Employer required',409)
   const mutation=crypto.randomUUID(),promotion=crypto.randomUUID();
   // A transition is guarded by both expected version and the actual previous status.
   const allowed={confirmed:['requested'],cancelled:['requested','confirmed','waitlisted'],attended:['confirmed'],no_show:['confirmed']}[target];

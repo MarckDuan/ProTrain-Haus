@@ -35,7 +35,7 @@ export function cloudEntitlements(db,session){
   if(!id(entitlementId))fail('invalid_input','Invalid synthetic entitlement identifier');
   const e=await first('SELECT * FROM pth_cloud_entitlements WHERE id=?',entitlementId);
   if(!e)fail('not_found','Synthetic entitlement not found',404);
-  const periods=await list(`SELECT p.*, (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='held') held,
+  const periods=await list(`SELECT p.*, EXISTS(SELECT 1 FROM pth_cloud_entitlement_uses u JOIN pth_cloud_bookings b ON b.id=u.booking_id WHERE u.period_id=p.id AND u.state<>'released' AND date(b.created_at,'+8 hours')>=p.end_date) late, (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='held') held,
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='redeemed') redeemed,
     (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state='review') review
     FROM pth_cloud_entitlement_periods p WHERE entitlement_id=? ORDER BY period`,e.id);
@@ -64,7 +64,7 @@ export function cloudEntitlements(db,session){
  }
  async function designate({sessionId,product},actor="demo-engineer"){
   if(!id(sessionId)||!products.includes(product))fail('invalid_input','Invalid test eligibility');
-  await session(sessionId);
+  if(/^A Table for Three/i.test((await session(sessionId)).title_en))fail('employers_only','Employer classes are separate',409);
   const grant=crypto.randomUUID(),mutation=crypto.randomUUID();
   const result=await db.batch([
    q('INSERT OR IGNORE INTO pth_cloud_entitlement_eligibility(id,session_id,product) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities WHERE session_id=?)',grant,sessionId,product,sessionId),
@@ -80,7 +80,7 @@ export function cloudEntitlements(db,session){
   const validPeriod=`SELECT p.id FROM pth_cloud_entitlement_periods p JOIN pth_cloud_entitlements e ON e.id=p.entitlement_id
     JOIN pth_cloud_entitlement_learners l ON l.entitlement_id=e.id AND l.learner_id=?
     JOIN pth_cloud_entitlement_eligibility g ON g.product=e.product AND g.session_id=s.id
-    WHERE e.id=? AND e.status='active' AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AND (e.product='four_class' OR e.owner_id=l.learner_id)
+    WHERE s.title_en NOT LIKE 'A Table for Three%' AND e.id=? AND e.status='active' AND NOT EXISTS(SELECT 1 FROM pth_cloud_member_activities a WHERE a.session_id=s.id) AND e.product='four_class'
       AND s.date>=p.start_date AND (p.end_date IS NULL OR s.date<p.end_date)
       AND (SELECT COUNT(*) FROM pth_cloud_entitlement_uses u WHERE u.period_id=p.id AND u.state IN ${used})<p.credit_limit`;
   const result=await db.batch([

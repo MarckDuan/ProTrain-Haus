@@ -1,5 +1,6 @@
 // Private synthetic cloud staging only. Never mount this API on the production domain.
 // Sites dispatch owns its authentication; no client-supplied staff identity or external delivery.
+import {setupFamily} from './family.mjs';
 import planned from '../src/data/planned-sessions-2027.json' with {type:'json'};
 import {cloudBookingStore,CloudBookingError} from './staging-store.mjs';
 import html from './console.html';
@@ -30,8 +31,8 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
 async function body(req){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))throw new CloudBookingError('json_required','JSON request required',415);
- const length=Number(req.headers.get('content-length')||0);if(length>2048)throw new CloudBookingError('request_too_large','Request too large',413);
- const raw=await req.text();if(new TextEncoder().encode(raw).length>2048)throw new CloudBookingError('request_too_large','Request too large',413);
+ const length=Number(req.headers.get('content-length')||0);if(length>10000)throw new CloudBookingError('request_too_large','Request too large',413);
+ const raw=await req.text();if(new TextEncoder().encode(raw).length>10000)throw new CloudBookingError('request_too_large','Request too large',413);
  try{const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error();return data;}catch{throw new CloudBookingError('invalid_json','Expected a JSON object');}
 }
 export function createHandler(rows=planned){
@@ -64,6 +65,7 @@ export function createHandler(rows=planned){
    if(!url.pathname.startsWith('/api/'))return json({error:'not_found'},404);
    const store=cloudBookingStore(env.DB),identity=reviewIdentity(env.DB);
    if(request.method==='POST'&&request.headers.get('origin')!==url.origin)return json({error:'same_origin_required',message:'Use the private test console'},403);
+   await setupFamily(env.DB);
    // The outer owner sign-in was verified above. Synthetic review sessions do not
    // replace that boundary. Owner control-plane routes are unavailable while a
    // scoped scenario session is active (including expired cookies).
@@ -86,10 +88,10 @@ export function createHandler(rows=planned){
      image:programmeBySlug.get(s.programme).image,price:programmeBySlug.get(s.programme).price??null}));
     return json({examples,sessions:results.map(s=>{
      const p=programmeBySlug.get(s.programme);
-     const fixedDemoFee=['2027-01-29-0930-chinese-pastry','2027-01-15-0930-special-events'].includes(s.id);
+     const employersOnly=/^A Table for Three/i.test(s.title_en),fixedDemoFee=employersOnly||s.id==='2027-01-29-0930-chinese-pastry';
      return {id:s.id,date:s.date,start:s.start,end:s.end,titleEn:s.title_en,titleZh:s.title_zh,
-      centre:s.centre,remaining:s.waiting?0:s.remaining,image:p?.image??null,price:fixedDemoFee?'S$158':p?.price??null,
-      checkoutEnabled:fixedDemoFee&&!s.activity,activity:Boolean(s.activity),creditProducts:s.credit_products?.split(',')??[]};
+      centre:s.centre,remaining:s.waiting?0:s.remaining,image:p?.image??null,employersOnly,price:employersOnly?'S$99':fixedDemoFee?'S$158':p?.price??null,
+      checkoutEnabled:fixedDemoFee&&!s.activity,activity:Boolean(s.activity),creditProducts:employersOnly?[]:s.credit_products?.split(',')??[]};
     })});
    }
    if(url.pathname==='/api/review/customer-setup'&&request.method==='POST'){

@@ -23,6 +23,11 @@ function show(title){
  content.replaceChildren();if(!panel.open)panel.showModal();return revision;
 }
 function errorMessage(e){
+ if(e.code==='employers_only')return 'Employers only · 仅限雇主本人或其他雇主参加。'
+ if(e.code==='credit_unavailable')return 'Not enough credits · 课时不足或已过期，请重新选择。'
+ if(e.code==='duplicate_name')return 'Name already saved · 已有同名学员，请加姓氏区分。'
+ if(e.code==='household_only')return 'Choose household helpers · 请选择自家女佣。'
+ if(e.code==='invalid_input')return 'Check learner details · 请检查学员资料'
  if(e.code==='staff_session_active')return 'Close the staff session before using customer bookings. 请先退出员工工作区。';
  if(e.status===401)return 'Your session ended. Reopen this private preview to continue. 请重新打开内部测试页面。';
  if(e.status===409)return 'Availability changed. Close this window and check the latest seats. 名额已更新，请关闭窗口后再查看。';
@@ -30,7 +35,7 @@ function errorMessage(e){
 }
 const current=()=>api('customer/session',{}).then(()=>api('scoped/account'));
 const active=b=>['requested','confirmed','waitlisted'].includes(b.status);
-const products={four_class:{label:'4-class package · 四课包',amount:'S$568'},annual:{label:'Annual membership · 年度会员',amount:'S$998'}};
+const products={four_class:{label:'4-class package · 四节课程配套',amount:'S$568'},annual:{label:'Annual package · 年度配套',amount:'S$998'}};
 const canPay=(b,account)=>b.checkout_enabled&&['requested','confirmed'].includes(b.status)&&!b.credit_state&&!b.member_activity&&!account.payments.some(p=>p.booking_id===b.id&&p.outcome==='succeeded');
 const money=c=>new Intl.NumberFormat('en-SG',{style:'currency',currency:'SGD',currencyDisplay:'narrowSymbol',maximumFractionDigits:2,minimumFractionDigits:0}).format(c/100).replace(/^\$/,'S$');
 function operation(label,fn,feedback,cls='action'){
@@ -65,20 +70,21 @@ function bookingResult(s,b,message=''){
 }
 async function reserve(s,credit){
  const scope='reserve:'+s.id+':'+(credit?.id||'ordinary');
- const args={sessionId:s.id,requestKey:keyFor(scope)};
+ const args={sessionId:s.id,requestKey:keyFor(scope),...(s.employersOnly?{employerConfirmed:true}:{})};
  if(credit)args.entitlementId=credit.id;
  const {booking}=await api(credit?'scoped/credits/reserve':'scoped/reserve',args);
  keys.delete(scope);void load();
  return {...booking,checkout_enabled:s.checkoutEnabled};
 }
-async function detail(s){
+async function detail(s,previous=new Map()){
  const v=show(s.titleEn);summary(s);const feedback=live(content);
  feedback.textContent='Checking options… 正在读取预约选项';
  try{
   const account=await current();
   if(!showing(v))return;
-  feedback.textContent='';
+  feedback.textContent=s.employersOnly?'Employers only · 仅限雇主参加 · S$99 / 人 · 单独付费':'';
   const existing=account.bookings.find(b=>b.session_id===s.id&&b.status!=='cancelled');
+  if(s.remaining&&!s.activity)return groupBooking(s,account,previous)
   if(existing){
    feedback.textContent=names[existing.status]||'Booking recorded · 已有预约';
    if(canPay(existing,account))content.append(btn('Continue to test payment · 继续模拟付款',()=>paymentView('single',existing,s)));
@@ -108,7 +114,7 @@ async function detail(s){
     operation(label,async rev=>{const b=await reserve(s,credit);if(showing(rev))bookingResult(s,b);},feedback));
   }
   if(s.remaining&&s.checkoutEnabled)content.append(btn('Continue to test payment · 模拟付款 '+s.price,()=>paymentView('single',null,s),matching.length?'quiet':'action'));
-  else content.append(operation(s.remaining?'Request booking · 提交预约':'Join waitlist · 加入候补',async rev=>{
+  else content.append(operation(s.remaining?'Request booking · 提交预约':s.employersOnly?'I am an employer · 雇主本人加入候补':'Join waitlist · 加入候补',async rev=>{
    const b=await reserve(s,null);if(showing(rev))bookingResult(s,b);
   },feedback,matching.length?'quiet':'action'));
  }catch(e){
@@ -116,7 +122,7 @@ async function detail(s){
  }
 }
 function paymentView(product,b=null,s=null){
- const amount=product==='single'?'S$158':products[product].amount;
+ const amount=product==='single'?(s?.employersOnly||/^A Table for Three/i.test(b?.title_en)?'S$99':'S$158'):products[product].amount;
  show(product==='single'?'Test payment · 模拟付款':products[product].label);
  if(s)summary(s);
  content.append(node('strong',amount+' · Test only · 测试金额','result'),node('p','No payment details or real charge. 不填付款资料，不实际扣款。'));
@@ -147,14 +153,14 @@ function shop(){
  show('Buy classes · 购买课程');
  for(const [id,product] of Object.entries(products)){
   const row=node('section','','booking-row');
-  row.append(node('strong',product.label),node('p',product.amount+' · Test only · 模拟购买'),btn('Choose '+product.label,()=>paymentView(id),'quiet'));
+  row.append(node('strong',product.label),node('p',id==='annual'?'12 credits, one per month. Up to 4 rollovers. Share available credits among your own helpers only.':'Share 4 credits with anyone for eligible classes.'),node('p',id==='annual'?'全年12节，每月新增1节，最多顺延4次。仅限同一雇主名下的女佣共享，可轮流上课，也可在同月集中使用或分配。每人每场扣1节。':'适用课程共4节，可与任何人共享。每人每场扣1节。'),node('p',product.amount+' · Test only · 模拟购买'),btn('Choose '+product.label,()=>paymentView(id),'quiet'));
   content.append(row);
  }
  content.append(btn('My bookings · 我的预约',accountView,'quiet'));
 }
 function cancelView(b,paid){
  show('Cancel booking? · 取消预约？');
- content.append(node('strong',b.title_en),node('p',time(b)));
+ content.append(node('strong',b.title_en+' · '+(b.personName||'')),node('p',time(b)));
  if(b.credit_state==='held')content.append(node('p','Your held credit will return. 已锁定课时将退回。'));
  if(paid)content.append(node('p','Any test refund is handled separately by staff. 模拟退款由工作人员另行处理。'));
  const status=live(content);
@@ -173,29 +179,23 @@ async function accountView(message=''){
   if(typeof message==='string'&&message){const p=live(content);p.textContent=message;}
   const singaporeToday=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date());
   const next=data.bookings.filter(b=>b.status==='confirmed'&&Date.parse(b.date+'T'+b.start+':00+08:00')>Date.now()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0];
-  const top=node('section','','balance-card');top.append(node('strong','Next class · 下次上课'),node('p',next?next.title_en+' · '+time(next):'No upcoming confirmed class. 暂无已确认的上课安排。'));
-  const enrolled=data.entitlements.filter(e=>e.status==='active');
-  for(const e of enrolled){
-   const available=e.periods.find(p=>p.start_date<=singaporeToday&&(!p.end_date||singaporeToday<p.end_date));
-   const upcoming=e.periods.find(p=>p.start_date>singaporeToday);
-   const held=e.periods.reduce((n,p)=>n+p.held,0);
-   top.append(node('strong',products[e.product]?.label),node('p',(available?.available??0)+' available now · 目前可用 '+(available?.available??0)+' 节'),
-    node('p',held+' held · 已锁定 '+held+' 节'));
-   if(!available&&upcoming)top.append(node('p','From '+upcoming.start_date+': '+upcoming.available+' available · 生效后可用 '+upcoming.available+' 节','subtle'));
-  }
+  const top=node('section','','balance-card');top.append(node('strong','Next class · 下次上课'),node('p',next?next.title_en+' · '+time(next)+' · '+data.bookings.filter(b=>b.session_id===next.session_id&&b.status==='confirmed').map(b=>data.people.find(p=>p.id===b.person)?.name).join('、'):'No confirmed class yet · 已提交的预约请在下方查看确认状态。'));
+  balances(data,top)
+  learnerForm(data,accountView)
+  content.append(node('p','My learners · 我的学员　'+data.people.map(p=>p.name).join('、')))
   top.append(btn('Buy classes · 购买课程',shop,'quiet'));content.append(top);
   if(data.certificates.length)content.append(btn('Attendance records · 出席记录',certificates,'quiet'));
   if(!data.bookings.length)content.append(node('p','No test bookings yet. 暂无测试预约。'));
-  for(const b of [...data.bookings].reverse()){
+  for(const b of [...data.bookings].sort((a,b)=>Number(active(b))-Number(active(a))||(a.date+a.start).localeCompare(b.date+b.start))){
    const s=classes.get(b.session_id),row=node('section','','booking-row');
-   row.append(node('strong',s?.titleEn||b.title_en||'Class · 课程'),node('p',names[b.status]||'Booking updated · 预约已更新'));
+   row.append(node('strong',(s?.titleEn||b.title_en)+' · '+(data.people.find(p=>p.id===b.person)?.name||'')),node('p',names[b.status]||'Booking updated · 预约已更新'));
    if(s||b.date)row.append(node('p',time(s||b),'subtle'));
    if(b.credit_state==='held')row.append(node('p','1 credit held · 已锁定 1 节课时'));
    if(b.credit_state==='released')row.append(node('p','Credit returned · 课时已退回'));
    const paid=data.payments.find(p=>p.booking_id===b.id&&p.outcome==='succeeded');
-   if(paid)row.append(node('p',paid.status==='refunded'?'Test refund recorded · 已记录模拟退款':'Test payment recorded · 已记录模拟付款'));
+   if(paid)row.append(node('p',paid.status==='refunded'?'Test refund recorded · 已记录模拟退款':b.status==='cancelled'?'Refund handled separately · 模拟退款需另行处理':'Test payment recorded · 已记录模拟付款 '+money(paid.amount_cents)));
    if(canPay(b,data))row.append(btn('Continue to test payment · 继续模拟付款',()=>paymentView('single',b,s),'quiet'));
-   if(active(b))row.append(btn('Cancel booking · 取消预约',()=>cancelView(b,paid&&paid.status!=='refunded'),'quiet'));
+   if(active(b))row.append(btn('Cancel booking · 取消预约',()=>cancelView({...b,personName:data.people.find(p=>p.id===b.person)?.name},paid&&paid.status!=='refunded'),'quiet'));
    content.append(row);
   }
  }catch(e){if(showing(v))content.replaceChildren(node('p',errorMessage(e)),btn('Try again · 重试',accountView));}
@@ -221,12 +221,12 @@ async function certificates(){
 function card(s,example=false){
  const box=node('article','','card'),body=node('div','','card-body');
  if(s.image){const im=node('img');im.src=s.image;im.alt='';im.width=640;im.height=320;im.loading='lazy';box.append(im);}
- const title=node('div');title.append(node('h2',s.titleEn),node('p',s.titleZh,'course-zh'));
+ const title=node('div');title.append(node('h2',s.titleEn),node('p',s.titleZh+(s.employersOnly?' · Employers only / 仅限雇主':''),'course-zh'));
  const schedule=node('div');schedule.append(node('p',time(s)),node('p',s.centre,'subtle'));
  const state=node('div','','state-line');
  if(example){state.append(node('span','Not open · 尚未开放','subtle'),node('strong',s.price));body.append(title,schedule,state);box.append(body);return box;}
  state.append(node('span',s.remaining?s.remaining+' '+(s.remaining===1?'seat left':'seats left')+' · 剩 '+s.remaining+' 位':'Full · 已满','state'+(s.remaining?'':' full')),node('strong',s.activity?'Annual members · 年度会员':s.price||'Price to be confirmed · 价格待定'));
- body.append(title,schedule,state,btn(s.activity?'View activity · 查看活动':s.remaining?'Book class · 预约课程':'Join waitlist · 加入候补',()=>detail(s)));box.append(body);return box;
+ body.append(title,schedule,state,btn(s.activity?'View activity · 查看活动':s.mine?(s.remaining?'Add learner · 已约 '+s.mine+' 人，追加学员':'My bookings · 我的预约'):s.remaining?'Book class · 预约课程':'Full · 满额候补',()=>s.mine&&!s.remaining?accountView():detail(s)));box.append(body);return box;
 }
 let loadRequest=0;
 async function load(){
@@ -235,7 +235,9 @@ async function load(){
  try{
   const {sessions,examples}=await api('customer/classes');
   if(request!==loadRequest)return;
-  sessions.forEach(s=>classes.set(s.id,s));
+  const mine=await current().catch(()=>null)
+  if(request!==loadRequest)return
+  sessions.forEach(s=>{s.mine=mine?.bookings.filter(b=>b.session_id===s.id&&active(b)).length||0;classes.set(s.id,s)});
   cards.replaceChildren(...(sessions.length?sessions.map(s=>card(s)):examples.map(s=>card(s,true))));
   el('notice').textContent=sessions.length?'':'No classes are open for booking right now. 暂无开放预约的课程。';
   if(request===1){
@@ -256,3 +258,63 @@ el('show-account').addEventListener('click',accountView);
 el('close-booking').addEventListener('click',()=>panel.close());
 panel.addEventListener('close',()=>{if(!panel.open)revision++;});
 void load();
+
+function learnerForm(a,again,employer=false){
+ const box=node('details','','booking-row'),name=node('input'),type=node('select'),msg=live(box)
+ name.placeholder='Test name · 学员测试名';name.maxLength=40;name.setAttribute('aria-label',name.placeholder)
+ if(!employer){type.add(new Option('My helper · 自家女佣','helper'));type.add(new Option('Friend or other · 朋友或其他学员','other'))}
+ type.add(new Option('Employer · 雇主','employer'))
+ box.prepend(node('summary',employer?'＋ Add another employer · 添加其他雇主':'＋ Add learner · 添加学员'),name,type)
+ box.append(operation('Save learner · 保存学员',async()=>{await api('scoped/family',{action:'add',name:name.value,kind:type.value});await again()},msg,'quiet'))
+ content.append(box)
+}
+function groupBooking(s,a,previous){
+ const enrolled=a.bookings.filter(b=>b.session_id===s.id&&b.status!=='cancelled')
+ content.append(node('strong',s.employersOnly?'Who is attending? · 选择参加的雇主':'Who is attending? · 选择上课学员'))
+ const annual=a.passes.find(x=>x.product==='annual')
+ if(annual&&s.creditProducts.includes('annual'))content.append(node('p','Shared annual credits · 自家女佣共用 '+annual.balance+' 节，每人每场扣 1 节。'))
+ const selected=new Map()
+ const display=node('p','','result'),msg=node('p','','subtle')
+ const submit=operation(s.employersOnly?'Confirm employers · 确认所选人员均为雇主并预约':'Confirm · 确认预约',async rev=>{
+ const items=[...selected].map(([person,x])=>({person,pass:x.value}))
+ const scope=JSON.stringify([s.id,items])
+ const r=await api('scoped/family',{sessionId:s.id,k:keyFor(scope),items,employerConfirmed:!!s.employersOnly})
+ keys.delete(scope);void load()
+ if(showing(rev))await accountView(items.length+' pending · '+items.length+' 人待确认'+(r.total?' · 模拟付款 '+money(r.total):''))
+ },msg)
+ function refresh(){
+ const values=[...selected.values()].map(x=>x.value)
+ const over=a.passes.some(p=>values.filter(x=>x===p.id).length>p.balance)
+ display.textContent=values.length+' selected · 已选 '+values.length+' 人'+(s.checkoutEnabled?' · '+money(values.filter(x=>!x).length*(s.employersOnly?9900:15800))+' 模拟付款':'')
+ msg.textContent=values.length>s.remaining?'Not enough seats · 剩余名额不足':over?'Not enough credits · 课时不足，请更换付款方式':''
+ submit.disabled=!values.length||!!msg.textContent
+ }
+ for(const p of a.people){
+ if(s.employersOnly&&!['self','employer'].includes(p.kind))continue
+ const b=enrolled.find(b=>b.person===p.id)
+ const row=node('section','','booking-row'),label=node('label',s.employersOnly&&p.kind==='self'?'Employer · 雇主本人':p.name),check=node('input'),method=node('select')
+ method.setAttribute('aria-label',p.name+' 付款方式');check.type='checkbox';label.prepend(check);row.append(label);content.append(row)
+ if(b){check.disabled=true;check.checked=true;row.append(node('p',names[b.status]));if(canPay(b,a))row.append(btn('继续模拟付款',()=>paymentView('single',b,s),'quiet'));continue}
+ for(const pass of a.passes.filter(x=>x.balance&&s.creditProducts.includes(x.product)&&x.start<=s.date&&(!x.end||x.end>s.date)&&(x.product==='four_class'||p.kind==='helper')).sort((x,y)=>x.product.localeCompare(y.product))){
+ method.add(new Option((pass.product==='annual'?'Annual · 年度课':'Package · 四节配套')+' (余 '+pass.balance+')',pass.id))
+ }
+ method.add(new Option(s.checkoutEnabled?'Single · 单节 '+s.price:'Request · 提交预约',''))
+ method.hidden=true;row.append(method)
+ check.onchange=()=>{method.hidden=!check.checked;if(check.checked)selected.set(p.id,method);else selected.delete(p.id);refresh()}
+ method.onchange=refresh
+ if(previous.has(p.id)){check.checked=true;method.value=previous.get(p.id);if(method.selectedIndex<0)method.selectedIndex=0;check.onchange()}
+ }
+ learnerForm(a,()=>detail(s,new Map([...selected].map(([id,m])=>[id,m.value]))),s.employersOnly)
+ content.append(display,msg,submit,btn('My bookings · 我的预约',accountView,'quiet'));refresh()
+}
+function balances(data,top){
+ for(const p of data.passes){
+ const annual=p.product==='annual'
+ top.append(node('strong',products[p.product].label+' · '+p.balance+' available / 可用课时'))
+ if(annual){
+ top.append(node('p','Carried over · 已累计 '+p.rolled+' 节 · 剩余顺延机会 '+p.left+' 次'),node('p',p.start+' – '+p.end+' (exclusive · 到期日不含当天)'))
+ const helpers=data.people.filter(x=>x.kind==='helper').map(x=>x.name)
+ top.append(node('p',helpers.length?'Shared by · 共用以上课时的自家女佣：'+helpers.join('、'):'Add your helpers to use this package · 请添加自家女佣后使用年度配套。'))
+ }
+ }
+}
